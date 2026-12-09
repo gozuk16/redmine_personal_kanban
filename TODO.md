@@ -8,7 +8,9 @@
 - [ ] 追加の質問 U1（子プロジェクトのボード）・U2（並び順をボード単位に／横断画面なし）の回答を受けて設計を確定
 - [ ] 設計メモのレビュー（サブエージェントによる builder check）
 - [ ] 実装計画の作成（superpowers:writing-plans）
-- [ ] GitHub リポジトリ作成・push・PR（**ユーザー承認後**）
+- [x] GitHub リポジトリ作成（public）と main の初回 push（README.md・LICENSE のみ）
+- [x] design/initial を main の上に rebase
+- [ ] design/initial の push と PR 作成（**ユーザー承認後**）
 
 ## フェーズ1: 開発環境（設計確定後）
 - [x] OrbStack をインストール（brew install --cask orbstack、2.2.5。エンジン起動確認済み）
