@@ -32,6 +32,21 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_response :forbidden
   end
 
+  def test_show_redirects_anonymous_user_to_login
+    @request.session[:user_id] = nil
+
+    get :show, params: { project_id: @project.identifier }
+
+    assert_response :redirect
+    assert_match %r{/login}, response.location
+  end
+
+  def test_project_menu_has_board_tab
+    get :show, params: { project_id: @project.identifier }
+
+    assert_select '#main-menu a.personal-kanban.selected'
+  end
+
   def test_show_is_forbidden_when_module_is_disabled
     @project.disable_module!(:personal_kanban)
 

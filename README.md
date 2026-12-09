@@ -8,7 +8,7 @@ OrbStack（または Docker）と Docker Compose が必要です。
 
 ```sh
 make up        # Redmine 5.1 を http://localhost:3051、6.x を http://127.0.0.1:3061 で起動する
-make test      # プラグインのテストを 5.1 と 6.x の両方で実行する
+make test      # プラグインのテストを 5.1 と 6.x の両方で実行する（5.1 が失敗しても 6.x を実行するには make -k test）
 make lint      # RuboCop を実行する
 make help      # コマンドの一覧
 ```

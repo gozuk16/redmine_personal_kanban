@@ -1,5 +1,6 @@
 # 開発用コマンド。docker が PATH にない非対話シェルでは、OrbStack に同梱の docker を使う。
 DOCKER  ?= $(shell command -v docker 2>/dev/null || echo /Applications/OrbStack.app/Contents/MacOS/xbin/docker)
+SHELL   := /bin/bash
 COMPOSE := $(DOCKER) compose
 PLUGIN  := redmine_personal_kanban
 RUN_TEST = $(COMPOSE) run --rm -e RAILS_ENV=test $(1) bash -c '\
@@ -14,7 +15,7 @@ help: ## コマンドの一覧
 build: ## 開発用イメージを作る（Redmine 5.1 と 6.x）
 	$(COMPOSE) build
 
-up: ## Redmine 5.1（http://localhost:3051）と 6.x（http://localhost:3061）を起動する
+up: ## Redmine 5.1（http://localhost:3051）と 6.x（http://127.0.0.1:3061）を起動する
 	$(COMPOSE) up -d --build
 
 down: ## コンテナを止める（DB のデータは残す）
@@ -26,7 +27,7 @@ logs: ## ログを表示する
 ps: ## コンテナの状態を表示する
 	$(COMPOSE) ps
 
-test: test-r5 test-r6 ## プラグインのテストを 5.1 と 6.x の両方で実行する
+test: test-r5 test-r6 ## プラグインのテストを 5.1 と 6.x の両方で実行する（5.1 が失敗しても 6.x を見るなら make -k test）
 
 test-r5: ## Redmine 5.1 でテストを実行する
 	$(call RUN_TEST,redmine5)
@@ -44,4 +45,5 @@ console-r6: ## Redmine 6.x の Rails コンソール
 	$(COMPOSE) exec redmine6 bin/rails console
 
 clean-db: ## コンテナと DB のデータを消す（確認あり）
-	@read -p "DB のデータを消します。よろしいですか [y/N] " ans && [ "$$ans" = y ] && $(COMPOSE) down -v
+	@read -p "DB のデータを消します。よろしいですか [y/N] " ans; \
+	if [ "$$ans" = y ]; then $(COMPOSE) down -v; else echo "中止しました"; fi

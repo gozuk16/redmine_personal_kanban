@@ -27,7 +27,9 @@
 - [x] Makefile（help / build / up / down / logs / ps / test / test-r5 / test-r6 / lint / console-r5 / console-r6 / clean-db）
 - [x] プラグイン雛形（init.rb、権限、メニュー、ルート、表示だけのコントローラ、JS/CSS、機能テスト3件）。マイグレーションは Task 2 で作る
 - [x] 5.1 と 6.x の両方で、プラグインの読み込みと JS/CSS の読み込みをブラウザで確認
-- [ ] chore/dev-env の push・PR 作成・レビュー・マージ
+- [x] chore/dev-env の push と PR #3 作成、サブエージェントのレビュー指摘（must-fix なし、nice-to-have 10件のうち8件）を反映
+- [ ] PR #3 のマージ
+- [ ] 開発環境で files/ と public/plugin_assets をボリュームに残す（添付ファイルを扱うようになったら）
 
 ## フェーズ2: 実装（設計確定後に詳細化）
 - [ ] ボード設定（プロジェクトごと: 列数・枠名・既定の枠・終了済みの置き場・終了済みの表示範囲・週の始まり）と、最も近い祖先のボードを使う規則
