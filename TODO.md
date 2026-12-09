@@ -23,9 +23,11 @@
 - [x] OrbStack をインストール（brew install --cask orbstack、2.2.5。エンジン起動確認済み）
 - [x] OrbStack の初期設定（ユーザー実施。非対話シェルでは /Applications/OrbStack.app/Contents/MacOS/xbin を PATH に足す）
 - [x] イメージ取得: redmine:5.1（5.1.12）、redmine:6（6.1.7）、postgres:16
-- [ ] docker-compose（Redmine 5.1 / 6.x + DB）（ブランチ `chore/dev-env`）
-- [ ] Makefile（up / down / test / lint / console）
-- [ ] プラグイン雛形（init.rb, routes, migration）
+- [x] docker-compose（Redmine 5.1.12 / 6.1.7 + PostgreSQL 16。ポート 3051 / 3061）（ブランチ `chore/dev-env`）
+- [x] Makefile（help / build / up / down / logs / ps / test / test-r5 / test-r6 / lint / console-r5 / console-r6 / clean-db）
+- [x] プラグイン雛形（init.rb、権限、メニュー、ルート、表示だけのコントローラ、JS/CSS、機能テスト3件）。マイグレーションは Task 2 で作る
+- [x] 5.1 と 6.x の両方で、プラグインの読み込みと JS/CSS の読み込みをブラウザで確認
+- [ ] docs/implementation-plan と chore/dev-env の push・PR（**ユーザー承認後**）
 
 ## フェーズ2: 実装（設計確定後に詳細化）
 - [ ] ボード設定（プロジェクトごと: 列数・枠名・既定の枠・終了済みの置き場・終了済みの表示範囲・週の始まり）と、最も近い祖先のボードを使う規則

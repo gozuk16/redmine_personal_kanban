@@ -1,0 +1,8 @@
+<% content_for :header_tags do %>
+  <%= stylesheet_link_tag 'personal_kanban', plugin: 'redmine_personal_kanban' %>
+  <%= javascript_include_tag 'personal_kanban', plugin: 'redmine_personal_kanban' %>
+<% end %>
+
+<h2><%= l(:label_personal_kanban) %></h2>
+
+<div id="personal-kanban"></div>
