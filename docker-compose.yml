@@ -1,0 +1,58 @@
+# 開発・テスト環境。Redmine 5.1 と 6.x（最新）を同時に起動し、同じ PostgreSQL の別データベースを使う。
+name: redmine_personal_kanban
+
+# environment はサービスごとに丸ごと書く（アンカーとマージすると片方の値が消えるため）。
+# entrypoint を空にして公式イメージの権限変更を通さないので、コンテナは root で動く。
+# Linux ホストでは、リポジトリに root 所有のファイルができることがある。
+x-redmine: &redmine
+  depends_on:
+    db:
+      condition: service_healthy
+  volumes:
+    - .:/usr/src/redmine/plugins/redmine_personal_kanban
+  entrypoint: []
+  command: ["pk-start"]
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redmine5:
+    <<: *redmine
+    build:
+      context: docker
+      args:
+        REDMINE_TAG: "5.1"
+    image: redmine_personal_kanban-redmine5
+    environment:
+      RAILS_ENV: development
+      PK_DB_HOST: db
+      PK_DB_PREFIX: redmine5
+    ports:
+      - "127.0.0.1:${PK_PORT_R5:-3051}:3000"
+
+  redmine6:
+    <<: *redmine
+    build:
+      context: docker
+      args:
+        REDMINE_TAG: "6"
+    image: redmine_personal_kanban-redmine6
+    environment:
+      RAILS_ENV: development
+      PK_DB_HOST: db
+      PK_DB_PREFIX: redmine6
+    ports:
+      - "127.0.0.1:${PK_PORT_R6:-3061}:3000"
+
+volumes:
+  db-data:

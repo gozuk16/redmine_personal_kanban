@@ -1,0 +1,7 @@
+ja:
+  label_personal_kanban: パーソナルカンバン
+  project_module_personal_kanban: パーソナルカンバン
+  permission_view_personal_kanban: パーソナルカンバンの閲覧
+  permission_manage_own_personal_kanban: 自分の行の並べ替え
+  permission_manage_others_personal_kanban: 他人の行の並べ替え
+  permission_configure_personal_kanban: パーソナルカンバンのボード設定

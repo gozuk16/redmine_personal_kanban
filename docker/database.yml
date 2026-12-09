@@ -1,0 +1,19 @@
+<% prefix = ENV.fetch('PK_DB_PREFIX', 'redmine') %>
+default: &default
+  adapter: postgresql
+  encoding: utf8
+  host: <%= ENV.fetch('PK_DB_HOST', 'db') %>
+  username: postgres
+  password: postgres
+
+development:
+  <<: *default
+  database: <%= prefix %>_development
+
+test:
+  <<: *default
+  database: <%= prefix %>_test
+
+production:
+  <<: *default
+  database: <%= prefix %>_production
