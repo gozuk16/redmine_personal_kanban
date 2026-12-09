@@ -9,7 +9,7 @@
 - [x] 設計メモの点検（サブエージェントによる builder check）。指摘2件: 既定の絞り込み（U3 としてユーザーに質問）、6.0 の扱い（6.x の最新でよいと指示済み）
 - [x] 未確認点をソースで確認（子孫プロジェクトを常に含める方法、6.x の JS/CSS の読み込み方）
 - [x] 実装計画の草案 `docs/superpowers/plans/2026-12-10-personal-kanban.md`（ブランチ `docs/implementation-plan`）
-- [ ] U3 の回答を受けて設計メモと実装計画を確定
+- [x] U3 の回答（既定「すべて」+ 終了済みは表示範囲で絞る。既定は直近 7 日。週の始まりを設定可）を受けて設計メモと実装計画を確定
 - [x] GitHub リポジトリ作成（public）と main の初回 push（README.md・LICENSE のみ）
 - [x] design/initial を main の上に rebase
 - [x] design/initial の push と PR #1 作成

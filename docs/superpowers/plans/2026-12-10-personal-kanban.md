@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-09-personal-kanban-design.md`
 
-> 状態: 草案。設計メモの U3（既定の絞り込み）の回答を受けて、Task 2・4・5 を確定する。
+> 状態: 確定（2026-12-10）。
 
 ## Global Constraints
 
@@ -51,6 +51,7 @@ app/views/personal_kanban_boards/_form.html.erb          プロジェクト設�
 app/views/settings/_personal_kanban_settings.html.erb    全体設定（ステータス色、既定テンプレート）
 lib/redmine_personal_kanban/reorder.rb       並べ替えの順序計算（純粋関数）
 lib/redmine_personal_kanban/board_view.rb    チケットを行と枠に振り分ける（純粋な Ruby）
+lib/redmine_personal_kanban/closed_range.rb  終了済みの表示範囲の開始時刻を求める（純粋関数）
 lib/redmine_personal_kanban/patches/projects_helper_patch.rb  設定タブの追加
 lib/redmine_personal_kanban/patches/cleanup_patch.rb          Issue/Principal 削除時の後始末
 assets/javascripts/personal_kanban.js
@@ -81,19 +82,20 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
 ### Task 2: ボード設定のモデルと祖先からの解決
 
 **Files:**
-- Create: `db/migrate/001_create_personal_kanban_boards.rb`、`app/models/personal_kanban_board.rb`
+- Create: `db/migrate/001_create_personal_kanban_boards.rb`、`app/models/personal_kanban_board.rb`、`lib/redmine_personal_kanban/closed_range.rb`
 - Test: `test/unit/personal_kanban_board_test.rb`
 
 **Interfaces:**
 - Produces:
-  - テーブル `personal_kanban_boards(project_id integer NOT NULL UNIQUE, columns_count integer NOT NULL, lanes text NOT NULL, default_lane_key string NOT NULL, closed_lane_key string NULL, timestamps)`。
+  - テーブル `personal_kanban_boards(project_id integer NOT NULL UNIQUE, columns_count integer NOT NULL, lanes text NOT NULL, default_lane_key string NOT NULL, closed_lane_key string NULL, closed_range_mode string NOT NULL DEFAULT 'days', closed_range_days integer NOT NULL DEFAULT 7, week_start integer NULL, timestamps)`。`closed_range_mode` は `days` / `this_week` / `two_weeks`。`week_start` は ISO の曜日番号 1〜7、NULL は Redmine の設定に従う。
   - `lanes` は JSON 配列 `[{"key" => "a1b2c3d4", "name" => "次にやる"}, ...]`。長さは `columns_count * 2`。並びは上段の左から右、次に下段の左から右。
   - `PersonalKanbanBoard.for_project(project) -> PersonalKanbanBoard | nil`（`project.self_and_ancestors` を深い順にたどり、最初に見つかった設定を返す）。
   - `#lane_keys -> Array<String>`、`#lane?(key) -> Boolean`、`#resolve_lane(key, closed:) -> String`（存在しない key や nil なら、closed なら `closed_lane_key || default_lane_key`、そうでなければ `default_lane_key`）。
   - `PersonalKanbanBoard.build_for(project) -> PersonalKanbanBoard`（未保存）。引き継いでいた祖先のボードがあればその設定を複写し、キーは新しく振る。なければ全体設定のテンプレートから作る。キーは `SecureRandom.hex(4)` で、ボード内で重複したら振り直す。
   - `belongs_to :project`。Project 側の `has_one ... dependent: :destroy` はパッチで足す（Task 3）。
 
-- [ ] **Step 1:** 失敗するテストを書く。`for_project` について、自分の設定、親の設定、祖父母の設定（親も設定を持つなら親が優先）、どこにもない場合の nil。検証について、`columns_count` が 0 や 9 のとき無効、`lanes` の長さが合わないとき無効、`default_lane_key` が `lanes` にないとき無効、キーの重複で無効。`resolve_lane` について、存在しない key と closed の組み合わせ4通り。
+- [ ] **Step 1:** 失敗するテストを書く。`for_project` について、自分の設定、親の設定、祖父母の設定（親も設定を持つなら親が優先）、どこにもない場合の nil。検証について、`columns_count` が 0 や 9 のとき無効、`lanes` の長さが合わないとき無効、`default_lane_key` が `lanes` にないとき無効、キーの重複で無効。`resolve_lane` について、存在しない key と closed の組み合わせ4通り。`closed_range_mode` が3値以外、`closed_range_days` が 1 未満、`week_start` が 1〜7 以外（nil は可）のとき無効。
+- [ ] **Step 1b:** `ClosedRange` の失敗するテストを書く（`test/unit/closed_range_test.rb`）。`RedminePersonalKanban::ClosedRange.start_date(mode:, days:, week_start:, today:) -> Date`。`days` は 7 で今日が 2026-12-10（木）なら 2026-12-04。`this_week` で週の始まりが月(1)なら 2026-12-07、木(4)なら 2026-12-10（今日が週の始まり）、金(5)なら 2026-12-04。`two_weeks` で月なら 2026-11-30。`RedminePersonalKanban::ClosedRange.effective_week_start(board_value) -> Integer` は、board_value があればそれ、なければ `Setting.start_of_week`、それも空なら `l(:general_first_day_of_week)` を整数にしたもの。開始時刻は呼び出し側で `User.current.time_zone` の 0 時にする。
 - [ ] **Step 2:** `make test` で失敗を確かめる。
 - [ ] **Step 3:** マイグレーションとモデルを書く。`lanes` は `serialize` を使わず、JSON 文字列を読み書きするアクセサにする（Rails 6.1 と 7.2 の `serialize` の引数の違いを避けるため）。
 - [ ] **Step 4:** `make test` で通ることを確かめる。
@@ -130,7 +132,7 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
 - Consumes: `PersonalKanbanBoard`（Task 2）。
 - Produces: プロジェクト設定のタブ `personal_kanban`（`configure_personal_kanban` を持つ場合だけ表示）。`PATCH /projects/:project_id/personal_kanban/board`（作成と更新）、`DELETE /projects/:project_id/personal_kanban/board`。全体設定 `Setting.plugin_redmine_personal_kanban` のキーは `status_colors`（status_id の文字列 => `#rrggbb`）と `default_template`（`{"columns_count" => 4, "lanes" => [names...]}`）。
 
-- [ ] **Step 1:** 失敗するテストを書く。設定がなければフォームにテンプレートの値が出る。祖先の設定を引き継いでいるときは、そのことと引き継ぎ元のプロジェクト名を表示する。更新で列数と名前が保存され、既存の枠のキーが保たれる。列数を減らすと末尾の列の枠が消える。削除で設定と位置レコードが消える。権限がなければ 403。
+- [ ] **Step 1:** 失敗するテストを書く。設定がなければフォームにテンプレートの値が出る（表示範囲は「直近 7 日」、週の始まりは「Redmine の設定に従う」）。表示範囲と週の始まりが保存される。祖先の設定を引き継いでいるときは、そのことと引き継ぎ元のプロジェクト名を表示する。更新で列数と名前が保存され、既存の枠のキーが保たれる。列数を減らすと末尾の列の枠が消える。削除で設定と位置レコードが消える。権限がなければ 403。
 - [ ] **Step 2:** `make test` で失敗を確かめる。
 - [ ] **Step 3:** コントローラ、フォーム、設定タブのパッチ、全体設定のビューを書く。列数を変えたときの枠の追加・削除は、フォームの JS ではなくサーバーで行う（保存後にフォームを再表示する）。
 - [ ] **Step 4:** `make test` で通ることを確かめる。
@@ -151,7 +153,8 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
   - 行の並び: ログインユーザー、それ以外の名前順、未割り当ての順。
   - 枠内の順: 位置レコードのあるカードを `position` 昇順、続いて位置レコードのないカードを `issue_id` 昇順。
 - コントローラの手順:
-  1. `retrieve_query(IssueQuery, false)` を呼ぶ。
+  1. `retrieve_query(IssueQuery, false)` を呼ぶ。`query_id` も `set_filter` もなければ、ステータスのフィルターを `*` にする。
+  1b. ステータスのフィルターが `*` なら、`closed_range`（URL パラメータがあればそれ、なければボード設定）から `ClosedRange` で開始時刻を求め、`conditions: ["#{IssueStatus.table_name}.is_closed = ? OR #{Issue.table_name}.closed_on >= ?", false, 開始時刻]` を `issues` に渡す。
   2. `subproject_id` フィルターがなければ `@query.add_filter('subproject_id', '*')` を足す。
   3. `@query.issues(limit: 501)` を取る。501 件目があれば警告を出す。
   4. 位置レコードをまとめて読み込み、`BoardView` に渡す。
@@ -160,7 +163,7 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
 - [ ] **Step 1:** `BoardView` の失敗するテストを書く（Review Focus の 1・3 を含む）。担当者で行を作る。複数値のカスタムフィールドで2行に出る。空なら未割り当て行に出て `sortable?` が false になる。グループが1行になる。存在しない枠の位置は既定の枠の末尾になる。終了済みで位置がなければ終了済みの置き場に出る。
 - [ ] **Step 2:** `make test` で失敗を確かめる。
 - [ ] **Step 3:** `BoardView` を書いて通す。
-- [ ] **Step 4:** コントローラの失敗するテストを書く（Review Focus の 4 を含む）。本体の設定でサブプロジェクトを表示しない場合も、子孫のチケットが出る。子プロジェクトで開くと祖先のボードと同じ並びで、子のチケットだけが出る。保存済みクエリ `query_id` が使える。カードに `c[]` で選んだ項目が出る。501 件以上で警告が出る。
+- [ ] **Step 4:** コントローラの失敗するテストを書く（Review Focus の 4 を含む）。本体の設定でサブプロジェクトを表示しない場合も、子孫のチケットが出る。子プロジェクトで開くと祖先のボードと同じ並びで、子のチケットだけが出る。保存済みクエリ `query_id` が使える。カードに `c[]` で選んだ項目が出る。501 件以上で警告が出る。条件なしで開くと、未完了のチケットと、範囲内に終了したチケットが出て、範囲より前に終了したものは出ない。ステータスで「終了」を選ぶと、範囲より前に終了したものも出る。`closed_range=two_weeks` を付けると先週の分も出る。
 - [ ] **Step 5:** コントローラとビューを書き、`make test` で通ることを確かめる。
 - [ ] **Step 6:** コミットする。
 
