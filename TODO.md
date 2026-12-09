@@ -10,7 +10,7 @@
 - [x] 未確認点をソースで確認（子孫プロジェクトを常に含める方法、6.x の JS/CSS の読み込み方）
 - [x] 実装計画の草案 `docs/superpowers/plans/2026-12-10-personal-kanban.md`（ブランチ `docs/implementation-plan`）
 - [x] docs/implementation-plan の push と PR #2 作成、サブエージェントのレビュー指摘（10件、いずれも軽微）を反映
-- [ ] PR #2 のマージ
+- [x] PR #2 のマージ（マージコミット a7c8518）
 - [x] U3 の回答（既定「すべて」+ 終了済みは表示範囲で絞る。既定は直近 7 日。週の始まりを設定可）を受けて設計メモと実装計画を確定
 - [x] 追加回答（表示範囲は「直近 N 日」と「今週」、週の始まりはボードごと、「今週と先週」は不要）を反映
 - [x] GitHub リポジトリ作成（public）と main の初回 push（README.md・LICENSE のみ）
@@ -27,7 +27,7 @@
 - [x] Makefile（help / build / up / down / logs / ps / test / test-r5 / test-r6 / lint / console-r5 / console-r6 / clean-db）
 - [x] プラグイン雛形（init.rb、権限、メニュー、ルート、表示だけのコントローラ、JS/CSS、機能テスト3件）。マイグレーションは Task 2 で作る
 - [x] 5.1 と 6.x の両方で、プラグインの読み込みと JS/CSS の読み込みをブラウザで確認
-- [ ] docs/implementation-plan と chore/dev-env の push・PR（**ユーザー承認後**）
+- [ ] chore/dev-env の push・PR 作成・レビュー・マージ
 
 ## フェーズ2: 実装（設計確定後に詳細化）
 - [ ] ボード設定（プロジェクトごと: 列数・枠名・既定の枠・終了済みの置き場・終了済みの表示範囲・週の始まり）と、最も近い祖先のボードを使う規則
