@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require File.expand_path('../test_helper', __dir__)
+require 'minitest/mock'
 
 class PersonalKanbanBoardTest < ActiveSupport::TestCase
   fixtures :projects
@@ -53,6 +54,13 @@ class PersonalKanbanBoardTest < ActiveSupport::TestCase
     assert_equal parent, PersonalKanbanBoard.for_project(Project.find(6))
   end
 
+  def test_for_project_ignores_sibling_and_descendant_boards
+    create_board(3)
+    create_board(6)
+
+    assert_nil PersonalKanbanBoard.for_project(Project.find(5))
+  end
+
   def test_for_project_returns_nil_without_any_board
     create_board(2)
 
@@ -61,68 +69,104 @@ class PersonalKanbanBoardTest < ActiveSupport::TestCase
 
   # --- 検証 ---
 
+  def assert_invalid_on(attribute, record)
+    assert_not record.valid?
+    assert_predicate record.errors[attribute], :present?, "#{attribute} の検証で無効になるはず: #{record.errors.full_messages}"
+  end
+
+  def eight_column_lanes
+    (1..16).map { |i| { 'key' => "k#{i}", 'name' => "枠#{i}" } }
+  end
+
   def test_valid_attributes_are_valid
     assert_predicate board, :valid?
   end
 
   def test_columns_count_must_be_between_one_and_eight
-    assert_not board(columns_count: 0, lanes: []).valid?
-    lanes = (1..18).map { |i| { 'key' => "k#{i}", 'name' => "枠#{i}" } }
-    assert_not board(columns_count: 9, lanes: lanes).valid?
+    assert_invalid_on :columns_count, board(columns_count: 0)
+    assert_invalid_on :columns_count, board(columns_count: 9)
+    assert_predicate board(columns_count: 8, lanes: eight_column_lanes), :valid?
   end
 
   def test_lanes_length_must_be_twice_columns_count
-    assert_not board(columns_count: 2).valid?
+    assert_invalid_on :lanes, board(columns_count: 2)
   end
 
   def test_lane_keys_must_be_unique
     lanes = [{ 'key' => 'k1', 'name' => 'a' }, { 'key' => 'k1', 'name' => 'b' }]
 
-    assert_not board(lanes: lanes, closed_lane_key: nil).valid?
+    assert_invalid_on :lanes, board(lanes: lanes, closed_lane_key: nil)
   end
 
   def test_lane_names_must_be_present
     lanes = [{ 'key' => 'k1', 'name' => 'a' }, { 'key' => 'k2', 'name' => ' ' }]
 
-    assert_not board(lanes: lanes).valid?
+    assert_invalid_on :lanes, board(lanes: lanes)
   end
 
   def test_lane_keys_must_be_present
     lanes = [{ 'key' => 'k1', 'name' => 'a' }, { 'key' => '', 'name' => 'b' }]
 
-    assert_not board(lanes: lanes, closed_lane_key: nil).valid?
+    assert_invalid_on :lanes, board(lanes: lanes, closed_lane_key: nil)
+  end
+
+  def test_broken_lanes_are_invalid_without_raising
+    ['not json', '{"a":1}', '[1,2]', '"str"', '123', 'null', '[null,null]', '[{"key":1,"name":"a"},{}]'].each do |raw|
+      record = board
+      record[:lanes] = raw
+
+      assert_invalid_on :lanes, record
+      assert_equal [], record.lane_keys
+      assert_equal 'k1', record.resolve_lane('k1', closed: false)
+    end
+  end
+
+  def test_non_array_lanes_assignment_is_invalid_without_raising
+    assert_invalid_on :lanes, board(lanes: '[{"key":"k1","name":"a"}]')
+    assert_invalid_on :lanes, board(lanes: { 'key' => 'k1' })
+  end
+
+  def test_lanes_are_frozen
+    assert_raises(FrozenError) { board.lanes << { 'key' => 'k3', 'name' => 'c' } }
   end
 
   def test_default_lane_key_must_be_a_lane
-    assert_not board(default_lane_key: 'nope').valid?
+    assert_invalid_on :default_lane_key, board(default_lane_key: 'nope')
   end
 
   def test_closed_lane_key_must_be_a_lane_when_given
-    assert_not board(closed_lane_key: 'nope').valid?
+    assert_invalid_on :closed_lane_key, board(closed_lane_key: 'nope')
     assert_predicate board(closed_lane_key: nil), :valid?
   end
 
   def test_closed_range_mode_must_be_days_or_this_week
     assert_predicate board(closed_range_mode: 'this_week'), :valid?
-    assert_not board(closed_range_mode: 'last_week').valid?
+    assert_invalid_on :closed_range_mode, board(closed_range_mode: 'last_week')
   end
 
-  def test_closed_range_days_must_be_at_least_one
-    assert_not board(closed_range_days: 0).valid?
+  def test_closed_range_days_must_be_within_range
+    assert_invalid_on :closed_range_days, board(closed_range_days: 0)
+    assert_invalid_on :closed_range_days, board(closed_range_days: 3651)
     assert_predicate board(closed_range_days: 1), :valid?
+    assert_predicate board(closed_range_days: 3650), :valid?
   end
 
   def test_week_start_must_be_iso_weekday
-    assert_not board(week_start: nil).valid?
-    assert_not board(week_start: 0).valid?
-    assert_not board(week_start: 8).valid?
+    assert_invalid_on :week_start, board(week_start: nil)
+    assert_invalid_on :week_start, board(week_start: 0)
+    assert_invalid_on :week_start, board(week_start: 8)
     assert_predicate board(week_start: 7), :valid?
+  end
+
+  def test_project_must_exist
+    assert_invalid_on :project, board(project_id: nil)
+    assert_invalid_on :project, board(project_id: 99_999)
   end
 
   def test_project_must_be_unique
     create_board(1)
 
-    assert_not board.valid?
+    assert_invalid_on :project_id, board
   end
 
   def test_closed_range_defaults
@@ -198,6 +242,27 @@ class PersonalKanbanBoardTest < ActiveSupport::TestCase
     assert_equal 3, built.closed_range_days
     assert_equal 3, built.week_start
     assert_predicate built, :valid?
+  end
+
+  def test_build_for_copies_nearest_ancestor_board
+    create_board(1)
+    nearest = create_board(5, lanes: [{ 'key' => 'p1', 'name' => '親' }, { 'key' => 'p2', 'name' => '親2' }],
+                              default_lane_key: 'p2', closed_lane_key: nil)
+
+    built = PersonalKanbanBoard.build_for(Project.find(6))
+
+    assert_equal(nearest.lanes.pluck('name'), built.lanes.pluck('name'))
+    assert_equal built.lane_keys[1], built.default_lane_key
+    assert_nil built.closed_lane_key
+    assert_predicate built, :valid?
+  end
+
+  def test_build_for_regenerates_duplicate_keys
+    hexes = %w[aaaaaaaa aaaaaaaa bbbbbbbb] + (1..6).map { |i| format('%08d', i) }
+    built = SecureRandom.stub(:hex, ->(_n) { hexes.shift }) { PersonalKanbanBoard.build_for(Project.find(1)) }
+
+    assert_equal %w[aaaaaaaa bbbbbbbb], built.lane_keys.first(2)
+    assert_equal built.lane_keys.uniq, built.lane_keys
   end
 
   def test_build_for_generates_unique_keys

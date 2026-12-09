@@ -16,4 +16,5 @@
 - 開発環境（Docker Compose で Redmine 5.1 / 6.x と PostgreSQL）、Makefile、プラグインの雛形（プロジェクトモジュール、権限、メニュー、空のボード画面）
 - ボード設定のテーブルとモデル（`PersonalKanbanBoard`）。最も近い祖先のボードを使う規則（`for_project`）、新しいボードの初期値（`build_for`）、枠の解決（`resolve_lane`）
 - 終了済みのチケットの表示範囲の開始日を求める `RedminePersonalKanban::ClosedRange`
+- ボード設定の検証: 枠の JSON が壊れていても例外にせず無効にする。プロジェクトの存在、終了済みの表示日数の上限（3650 日）
 - `make test` がテストのたびにテストDBを作り直すようにした

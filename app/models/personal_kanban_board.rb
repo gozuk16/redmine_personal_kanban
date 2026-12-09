@@ -7,10 +7,14 @@ class PersonalKanbanBoard < ActiveRecord::Base
 
   belongs_to :project
 
+  CLOSED_RANGE_DAYS_MAX = 3650
+
+  validates :project, presence: true
   validates :project_id, uniqueness: true
   validates :columns_count, inclusion: { in: COLUMNS_RANGE }
   validates :closed_range_mode, inclusion: { in: RedminePersonalKanban::ClosedRange::MODES }
-  validates :closed_range_days, numericality: { only_integer: true, greater_than_or_equal_to: 1 }
+  validates :closed_range_days, numericality: { only_integer: true, greater_than_or_equal_to: 1,
+                                                less_than_or_equal_to: CLOSED_RANGE_DAYS_MAX }
   validates :week_start, inclusion: { in: 1..7 }
   validate :validate_lanes, :validate_lane_references
 
@@ -65,9 +69,10 @@ class PersonalKanbanBoard < ActiveRecord::Base
   private_class_method :lanes_named
 
   # [{"key" => ..., "name" => ...}, ...]。上段の左から右、次に下段の左から右。
+  # 書き換えを黙って捨てないよう凍結して返す。変えるときは lanes= に新しい配列を渡す。
+  # 形が壊れていれば空配列を返し、検証で無効にする。
   def lanes
-    raw = self[:lanes]
-    raw.present? ? JSON.parse(raw) : []
+    parsed_lanes || []
   end
 
   def lanes=(value)
@@ -103,8 +108,28 @@ class PersonalKanbanBoard < ActiveRecord::Base
   end
 
   def lanes_well_formed?
-    current = lanes
-    current.size == columns_count.to_i * ROWS &&
+    current = parsed_lanes
+    !current.nil? && current.size == columns_count.to_i * ROWS &&
       current.all? { |lane| lane['key'].present? && lane['name'].present? }
+  end
+
+  # カラムの JSON を読む。形が壊れていれば nil。同じ文字列なら読み直さない。
+  def parsed_lanes
+    raw = self[:lanes]
+    @parsed_lanes = [raw, parse_lanes(raw)] unless @parsed_lanes && @parsed_lanes.first == raw
+    @parsed_lanes.last
+  end
+
+  def parse_lanes(raw)
+    value = JSON.parse(raw.to_s)
+    return nil unless value.is_a?(Array) && value.all? { |lane| lane_shape?(lane) }
+
+    value.each(&:freeze).freeze
+  rescue JSON::ParserError
+    nil
+  end
+
+  def lane_shape?(lane)
+    lane.is_a?(Hash) && lane.slice('key', 'name').values.all?(String)
   end
 end

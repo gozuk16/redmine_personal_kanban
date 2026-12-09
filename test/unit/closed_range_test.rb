@@ -36,6 +36,9 @@ class ClosedRangeTest < ActiveSupport::TestCase
       ::I18n.with_locale(:en) do
         assert_equal 7, RedminePersonalKanban::ClosedRange.default_week_start
       end
+      ::I18n.with_locale(:fr) do
+        assert_equal 1, RedminePersonalKanban::ClosedRange.default_week_start
+      end
     end
   end
 end
