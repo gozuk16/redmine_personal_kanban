@@ -53,7 +53,7 @@ lib/redmine_personal_kanban/reorder.rb       並べ替えの順序計算（純�
 lib/redmine_personal_kanban/board_view.rb    チケットを行と枠に振り分ける（純粋な Ruby）
 lib/redmine_personal_kanban/closed_range.rb  終了済みの表示範囲の開始時刻を求める（純粋関数）
 lib/redmine_personal_kanban/patches/projects_helper_patch.rb  設定タブの追加
-lib/redmine_personal_kanban/patches/cleanup_patch.rb          Issue/Principal 削除時の後始末
+lib/redmine_personal_kanban/patches/cleanup_patch.rb          Issue/Principal/Project 削除時の後始末
 assets/javascripts/personal_kanban.js
 assets/stylesheets/personal_kanban.css
 test/test_helper.rb, test/unit/*, test/functional/*
@@ -126,13 +126,14 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
 
 **Files:**
 - Create: `app/controllers/personal_kanban_boards_controller.rb`、`app/views/personal_kanban_boards/_form.html.erb`、`lib/redmine_personal_kanban/patches/projects_helper_patch.rb`、`app/views/settings/_personal_kanban_settings.html.erb`
+- Modify: `config/routes.rb`（board のルート）、`init.rb`（`settings default: ..., partial: 'settings/personal_kanban_settings'`、`configure_personal_kanban` の対象アクション、パッチの読み込み）
 - Test: `test/functional/personal_kanban_boards_controller_test.rb`
 
 **Interfaces:**
 - Consumes: `PersonalKanbanBoard`（Task 2）。
 - Produces: プロジェクト設定のタブ `personal_kanban`（`configure_personal_kanban` を持つ場合だけ表示）。`PATCH /projects/:project_id/personal_kanban/board`（作成と更新）、`DELETE /projects/:project_id/personal_kanban/board`。全体設定 `Setting.plugin_redmine_personal_kanban` のキーは `status_colors`（status_id の文字列 => `#rrggbb`）と `default_template`（`{"columns_count" => 4, "lanes" => [names...]}`）。
 
-- [ ] **Step 1:** 失敗するテストを書く。設定がなければフォームにテンプレートの値が出る（表示範囲は「直近 7 日」、週の始まりは Redmine の設定から取った曜日）。表示範囲と週の始まりが保存される。祖先の設定を引き継いでいるときは、そのことと引き継ぎ元のプロジェクト名を表示する。更新で列数と名前が保存され、既存の枠のキーが保たれる。列数を減らすと末尾の列の枠が消える。削除で設定と位置レコードが消える。権限がなければ 403。
+- [ ] **Step 1:** 失敗するテストを書く。設定がなければフォームにテンプレートの値が出る（表示範囲は「直近 7 日」、週の始まりは Redmine の設定から取った曜日）。表示範囲と週の始まりが保存される。祖先の設定を引き継いでいるときは、そのことと引き継ぎ元のプロジェクト名を表示する。更新で列数と名前が保存され、既存の枠のキーが保たれる。列数を減らすと末尾の列の枠が消える。削除のボタンに確認（`data-confirm`。並び順が消えることを示す文言）が付いている。削除で設定と位置レコードが消える。権限がなければ 403。
 - [ ] **Step 2:** `make test` で失敗を確かめる。
 - [ ] **Step 3:** コントローラ、フォーム、設定タブのパッチ、全体設定のビューを書く。列数を変えたときの枠の追加・削除は、フォームの JS ではなくサーバーで行う（保存後にフォームを再表示する）。
 - [ ] **Step 4:** `make test` で通ることを確かめる。
@@ -151,7 +152,7 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
   - `RedminePersonalKanban::BoardView.new(board:, issues:, row_field:, positions:, current_user:)`。`#rows -> Array<Row>`。`Row` は `principal`（nil なら未割り当て）、`sortable?`、`lanes -> Hash{lane_key => Array<Issue>}`。
   - `row_field` は `"assigned_to"` または `"cf_<id>"`。`PersonalKanbanController#row_field_options(project) -> Array<[label, value]>`。
   - 行の並び: ログインユーザー、それ以外の名前順、未割り当ての順。
-  - 枠内の順: 位置レコードのあるカードを `position` 昇順、続いて位置レコードのないカードを `issue_id` 昇順。
+  - 枠内の順: 位置レコードのあるカードを `position` 昇順（同じ `position` なら `issue_id` 昇順）、続いて位置レコードのないカードを `issue_id` 昇順。
 - コントローラの手順:
   1. `retrieve_query(IssueQuery, false)` を呼ぶ。`query_id` も `set_filter` もなければ、ステータスのフィルターを `*` にする。
   1b. ステータスのフィルターが `*` なら、ボード設定の表示範囲から `ClosedRange` で開始時刻を求め、`conditions: ["#{IssueStatus.table_name}.is_closed = ? OR #{Issue.table_name}.closed_on >= ?", false, 開始時刻]` を `issues` に渡す。
@@ -171,6 +172,7 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
 
 **Files:**
 - Create: `app/controllers/personal_kanban_positions_controller.rb`
+- Modify: `config/routes.rb`（positions のルート）、`init.rb`（`manage_own_personal_kanban` と `manage_others_personal_kanban` の対象アクション）
 - Test: `test/functional/personal_kanban_positions_controller_test.rb`
 
 **Interfaces:**
