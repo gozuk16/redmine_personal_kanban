@@ -6,11 +6,13 @@
 - [x] ユーザーへの質問（Q1〜Q9）に回答をもらう（Q4 はプロジェクトごと、他は推奨案）
 - [x] Q4 に合わせて設計メモを第2版に改訂（ボードとプロジェクト階層、並び順をボード単位に）
 - [x] 追加の質問 U1・U2 に回答をもらい（どちらも推奨案）、設計メモを確定版にする
-- [ ] 設計メモのレビュー（サブエージェントによる builder check）
+- [ ] 設計メモのレビュー（サブエージェントによる builder check。PR #1 のレビューで一部実施済み）
 - [ ] 実装計画の作成（superpowers:writing-plans）
 - [x] GitHub リポジトリ作成（public）と main の初回 push（README.md・LICENSE のみ）
 - [x] design/initial を main の上に rebase
-- [ ] design/initial の push と PR 作成（**ユーザー承認後**）
+- [x] design/initial の push と PR #1 作成
+- [x] サブエージェントのレビュー指摘（9件）を設計メモに反映
+- [ ] PR #1 のマージ（マージコミット方式）
 
 ## フェーズ1: 開発環境（設計確定後）
 - [x] OrbStack をインストール（brew install --cask orbstack、2.2.5。エンジン起動確認済み）
