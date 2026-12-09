@@ -5,3 +5,12 @@ ja:
   permission_manage_own_personal_kanban: 自分の行の並べ替え
   permission_manage_others_personal_kanban: 他人の行の並べ替え
   permission_configure_personal_kanban: パーソナルカンバンのボード設定
+  personal_kanban_default_lane_names:
+    - 次にやる
+    - いまやってる（WIP）
+    - クローズ（DONE）
+    - 差戻
+    - バックログ
+    - レビュー待ち
+    - クローズ待ち
+    - 要調整

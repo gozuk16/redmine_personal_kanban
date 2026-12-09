@@ -5,3 +5,12 @@ en:
   permission_manage_own_personal_kanban: Reorder own row
   permission_manage_others_personal_kanban: Reorder other users' rows
   permission_configure_personal_kanban: Configure personal kanban board
+  personal_kanban_default_lane_names:
+    - Next
+    - Doing (WIP)
+    - Closed (DONE)
+    - Sent back
+    - Backlog
+    - Awaiting review
+    - Awaiting close
+    - Needs adjustment
