@@ -1,0 +1,32 @@
+# TODO
+
+## フェーズ0: 設計（ブランチ `design/initial`）
+- [x] git init（設計用ブランチ `design/initial` で開始）
+- [x] 設計メモ草案 `docs/superpowers/specs/2026-12-09-personal-kanban-design.md`
+- [x] ユーザーへの質問（Q1〜Q9）に回答をもらう（Q4 はプロジェクトごと、他は推奨案）
+- [x] Q4 に合わせて設計メモを第2版に改訂（ボードとプロジェクト階層、並び順をボード単位に）
+- [x] 追加の質問 U1・U2 に回答をもらい（どちらも推奨案）、設計メモを確定版にする
+- [ ] 設計メモのレビュー（サブエージェントによる builder check。PR #1 のレビューで一部実施済み）
+- [ ] 実装計画の作成（superpowers:writing-plans）
+- [x] GitHub リポジトリ作成（public）と main の初回 push（README.md・LICENSE のみ）
+- [x] design/initial を main の上に rebase
+- [x] design/initial の push と PR #1 作成
+- [x] サブエージェントのレビュー指摘（9件）を設計メモに反映
+- [ ] PR #1 のマージ（マージコミット方式）
+
+## フェーズ1: 開発環境（設計確定後）
+- [x] OrbStack をインストール（brew install --cask orbstack、2.2.5。エンジン起動確認済み）
+- [ ] OrbStack アプリを一度開いて初期設定を完了し、`docker` を PATH に入れる（ユーザー操作）
+- [ ] docker-compose（Redmine 5.1 / 6.x + DB）
+- [ ] Makefile（up / down / test / lint / console）
+- [ ] プラグイン雛形（init.rb, routes, migration）
+
+## フェーズ2: 実装（設計確定後に詳細化）
+- [ ] ボード設定（プロジェクトごと: 列数・枠名・既定の枠・終了済みの置き場）と、最も近い祖先のボードを使う規則
+- [ ] 全体設定（ステータス色・既定の枠テンプレート）
+- [ ] 位置テーブルとモデル
+- [ ] IssueQuery を使ったボード表示（行フィールド選択含む）
+- [ ] ドラッグアンドドロップと並べ替え API
+- [ ] 権限とプロジェクトモジュール
+- [ ] テスト（モデル・コントローラ・ブラウザ確認）
+- [ ] README
