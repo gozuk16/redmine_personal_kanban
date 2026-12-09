@@ -5,7 +5,7 @@
 - [x] 設計メモ草案 `docs/superpowers/specs/2026-12-09-personal-kanban-design.md`
 - [x] ユーザーへの質問（Q1〜Q9）に回答をもらう（Q4 はプロジェクトごと、他は推奨案）
 - [x] Q4 に合わせて設計メモを第2版に改訂（ボードとプロジェクト階層、並び順をボード単位に）
-- [ ] 追加の質問 U1（子プロジェクトのボード）・U2（並び順をボード単位に／横断画面なし）の回答を受けて設計を確定
+- [x] 追加の質問 U1・U2 に回答をもらい（どちらも推奨案）、設計メモを確定版にする
 - [ ] 設計メモのレビュー（サブエージェントによる builder check）
 - [ ] 実装計画の作成（superpowers:writing-plans）
 - [x] GitHub リポジトリ作成（public）と main の初回 push（README.md・LICENSE のみ）
