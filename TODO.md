@@ -10,6 +10,7 @@
 - [x] 未確認点をソースで確認（子孫プロジェクトを常に含める方法、6.x の JS/CSS の読み込み方）
 - [x] 実装計画の草案 `docs/superpowers/plans/2026-12-10-personal-kanban.md`（ブランチ `docs/implementation-plan`）
 - [x] U3 の回答（既定「すべて」+ 終了済みは表示範囲で絞る。既定は直近 7 日。週の始まりを設定可）を受けて設計メモと実装計画を確定
+- [x] 追加回答（表示範囲は「直近 N 日」と「今週」、週の始まりはボードごと、「今週と先週」は不要）を反映
 - [x] GitHub リポジトリ作成（public）と main の初回 push（README.md・LICENSE のみ）
 - [x] design/initial を main の上に rebase
 - [x] design/initial の push と PR #1 作成
@@ -20,7 +21,7 @@
 - [x] OrbStack をインストール（brew install --cask orbstack、2.2.5。エンジン起動確認済み）
 - [x] OrbStack の初期設定（ユーザー実施。非対話シェルでは /Applications/OrbStack.app/Contents/MacOS/xbin を PATH に足す）
 - [x] イメージ取得: redmine:5.1（5.1.12）、redmine:6（6.1.7）、postgres:16
-- [ ] docker-compose（Redmine 5.1 / 6.x + DB）
+- [ ] docker-compose（Redmine 5.1 / 6.x + DB）（ブランチ `chore/dev-env`）
 - [ ] Makefile（up / down / test / lint / console）
 - [ ] プラグイン雛形（init.rb, routes, migration）
 
