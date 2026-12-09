@@ -1,0 +1,213 @@
+# パーソナルカンバン 実装計画
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** ユーザーごとの行 × 2段の枠にチケットを置き、ドラッグアンドドロップで「実際にやる順番」に並べて保存する Redmine プラグインを作る。
+
+**Architecture:** プロジェクトごとのボード設定（`PersonalKanbanBoard`）と、ボード × 行のユーザー × チケットの位置（`PersonalKanbanPosition`）の2テーブルを持つ。表示は本体の IssueQuery で絞り込んだチケットを、純粋な Ruby クラス（`BoardView`）で行と枠に振り分けて描画する。並べ替えの順序計算も純粋関数（`Reorder`）に切り出し、コントローラは権限確認と保存だけを行う。
+
+**Tech Stack:** Redmine 5.1 / 6.x（Rails 6.1 / 7.2）、PostgreSQL 16、本体同梱の jQuery UI sortable、Minitest（Redmine のプラグインテスト）、RuboCop、Docker Compose（OrbStack）、Playwright（ブラウザ確認）。
+
+**Spec:** `docs/superpowers/specs/2026-12-09-personal-kanban-design.md`
+
+> 状態: 確定（2026-12-10）。
+
+## Global Constraints
+
+- 対象: Redmine 5.1 と 6.x の最新（イメージ `redmine:5.1` と `redmine:6`。2026-12-10 時点で 5.1.12 と 6.1.7）。すべてのテストを両方で通す（`make test` が両方を実行する）。
+- プラグイン ID: `redmine_personal_kanban`。プロジェクトモジュール名: `personal_kanban`。
+- 権限名: `view_personal_kanban` / `manage_own_personal_kanban` / `manage_others_personal_kanban` / `configure_personal_kanban`。
+- 枠は N 列 × 2 段（N は 1〜8）。枠を動かしてもステータスは変えない。
+- 外部の JS ライブラリを入れない。アセットは `assets/javascripts`・`assets/stylesheets` に置き、`plugin: 'redmine_personal_kanban'` 付きのヘルパーで読み込む（5.1 と 6.x で同じ書き方が使えることはソースで確認済み）。
+- UI 文言は ja と en のロケールファイルに置く。既定の枠テンプレートは設計メモの例（次にやる／いまやってる（WIP）／クローズ（DONE）／差戻、バックログ／レビュー待ち／クローズ待ち／要調整）。
+- 件数上限 500 件。
+- `retrieve_query(IssueQuery, false)` を使い、チケット一覧のセッション上のクエリを上書きしない。
+
+## Review Focus
+
+1. 複数値のユーザー型カスタムフィールドで、1枚のチケットが2人の行に出る。片方の行で動かしても、もう片方の行の位置は変わらない → Task 5 と Task 6 にテストを置く。
+2. フィルターで同じ枠の一部のカードを隠したまま並べ替える。隠れたカードの相対順は保たれる → Task 3（`Reorder`）にテストを置く。
+3. ボード設定で枠を削除する、または列数を減らす。その枠にあったカードは既定の枠の末尾に出て、エラーにならない → Task 5 にテストを置く。
+4. 子プロジェクトのタブを開く。祖先のボードが使われ、親のボードで並べた順と同じ順で、子のチケットだけが出る → Task 5 にテストを置く。
+5. `manage_own_personal_kanban` だけを持つユーザーが、他人の `row_user_id` を付けて API を呼ぶ。403 になり、位置は変わらない → Task 6 にテストを置く。
+
+---
+
+## ファイル構成
+
+```
+init.rb                                   プラグイン登録、権限、メニュー、パッチの読み込み
+config/routes.rb
+config/locales/{ja,en}.yml
+db/migrate/001_create_personal_kanban_boards.rb
+db/migrate/002_create_personal_kanban_positions.rb
+app/models/personal_kanban_board.rb       枠の構成、検証、祖先からのボード解決
+app/models/personal_kanban_position.rb
+app/controllers/personal_kanban_controller.rb            ボード表示（show）
+app/controllers/personal_kanban_positions_controller.rb  並べ替え API（update）
+app/controllers/personal_kanban_boards_controller.rb     ボード設定（update, destroy）
+app/views/personal_kanban/show.html.erb, _row.html.erb, _card.html.erb
+app/views/personal_kanban_boards/_form.html.erb          プロジェクト設定タブの中身
+app/views/settings/_personal_kanban_settings.html.erb    全体設定（ステータス色、既定テンプレート）
+lib/redmine_personal_kanban/reorder.rb       並べ替えの順序計算（純粋関数）
+lib/redmine_personal_kanban/board_view.rb    チケットを行と枠に振り分ける（純粋な Ruby）
+lib/redmine_personal_kanban/closed_range.rb  終了済みの表示範囲の開始時刻を求める（純粋関数）
+lib/redmine_personal_kanban/patches/projects_helper_patch.rb  設定タブの追加
+lib/redmine_personal_kanban/patches/cleanup_patch.rb          Issue/Principal/Project 削除時の後始末
+assets/javascripts/personal_kanban.js
+assets/stylesheets/personal_kanban.css
+test/test_helper.rb, test/unit/*, test/functional/*
+docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.yml
+```
+
+---
+
+### Task 1: 開発環境とプラグインの雛形
+
+**Files:**
+- Create: `docker/Dockerfile`（`ARG REDMINE_TAG`。test グループの gem を入れる）、`docker/database.yml`（development / test を PostgreSQL に向ける）、`docker-compose.yml`（`db`、`redmine5`、`redmine6`。ポートは使用中のものを避ける）、`Makefile`、`.rubocop.yml`
+- Create: `init.rb`、`config/routes.rb`、`config/locales/{ja,en}.yml`、`app/controllers/personal_kanban_controller.rb`、`app/views/personal_kanban/show.html.erb`、`assets/javascripts/personal_kanban.js`、`assets/stylesheets/personal_kanban.css`
+- Test: `test/test_helper.rb`、`test/functional/personal_kanban_controller_test.rb`
+
+**Interfaces:**
+- Produces: ルート `GET /projects/:project_id/personal_kanban` → `PersonalKanbanController#show`。モジュール `personal_kanban` と4つの権限。`make up / down / test / test-r5 / test-r6 / lint / console-r5 / console-r6 / logs`。
+
+- [ ] **Step 1:** 失敗するテストを書く。`test "show は view_personal_kanban を持つメンバーに 200 を返す"`（fixtures の project 1 にモジュールを有効化、Manager ロールに権限付与、`assert_response :success`、`assert_select 'div#personal-kanban'`）と、`test "権限がなければ 403"`。
+- [ ] **Step 2:** `make test` で、ルートがないので失敗することを確かめる。
+- [ ] **Step 3:** `init.rb`、ルート、コントローラ（`before_action :find_project_by_project_id, :authorize`）、ビュー（`content_for :header_tags` で JS と CSS を読み込み、`div#personal-kanban` を出す）を書く。
+- [ ] **Step 4:** `make test` が 5.1 と 6.x の両方で通ることを確かめる。`make lint` も通す。
+- [ ] **Step 5:** `make up` で両方を起動し、ブラウザでボードのタブを開く。JS が読み込まれたこと（`window.PersonalKanban` が定義されている）と、CSS が効いていること（`#personal-kanban` の計算済みスタイル）を確かめる。
+- [ ] **Step 6:** コミットする。
+
+### Task 2: ボード設定のモデルと祖先からの解決
+
+**Files:**
+- Create: `db/migrate/001_create_personal_kanban_boards.rb`、`app/models/personal_kanban_board.rb`、`lib/redmine_personal_kanban/closed_range.rb`
+- Test: `test/unit/personal_kanban_board_test.rb`
+
+**Interfaces:**
+- Produces:
+  - テーブル `personal_kanban_boards(project_id integer NOT NULL UNIQUE, columns_count integer NOT NULL, lanes text NOT NULL, default_lane_key string NOT NULL, closed_lane_key string NULL, closed_range_mode string NOT NULL DEFAULT 'days', closed_range_days integer NOT NULL DEFAULT 7, week_start integer NOT NULL, timestamps)`。`closed_range_mode` は `days` / `this_week`。`week_start` は ISO の曜日番号 1〜7。`build_for` で作るときの初期値は `RedminePersonalKanban::ClosedRange.default_week_start`。
+  - `lanes` は JSON 配列 `[{"key" => "a1b2c3d4", "name" => "次にやる"}, ...]`。長さは `columns_count * 2`。並びは上段の左から右、次に下段の左から右。
+  - `PersonalKanbanBoard.for_project(project) -> PersonalKanbanBoard | nil`（`project.self_and_ancestors` を深い順にたどり、最初に見つかった設定を返す）。
+  - `#lane_keys -> Array<String>`、`#lane?(key) -> Boolean`、`#resolve_lane(key, closed:) -> String`（存在しない key や nil なら、closed なら `closed_lane_key || default_lane_key`、そうでなければ `default_lane_key`）。
+  - `PersonalKanbanBoard.build_for(project) -> PersonalKanbanBoard`（未保存）。引き継いでいた祖先のボードがあればその設定を複写し、キーは新しく振る。なければ全体設定のテンプレートから作る。キーは `SecureRandom.hex(4)` で、ボード内で重複したら振り直す。
+  - `belongs_to :project`。Project 側の `has_one ... dependent: :destroy` はパッチで足す（Task 3）。
+
+- [ ] **Step 1:** 失敗するテストを書く。`for_project` について、自分の設定、親の設定、祖父母の設定（親も設定を持つなら親が優先）、どこにもない場合の nil。検証について、`columns_count` が 0 や 9 のとき無効、`lanes` の長さが合わないとき無効、`default_lane_key` が `lanes` にないとき無効、キーの重複で無効。`resolve_lane` について、存在しない key と closed の組み合わせ4通り。`closed_range_mode` が2値以外、`closed_range_days` が 1 未満、`week_start` が nil または 1〜7 以外のとき無効。
+- [ ] **Step 1b:** `ClosedRange` の失敗するテストを書く（`test/unit/closed_range_test.rb`）。`RedminePersonalKanban::ClosedRange.start_date(mode:, days:, week_start:, today:) -> Date`。`days` は 7 で今日が 2026-12-10（木）なら 2026-12-04。`this_week` で週の始まりが月(1)なら 2026-12-07、水(3)なら 2026-12-09、木(4)なら 2026-12-10（今日が週の始まり）、金(5)なら 2026-12-04。`RedminePersonalKanban::ClosedRange.default_week_start -> Integer` は `Setting.start_of_week`、それが空なら `l(:general_first_day_of_week)` を整数にしたもの。開始時刻は呼び出し側で `User.current.time_zone` の 0 時にする。
+- [ ] **Step 2:** `make test` で失敗を確かめる。
+- [ ] **Step 3:** マイグレーションとモデルを書く。`lanes` は `serialize` を使わず、JSON 文字列を読み書きするアクセサにする（Rails 6.1 と 7.2 の `serialize` の引数の違いを避けるため）。
+- [ ] **Step 4:** `make test` で通ることを確かめる。
+- [ ] **Step 5:** コミットする。
+
+### Task 3: 位置のモデル、並べ替えの順序計算、後始末
+
+**Files:**
+- Create: `db/migrate/002_create_personal_kanban_positions.rb`、`app/models/personal_kanban_position.rb`、`lib/redmine_personal_kanban/reorder.rb`、`lib/redmine_personal_kanban/patches/cleanup_patch.rb`
+- Test: `test/unit/reorder_test.rb`、`test/unit/personal_kanban_position_test.rb`
+
+**Interfaces:**
+- Produces:
+  - テーブル `personal_kanban_positions(board_project_id NOT NULL, user_id NOT NULL, issue_id NOT NULL, lane_key string NOT NULL, position integer NOT NULL, timestamps)`。一意インデックスは `(board_project_id, user_id, issue_id)`。取得用のインデックスは `(board_project_id, user_id, lane_key, position)`。
+  - `RedminePersonalKanban::Reorder.call(lane_ids:, visible_ids:, moved_id:) -> Array<Integer>`。`lane_ids` は移動先の枠の現在の順（位置レコードのあるもの、`position` 順、隠れたカードを含む）。`visible_ids` はドロップ後に見えている順（`moved_id` を含む）。戻り値は移動先の枠の新しい全順序。手順は設計メモ 4.3 の 1〜4。
+  - `PersonalKanbanPosition.move!(board:, user:, issue:, lane_key:, visible_ids:)`。トランザクション内で `Reorder` を呼び、移動先の枠の position を 1 から振り直す。
+  - 後始末: Issue の削除で `issue_id`、Principal の削除で `user_id`、Project の削除でボード設定と `board_project_id` の位置レコードを消す。
+
+- [ ] **Step 1:** `Reorder` の失敗するテストを書く。空の枠へ入れる。先頭へ入れる。末尾へ入れる。隠れたカード h を挟んだ並び `lane_ids=[a,h,b]`、`visible_ids=[b,m,a]`（m を b の直後へ）なら `[a,h,b,m]` になる（a と b の見かけの入れ替えはこの API の対象外。動かしたのは m だけ）。同じ枠の中で動かす（`lane_ids` に moved が含まれる）。位置レコードのない見えているカード u を末尾に足す。
+- [ ] **Step 2:** `make test` で失敗を確かめる。
+- [ ] **Step 3:** `Reorder.call` を書く。
+- [ ] **Step 4:** `PersonalKanbanPosition.move!` のテストを書く。position が 1..n に振り直される。別の枠からの移動で `lane_key` が変わる。別のユーザーの行と別のボードの位置は変わらない。
+- [ ] **Step 5:** 後始末のテストを書く。チケット削除、ユーザー削除、プロジェクト削除で該当レコードが消える。
+- [ ] **Step 6:** `move!` と後始末のパッチを書き、`make test` で通ることを確かめる。
+- [ ] **Step 7:** コミットする。
+
+### Task 4: ボード設定の画面
+
+**Files:**
+- Create: `app/controllers/personal_kanban_boards_controller.rb`、`app/views/personal_kanban_boards/_form.html.erb`、`lib/redmine_personal_kanban/patches/projects_helper_patch.rb`、`app/views/settings/_personal_kanban_settings.html.erb`
+- Modify: `config/routes.rb`（board のルート）、`init.rb`（`settings default: ..., partial: 'settings/personal_kanban_settings'`、`configure_personal_kanban` の対象アクション、パッチの読み込み）
+- Test: `test/functional/personal_kanban_boards_controller_test.rb`
+
+**Interfaces:**
+- Consumes: `PersonalKanbanBoard`（Task 2）。
+- Produces: プロジェクト設定のタブ `personal_kanban`（`configure_personal_kanban` を持つ場合だけ表示）。`PATCH /projects/:project_id/personal_kanban/board`（作成と更新）、`DELETE /projects/:project_id/personal_kanban/board`。全体設定 `Setting.plugin_redmine_personal_kanban` のキーは `status_colors`（status_id の文字列 => `#rrggbb`）と `default_template`（`{"columns_count" => 4, "lanes" => [names...]}`）。
+
+- [ ] **Step 1:** 失敗するテストを書く。設定がなければフォームにテンプレートの値が出る（表示範囲は「直近 7 日」、週の始まりは Redmine の設定から取った曜日）。表示範囲と週の始まりが保存される。祖先の設定を引き継いでいるときは、そのことと引き継ぎ元のプロジェクト名を表示する。更新で列数と名前が保存され、既存の枠のキーが保たれる。列数を減らすと末尾の列の枠が消える。削除のボタンに確認（`data-confirm`。並び順が消えることを示す文言）が付いている。削除で設定と位置レコードが消える。権限がなければ 403。
+- [ ] **Step 2:** `make test` で失敗を確かめる。
+- [ ] **Step 3:** コントローラ、フォーム、設定タブのパッチ、全体設定のビューを書く。列数を変えたときの枠の追加・削除は、フォームの JS ではなくサーバーで行う（保存後にフォームを再表示する）。
+- [ ] **Step 4:** `make test` で通ることを確かめる。
+- [ ] **Step 5:** コミットする。
+
+### Task 5: ボードの表示
+
+**Files:**
+- Create: `lib/redmine_personal_kanban/board_view.rb`、`app/views/personal_kanban/_row.html.erb`、`app/views/personal_kanban/_card.html.erb`
+- Modify: `app/controllers/personal_kanban_controller.rb`、`app/views/personal_kanban/show.html.erb`
+- Test: `test/unit/board_view_test.rb`、`test/functional/personal_kanban_controller_test.rb`
+
+**Interfaces:**
+- Consumes: `PersonalKanbanBoard.for_project`、`#resolve_lane`、`PersonalKanbanPosition`。
+- Produces:
+  - `RedminePersonalKanban::BoardView.new(board:, issues:, row_field:, positions:, current_user:)`。`#rows -> Array<Row>`。`Row` は `principal`（nil なら未割り当て）、`sortable?`、`lanes -> Hash{lane_key => Array<Issue>}`。
+  - `row_field` は `"assigned_to"` または `"cf_<id>"`。`PersonalKanbanController#row_field_options(project) -> Array<[label, value]>`。
+  - 行の並び: ログインユーザー、それ以外の名前順、未割り当ての順。
+  - 枠内の順: 位置レコードのあるカードを `position` 昇順（同じ `position` なら `issue_id` 昇順）、続いて位置レコードのないカードを `issue_id` 昇順。
+- コントローラの手順:
+  1. `retrieve_query(IssueQuery, false)` を呼ぶ。`query_id` も `set_filter` もなければ、ステータスのフィルターを `*` にする。
+  1b. ステータスのフィルターが `*` なら、ボード設定の表示範囲から `ClosedRange` で開始時刻を求め、`conditions: ["#{IssueStatus.table_name}.is_closed = ? OR #{Issue.table_name}.closed_on >= ?", false, 開始時刻]` を `issues` に渡す。
+  2. `subproject_id` フィルターがなければ `@query.add_filter('subproject_id', '*')` を足す。
+  3. `@query.issues(limit: 501)` を取る。501 件目があれば警告を出す。
+  4. 位置レコードをまとめて読み込み、`BoardView` に渡す。
+  5. ボードが解決できなければ「ボード未設定」と設定画面へのリンクを出す。
+
+- [ ] **Step 1:** `BoardView` の失敗するテストを書く（Review Focus の 1・3 を含む）。担当者で行を作る。複数値のカスタムフィールドで2行に出る。空なら未割り当て行に出て `sortable?` が false になる。グループが1行になる。存在しない枠の位置は既定の枠の末尾になる。終了済みで位置がなければ終了済みの置き場に出る。
+- [ ] **Step 2:** `make test` で失敗を確かめる。
+- [ ] **Step 3:** `BoardView` を書いて通す。
+- [ ] **Step 4:** コントローラの失敗するテストを書く（Review Focus の 4 を含む）。本体の設定でサブプロジェクトを表示しない場合も、子孫のチケットが出る。子プロジェクトで開くと祖先のボードと同じ並びで、子のチケットだけが出る。保存済みクエリ `query_id` が使える。カードに `c[]` で選んだ項目が出る。501 件以上で警告が出る。条件なしで開くと、未完了のチケットと、範囲内に終了したチケットが出て、範囲より前に終了したものは出ない。ステータスで「終了」を選ぶと、範囲より前に終了したものも出る。週の始まりを水曜にしたボードで今日が水曜なら、前日（火曜）に終了したものは出ない。
+- [ ] **Step 5:** コントローラとビューを書き、`make test` で通ることを確かめる。
+- [ ] **Step 6:** コミットする。
+
+### Task 6: 並べ替え API と権限
+
+**Files:**
+- Create: `app/controllers/personal_kanban_positions_controller.rb`
+- Modify: `config/routes.rb`（positions のルート）、`init.rb`（`manage_own_personal_kanban` と `manage_others_personal_kanban` の対象アクション）
+- Test: `test/functional/personal_kanban_positions_controller_test.rb`
+
+**Interfaces:**
+- Consumes: `PersonalKanbanPosition.move!`、`PersonalKanbanBoard.for_project`。
+- Produces: `PATCH /projects/:project_id/personal_kanban/positions`。JSON の入力は `{row_user_id, lane_key, issue_id, visible_issue_ids: []}`。成功で 204、権限不足で 403、入力不正（存在しない枠、表示中プロジェクトの配下にないチケット、見えないチケット）で 422 を返す。
+
+- [ ] **Step 1:** 失敗するテストを書く（Review Focus の 5 を含む）。自分の行を並べ替えられる。own だけで他人の行なら 403。others を持てば他人の行も並べ替えられる。own で自分が属するグループの行を並べ替えられる。配下にないチケットなら 422。見えないチケットなら 422。存在しない枠なら 422。同じチケットの別の行の位置は変わらない。
+- [ ] **Step 2:** `make test` で失敗を確かめる。
+- [ ] **Step 3:** コントローラを書き、`make test` で通ることを確かめる。
+- [ ] **Step 4:** コミットする。
+
+### Task 7: ドラッグアンドドロップとステータスの色
+
+**Files:**
+- Modify: `assets/javascripts/personal_kanban.js`、`assets/stylesheets/personal_kanban.css`、`app/views/personal_kanban/_card.html.erb`、`app/views/personal_kanban/show.html.erb`
+
+**Interfaces:**
+- Consumes: 並べ替え API（Task 6）、全体設定の `status_colors`（Task 4）。
+- Produces: 同じ行の中で枠をまたいで `sortable({connectWith})` を使う。別の行へのドロップはできない。ドロップ時に API を呼び、失敗したら `sortable('cancel')` で元に戻し、エラーを `#flash_error` 相当の領域に出す。ステータス色はカードの `style="--pk-status-color: #rrggbb"` で渡す。
+
+- [ ] **Step 1:** 実装する。`sortable?` が false の行と、並べ替え権限のない行ではドラッグを無効にする。
+- [ ] **Step 2:** Playwright で 5.1 と 6.x の両方を確かめる。枠内の並べ替え、枠間の移動、再読み込み後に順序が保たれること、権限のない行で動かせないこと、API が失敗したときに元に戻ること（サーバーを止めて確かめる）、ステータスの色。
+- [ ] **Step 3:** `make lint` と `make test` を通してコミットする。
+
+### Task 8: ドキュメントとリリース準備
+
+**Files:**
+- Modify: `README.md`（インストール、設定、権限、開発手順）、`CHANGELOG.md`、`TODO.md`
+
+- [ ] **Step 1:** README を書く（jp-docs-writer サブエージェントを使う）。
+- [ ] **Step 2:** `init.rb` の version を 0.1.0 にし、CHANGELOG に 0.1.0 を立てる。
+- [ ] **Step 3:** コミットする。
+
+---
+
+## PR の分け方
+
+GitHub Flow に従い、Task ごとにブランチと PR を分ける。Task 1 は `chore/dev-env`、それ以降は `feature/<task名>` とする。

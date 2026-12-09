@@ -6,23 +6,29 @@
 - [x] ユーザーへの質問（Q1〜Q9）に回答をもらう（Q4 はプロジェクトごと、他は推奨案）
 - [x] Q4 に合わせて設計メモを第2版に改訂（ボードとプロジェクト階層、並び順をボード単位に）
 - [x] 追加の質問 U1・U2 に回答をもらい（どちらも推奨案）、設計メモを確定版にする
-- [ ] 設計メモのレビュー（サブエージェントによる builder check。PR #1 のレビューで一部実施済み）
-- [ ] 実装計画の作成（superpowers:writing-plans）
+- [x] 設計メモの点検（サブエージェントによる builder check）。指摘2件: 既定の絞り込み（U3 としてユーザーに質問）、6.0 の扱い（6.x の最新でよいと指示済み）
+- [x] 未確認点をソースで確認（子孫プロジェクトを常に含める方法、6.x の JS/CSS の読み込み方）
+- [x] 実装計画の草案 `docs/superpowers/plans/2026-12-10-personal-kanban.md`（ブランチ `docs/implementation-plan`）
+- [x] docs/implementation-plan の push と PR #2 作成、サブエージェントのレビュー指摘（10件、いずれも軽微）を反映
+- [ ] PR #2 のマージ
+- [x] U3 の回答（既定「すべて」+ 終了済みは表示範囲で絞る。既定は直近 7 日。週の始まりを設定可）を受けて設計メモと実装計画を確定
+- [x] 追加回答（表示範囲は「直近 N 日」と「今週」、週の始まりはボードごと、「今週と先週」は不要）を反映
 - [x] GitHub リポジトリ作成（public）と main の初回 push（README.md・LICENSE のみ）
 - [x] design/initial を main の上に rebase
 - [x] design/initial の push と PR #1 作成
 - [x] サブエージェントのレビュー指摘（9件）を設計メモに反映
-- [ ] PR #1 のマージ（マージコミット方式）
+- [x] PR #1 のマージ（マージコミット方式）
 
 ## フェーズ1: 開発環境（設計確定後）
 - [x] OrbStack をインストール（brew install --cask orbstack、2.2.5。エンジン起動確認済み）
-- [ ] OrbStack アプリを一度開いて初期設定を完了し、`docker` を PATH に入れる（ユーザー操作）
-- [ ] docker-compose（Redmine 5.1 / 6.x + DB）
+- [x] OrbStack の初期設定（ユーザー実施。非対話シェルでは /Applications/OrbStack.app/Contents/MacOS/xbin を PATH に足す）
+- [x] イメージ取得: redmine:5.1（5.1.12）、redmine:6（6.1.7）、postgres:16
+- [ ] docker-compose（Redmine 5.1 / 6.x + DB）（ブランチ `chore/dev-env`）
 - [ ] Makefile（up / down / test / lint / console）
 - [ ] プラグイン雛形（init.rb, routes, migration）
 
 ## フェーズ2: 実装（設計確定後に詳細化）
-- [ ] ボード設定（プロジェクトごと: 列数・枠名・既定の枠・終了済みの置き場）と、最も近い祖先のボードを使う規則
+- [ ] ボード設定（プロジェクトごと: 列数・枠名・既定の枠・終了済みの置き場・終了済みの表示範囲・週の始まり）と、最も近い祖先のボードを使う規則
 - [ ] 全体設定（ステータス色・既定の枠テンプレート）
 - [ ] 位置テーブルとモデル
 - [ ] IssueQuery を使ったボード表示（行フィールド選択含む）
