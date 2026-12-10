@@ -3,8 +3,9 @@ DOCKER  ?= $(shell command -v docker 2>/dev/null || echo /Applications/OrbStack.
 SHELL   := /bin/bash
 COMPOSE := $(DOCKER) compose
 PLUGIN  := redmine_personal_kanban
+# テストDBは毎回作り直す。テストの実行でスキーマが読み込み直され、プラグインのマイグレーションの記録が消えるため。
 RUN_TEST = $(COMPOSE) run --rm -e RAILS_ENV=test $(1) bash -c '\
-	bin/rails db:create db:migrate redmine:plugins:migrate >/dev/null && \
+	bin/rails db:drop db:create db:migrate redmine:plugins:migrate >/dev/null && \
 	bin/rails redmine:plugins:test NAME=$(PLUGIN)'
 
 .PHONY: help build up down logs ps test test-r5 test-r6 lint console-r5 console-r6 clean-db

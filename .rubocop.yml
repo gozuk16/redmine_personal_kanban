@@ -18,3 +18,12 @@ Metrics/BlockLength:
 
 Layout/LineLength:
   Max: 120
+
+# テストは1つの観点を1メソッドで確かめるため、長さと複雑さを制限しない。
+Metrics/ClassLength:
+  Exclude:
+    - 'test/**/*'
+
+Metrics/AbcSize:
+  Exclude:
+    - 'test/**/*'
