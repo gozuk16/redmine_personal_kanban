@@ -5,8 +5,9 @@ en:
         personal_kanban_board:
           attributes:
             lanes:
-              lane_count_mismatch: must be twice as many as the columns
+              lane_count_mismatch: must be twice the number of columns
               lane_name_blank: must all have a name
+              lane_name_too_long: must have names of %{count} characters or fewer
               lane_key_taken: have duplicate keys
   label_personal_kanban: Personal Kanban
   project_module_personal_kanban: Personal Kanban
@@ -40,12 +41,15 @@ en:
   label_personal_kanban_delete_board: Delete board settings
   label_personal_kanban_default_template: Default lane template
   label_personal_kanban_status_colors: Status colors
-  text_personal_kanban_columns_change: Changing the number of columns adds or removes lanes at the right end of each row when you save.
+  text_personal_kanban_columns_change: Changing the number of columns adds or removes lanes at the right end of each row when you save. If the default lane or the lane for closed issues is removed, they go back to the first lane and "Same as the default lane".
   text_personal_kanban_default_lane_hint: Issues that you have not placed yet go to this lane.
   text_personal_kanban_closed_lane_hint: Closed issues that you have not placed yet go to this lane.
-  text_personal_kanban_inherited: "This project uses the board settings of \"%{project}\". If you save here, this project and its subprojects use their own board. The initial values are a copy of the settings of \"%{project}\"."
+  text_personal_kanban_inherited: "This project uses the board settings of %{project}. If you save here, this project and its subprojects use their own board. The initial values are a copy of those settings."
   text_personal_kanban_not_configured: No board is configured yet. The initial values come from the default lane template.
-  text_personal_kanban_own_board_with_ancestor: "These are the board settings of this project. If you delete them, this project uses the board settings of \"%{project}\"."
+  text_personal_kanban_own_board_with_ancestor: "These are the board settings of this project. If you delete them, this project uses the board settings of %{project}."
+  label_personal_kanban_quoted_project: "\"%{name}\""
+  label_personal_kanban_hidden_ancestor: a parent project
+  label_personal_kanban_lane_position: "%{row}, column %{column}"
   text_personal_kanban_delete_confirmation: Deleting the board settings discards the card order of this board. Are you sure?
   text_personal_kanban_template_hint: Initial values for new board settings. Changing the number of columns adds or removes lanes at the right end of each row when you apply.
   text_personal_kanban_status_color_hint: "Use the #rrggbb format. Leave blank to use the default color (gray for open issues, green for closed issues)."

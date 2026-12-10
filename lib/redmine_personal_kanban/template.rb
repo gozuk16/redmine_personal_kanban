@@ -33,7 +33,8 @@ module RedminePersonalKanban
     def build(names, from, raw)
       to = raw['columns_count'].to_i
       to = from unless PersonalKanbanBoard::COLUMNS_RANGE.cover?(to)
-      names = LaneGrid.reshape(names.map { |n| n.to_s.strip.presence || new_lane_name }, from: from, to: to) do
+      names = names.map { |n| n.to_s.strip.first(PersonalKanbanBoard::LANE_NAME_MAX).presence || new_lane_name }
+      names = LaneGrid.reshape(names, from: from, to: to) do
         new_lane_name
       end
       { 'columns_count' => to, 'lanes' => names, 'closed_lane_index' => closed_index(raw, from, to) }

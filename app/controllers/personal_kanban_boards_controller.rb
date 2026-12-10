@@ -29,9 +29,11 @@ class PersonalKanbanBoardsController < ApplicationController
 
   private
 
+  # board がない、または Hash でないときは空として扱い、検証エラーの画面を出す。
   def board_params
-    params.require(:board).permit(:columns_count, :default_lane_key, :closed_lane_key, :closed_range_mode,
-                                  :closed_range_days, :week_start, lanes: %i[key name]).to_h
+    permitted = params.permit(board: [:columns_count, :default_lane_key, :closed_lane_key, :closed_range_mode,
+                                      :closed_range_days, :week_start, { lanes: %i[key name] }])
+    permitted[:board].to_h
   end
 
   def redirect_to_settings

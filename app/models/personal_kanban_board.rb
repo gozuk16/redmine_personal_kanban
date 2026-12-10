@@ -11,6 +11,7 @@ class PersonalKanbanBoard < (defined?(ApplicationRecord) ? ApplicationRecord : A
                        primary_key: :project_id, inverse_of: false, dependent: :delete_all
 
   CLOSED_RANGE_DAYS_MAX = 3650
+  LANE_NAME_MAX = 50
 
   validates :project, presence: true
   validates :project_id, uniqueness: true
@@ -27,6 +28,11 @@ class PersonalKanbanBoard < (defined?(ApplicationRecord) ? ApplicationRecord : A
       .where(project_id: project.self_and_ancestors.select(:id))
       .order('projects.lft DESC')
       .first
+  end
+
+  # 引き継いでいる祖先のボード（自分自身は含めない）。
+  def self.ancestor_board_for(project)
+    project.parent && for_project(project.parent)
   end
 
   # 新しいボード（未保存）。引き継いでいた祖先のボードがあれば複写し、なければテンプレートから作る。
@@ -73,8 +79,13 @@ class PersonalKanbanBoard < (defined?(ApplicationRecord) ? ApplicationRecord : A
     return errors.add(:lanes, :invalid) if current.nil?
 
     errors.add(:lanes, :lane_count_mismatch) unless current.size == columns_count.to_i * ROWS
-    errors.add(:lanes, :lane_name_blank) if current.any? { |lane| lane['name'].blank? }
+    validate_lane_names(current.pluck('name'))
     validate_lane_keys
+  end
+
+  def validate_lane_names(names)
+    errors.add(:lanes, :lane_name_blank) if names.any?(&:blank?)
+    errors.add(:lanes, :lane_name_too_long, count: LANE_NAME_MAX) if names.any? { |name| name.size > LANE_NAME_MAX }
   end
 
   def validate_lane_keys

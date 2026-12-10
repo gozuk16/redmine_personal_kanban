@@ -1,5 +1,7 @@
+<% html_title(l(:label_settings), l(:label_personal_kanban)) %>
 <h2><%= l(:label_settings) %> &#187; <%= l(:label_personal_kanban) %></h2>
 
 <%= error_messages_for 'personal_kanban_board' %>
 
-<%= render partial: 'personal_kanban_boards/form', locals: { board: @personal_kanban_board } %>
+<%= render partial: 'personal_kanban_boards/form',
+           locals: { board: @personal_kanban_board, ancestor: PersonalKanbanBoard.ancestor_board_for(@project) } %>

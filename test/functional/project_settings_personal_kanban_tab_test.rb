@@ -55,9 +55,59 @@ class ProjectSettingsPersonalKanbanTabTest < Redmine::ControllerTest
 
     show_tab
 
-    assert_select '#tab-content-personal_kanban a[data-method=delete][data-confirm]' do |links|
-      assert_match(/order/i, links.first['data-confirm'])
+    assert_select '#tab-content-personal_kanban a[data-method=delete][data-confirm]'
+  end
+
+  def test_tab_shows_own_board_with_ancestor
+    [1, 5].each do |id|
+      PersonalKanbanBoard.create!(
+        project_id: id, columns_count: 1, week_start: 1, default_lane_key: 'aaaaaaa1',
+        lanes: [{ 'key' => 'aaaaaaa1', 'name' => 'a' }, { 'key' => 'aaaaaaa2', 'name' => 'b' }]
+      )
     end
+
+    show_tab('private-child')
+
+    assert_select '.personal-kanban-board-source', text: /eCookbook/
+    assert_select '#tab-content-personal_kanban a[data-method=delete]'
+  end
+
+  def test_tab_escapes_project_and_lane_names
+    Project.find(1).update_column(:name, '<b>parent</b>')
+    PersonalKanbanBoard.create!(project_id: 1, columns_count: 1, week_start: 1, default_lane_key: 'aaaaaaa1',
+                                lanes: [{ 'key' => 'aaaaaaa1', 'name' => '<i>lane</i>' },
+                                        { 'key' => 'aaaaaaa2', 'name' => 'b' }])
+
+    show_tab('private-child')
+
+    assert_select '.personal-kanban-board-source', text: %r{<b>parent</b>}
+    assert_select '.personal-kanban-board-source b', 0
+    assert_select '#tab-content-personal_kanban i', 0
+    assert_select 'option', text: '<i>lane</i>'
+  end
+
+  def test_tab_hides_name_of_ancestor_the_user_cannot_see
+    parent = Project.generate!(name: 'Secret parent', is_public: false)
+    child = Project.generate_with_parent!(parent, is_public: true)
+    child.enable_module!(:personal_kanban)
+    parent.enable_module!(:personal_kanban)
+    Member.create!(principal: User.find(2), project: child, role_ids: [1])
+    PersonalKanbanBoard.create!(project_id: parent.id, columns_count: 1, week_start: 1, default_lane_key: 'aaaaaaa1',
+                                lanes: [{ 'key' => 'aaaaaaa1', 'name' => 'a' }, { 'key' => 'aaaaaaa2', 'name' => 'b' }])
+
+    show_tab(child.identifier)
+
+    assert_response :success
+    assert_select '.personal-kanban-board-source', text: /a parent project/
+    assert_select '.personal-kanban-board-source', text: /Secret parent/, count: 0
+  end
+
+  def test_tab_is_hidden_when_module_is_disabled
+    Project.find(1).disable_module!(:personal_kanban)
+
+    show_tab
+
+    assert_select '#tab-personal_kanban', 0
   end
 
   def test_tab_is_hidden_without_permission

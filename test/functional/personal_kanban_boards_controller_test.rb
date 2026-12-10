@@ -99,6 +99,46 @@ class PersonalKanbanBoardsControllerTest < Redmine::ControllerTest
     assert_equal 0, PersonalKanbanPosition.count
   end
 
+  def test_update_ignores_other_project_id_in_params
+    patch :update, params: { project_id: @project.identifier, board: board_params.merge(project_id: '2') }
+
+    assert PersonalKanbanBoard.exists?(project_id: 1)
+    assert_not PersonalKanbanBoard.exists?(project_id: 2)
+  end
+
+  def test_update_with_non_hash_board_shows_errors
+    patch :update, params: { project_id: @project.identifier, board: 'x' }
+
+    assert_response :unprocessable_entity
+    assert_not PersonalKanbanBoard.exists?(project_id: 1)
+  end
+
+  def test_update_is_forbidden_for_project_without_membership
+    Project.find(3).enable_module!(:personal_kanban) # subproject1: jsmith はメンバーでない
+
+    patch :update, params: { project_id: 'subproject1', board: board_params }
+
+    assert_response :forbidden
+    assert_not PersonalKanbanBoard.exists?(project_id: 3)
+  end
+
+  def test_update_is_forbidden_when_module_is_disabled
+    @project.disable_module!(:personal_kanban)
+
+    patch :update, params: { project_id: @project.identifier, board: board_params }
+
+    assert_response :forbidden
+  end
+
+  def test_update_redirects_anonymous_user_to_login
+    @request.session[:user_id] = nil
+
+    patch :update, params: { project_id: @project.identifier, board: board_params }
+
+    assert_response :redirect
+    assert_match %r{/login}, response.location
+  end
+
   def test_update_and_destroy_are_forbidden_without_permission
     Role.find(1).remove_permission!(:configure_personal_kanban)
     create_board

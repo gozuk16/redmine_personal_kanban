@@ -1,19 +1,22 @@
+<%# locals: board（表示するボード設定）, ancestor（引き継いでいる祖先のボード。なければ nil） %>
 <% content_for :header_tags do %>
   <%= stylesheet_link_tag 'personal_kanban', plugin: 'redmine_personal_kanban' %>
 <% end %>
-<% ancestor = @project.parent && PersonalKanbanBoard.for_project(@project.parent) %>
 <% columns = board.columns_count.to_i.clamp(1, PersonalKanbanBoard::COLUMNS_RANGE.max) %>
 <% lane_options = board.lanes.map { |lane| [lane['name'], lane['key']] } %>
+<%# 見えない祖先のプロジェクト名は出さない（非公開の親の下に公開の子を置ける） %>
+<% source = if ancestor.nil? then nil
+            elsif ancestor.project.visible? then l(:label_personal_kanban_quoted_project, name: ancestor.project.name)
+            else l(:label_personal_kanban_hidden_ancestor)
+            end %>
+<% source_text = if board.new_record? && source then l(:text_personal_kanban_inherited, project: source)
+                 elsif board.new_record? then l(:text_personal_kanban_not_configured)
+                 elsif source then l(:text_personal_kanban_own_board_with_ancestor, project: source)
+                 end %>
 
-<p class="personal-kanban-board-source">
-  <% if board.new_record? && ancestor %>
-    <%= l(:text_personal_kanban_inherited, project: ancestor.project.name) %>
-  <% elsif board.new_record? %>
-    <%= l(:text_personal_kanban_not_configured) %>
-  <% elsif ancestor %>
-    <%= l(:text_personal_kanban_own_board_with_ancestor, project: ancestor.project.name) %>
-  <% end %>
-</p>
+<% if source_text %>
+  <p class="personal-kanban-board-source"><%= source_text %></p>
+<% end %>
 
 <%= form_tag project_personal_kanban_board_path(@project), method: :patch, id: 'personal-kanban-board-form' do %>
   <div class="box tabular">
@@ -25,17 +28,20 @@
       <em class="info"><%= l(:text_personal_kanban_columns_change) %></em>
     </p>
     <div class="personal-kanban-lane-grid">
-      <label><%= l(:field_lanes) %></label>
+      <label for="board_lanes_0_name"><%= l(:field_lanes) %></label>
       <table>
         <% board.lanes.each_slice(columns).with_index do |row, row_index| %>
+          <% row_label = l(row_index.zero? ? :label_personal_kanban_top_row : :label_personal_kanban_bottom_row) %>
           <tr>
-            <th><%= l(row_index.zero? ? :label_personal_kanban_top_row : :label_personal_kanban_bottom_row) %></th>
+            <th scope="row"><%= row_label %></th>
             <% row.each_with_index do |lane, column_index| %>
               <% index = (row_index * columns) + column_index %>
               <td>
                 <%= hidden_field_tag "board[lanes][#{index}][key]", lane['key'], id: nil %>
                 <%= text_field_tag "board[lanes][#{index}][name]", lane['name'], size: 14,
-                                   id: "board_lanes_#{index}_name" %>
+                                   maxlength: PersonalKanbanBoard::LANE_NAME_MAX, id: "board_lanes_#{index}_name",
+                                   'aria-label': l(:label_personal_kanban_lane_position,
+                                                   row: row_label, column: column_index + 1) %>
               </td>
             <% end %>
           </tr>
@@ -57,7 +63,7 @@
       <em class="info"><%= l(:text_personal_kanban_closed_lane_hint) %></em>
     </p>
     <p>
-      <label><%= l(:field_closed_range_mode) %></label>
+      <label for="board_closed_range_mode_days"><%= l(:field_closed_range_mode) %></label>
       <label class="inline">
         <%= radio_button_tag 'board[closed_range_mode]', 'days', board.closed_range_mode == 'days' %>
         <%= l(:label_personal_kanban_recent_days_before) %>

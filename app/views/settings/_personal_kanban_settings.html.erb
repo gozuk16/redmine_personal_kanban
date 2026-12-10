@@ -14,13 +14,20 @@
                    id: 'settings_default_template_columns_count' %>
   </p>
   <div class="personal-kanban-lane-grid">
-    <label><%= l(:field_lanes) %></label>
+    <label for="settings_default_template_lanes_0"><%= l(:field_lanes) %></label>
     <table>
       <% template['lanes'].each_slice(columns).with_index do |row, row_index| %>
+        <% row_label = l(row_index.zero? ? :label_personal_kanban_top_row : :label_personal_kanban_bottom_row) %>
         <tr>
-          <th><%= l(row_index.zero? ? :label_personal_kanban_top_row : :label_personal_kanban_bottom_row) %></th>
-          <% row.each do |name| %>
-            <td><%= text_field_tag 'settings[default_template][lanes][]', name, size: 14, id: nil %></td>
+          <th scope="row"><%= row_label %></th>
+          <% row.each_with_index do |name, column_index| %>
+            <td>
+              <%= text_field_tag 'settings[default_template][lanes][]', name, size: 14,
+                                 maxlength: PersonalKanbanBoard::LANE_NAME_MAX,
+                                 id: "settings_default_template_lanes_#{(row_index * columns) + column_index}",
+                                 'aria-label': l(:label_personal_kanban_lane_position,
+                                                 row: row_label, column: column_index + 1) %>
+            </td>
           <% end %>
         </tr>
       <% end %>

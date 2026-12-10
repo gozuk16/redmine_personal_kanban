@@ -7,7 +7,7 @@ module RedminePersonalKanban
 
     # 引き継いでいた祖先のボードがあれば複写し、なければ全体設定のテンプレートから作る。
     def build_for(project)
-      inherited = project.parent && PersonalKanbanBoard.for_project(project.parent)
+      inherited = PersonalKanbanBoard.ancestor_board_for(project)
       inherited ? copy_of(inherited, project) : from_template(project)
     end
 

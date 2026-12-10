@@ -1,3 +1,3 @@
+<% board = PersonalKanbanBoard.find_by(project_id: @project.id) || PersonalKanbanBoard.build_for(@project) %>
 <%= render partial: 'personal_kanban_boards/form',
-           locals: { board: PersonalKanbanBoard.find_by(project_id: @project.id) ||
-                            PersonalKanbanBoard.build_for(@project) } %>
+           locals: { board: board, ancestor: PersonalKanbanBoard.ancestor_board_for(@project) } %>

@@ -283,6 +283,28 @@ class PersonalKanbanBoardTest < ActiveSupport::TestCase
     assert_equal %w[a b c d], b.lanes.pluck('name')
   end
 
+  def test_apply_form_keeps_days_when_blank_for_this_week
+    b = two_column_board
+    b.closed_range_days = 5
+    b.apply_form(form(closed_range_mode: 'this_week', closed_range_days: ''))
+
+    assert_equal 5, b.closed_range_days
+    assert_predicate b, :valid?
+  end
+
+  def test_apply_form_rejects_blank_days_for_recent_days
+    b = two_column_board
+    b.apply_form(form(closed_range_mode: 'days', closed_range_days: ''))
+
+    assert_invalid_on :closed_range_days, b
+  end
+
+  def test_lane_names_must_not_be_too_long
+    lanes = [{ 'key' => 'k1', 'name' => 'a' * 50 }, { 'key' => 'k2', 'name' => 'b' * 51 }]
+
+    assert_invalid_on :lanes, board(lanes: lanes)
+  end
+
   def test_apply_form_keeps_invalid_columns_count_for_validation
     b = two_column_board
     b.apply_form(form(columns_count: '9'))

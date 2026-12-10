@@ -23,11 +23,20 @@ module RedminePersonalKanban
       @board.lanes = reshape(posted_lanes, columns)
       @board.default_lane_key = existing_lane(@attrs['default_lane_key']) || @board.lane_keys.first
       @board.closed_lane_key = existing_lane(@attrs['closed_lane_key'])
-      @board.assign_attributes(@attrs.slice(*SCALARS))
+      @board.assign_attributes(scalars)
       @board
     end
 
     private
+
+    # 「今週」のときは日数を使わないので、空なら今の値を残す。
+    def scalars
+      values = @attrs.slice(*SCALARS)
+      if values['closed_range_mode'] == 'this_week' && values['closed_range_days'].blank?
+        values.delete('closed_range_days')
+      end
+      values
+    end
 
     def existing_lane(key)
       key if @board.lane?(key)
