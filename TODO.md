@@ -48,9 +48,9 @@
   - ボードの同時作成による RecordNotUnique の扱い
 
 ### Task 3: 位置のモデル、並べ替えの順序計算、後始末（ブランチ `feature/positions`）
-- [ ] 失敗するテストを書く（`Reorder`、`PersonalKanbanPosition.move!`、後始末）
-- [ ] マイグレーション、`Reorder.call`、`PersonalKanbanPosition.move!`、後始末のパッチ
-- [ ] make test（5.1・6.x、2回続けて）と make lint を通す
+- [x] 失敗するテストを書く（`Reorder`、`PersonalKanbanPosition.move!`、後始末）
+- [x] マイグレーション、`Reorder.call`、`PersonalKanbanPosition.move!`、後始末のパッチ
+- [x] make test（5.1・6.x、2回続けて）と make lint を通す
 - [ ] サブエージェントのコードレビューと指摘の反映
 - [ ] push と PR 作成（ユーザーの承認後）
 - [ ] PR のマージ

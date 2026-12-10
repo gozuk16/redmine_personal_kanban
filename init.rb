@@ -19,3 +19,5 @@ Redmine::Plugin.register :redmine_personal_kanban do
        { controller: 'personal_kanban', action: 'show' },
        caption: :label_personal_kanban, after: :issues, param: :project_id
 end
+
+RedminePersonalKanban::Patches::CleanupPatch.apply
