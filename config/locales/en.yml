@@ -54,3 +54,9 @@ en:
   text_personal_kanban_template_hint: Initial values for new board settings. Changing the number of columns adds or removes lanes at the right end of each row when you apply.
   text_personal_kanban_status_color_hint: "Use the #rrggbb format. Leave blank to use the default color (gray for open issues, green for closed issues)."
   notice_personal_kanban_board_created_concurrently: Another user created the board settings at the same time. Check the settings and save again.
+  label_personal_kanban_unassigned: Unassigned
+  label_personal_kanban_row_field: Rows by
+  label_personal_kanban_configure_board: Configure the board
+  text_personal_kanban_board_not_configured: The board is not configured yet.
+  text_personal_kanban_board_source: "This project uses the board settings of %{project}."
+  text_personal_kanban_over_limit: "More than %{count} issues match. Only %{count} issues are shown. Narrow down the issues with filters."

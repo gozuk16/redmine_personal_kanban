@@ -1,11 +1,23 @@
-/* パーソナルカンバン（雛形） */
-#personal-kanban {
-  min-height: 2em;
-  border-top: 3px solid #628db6;
-}
-
+/* パーソナルカンバン */
 /* ボード設定と全体設定の、枠の名前の表 */
 .personal-kanban-lane-grid { padding-left: 180px; margin: 0.5em 0; }
 .personal-kanban-lane-grid > label { float: left; width: 175px; margin-left: -180px; text-align: right; font-weight: bold; }
 .personal-kanban-lane-grid th { text-align: right; padding-right: 0.5em; font-weight: normal; white-space: nowrap; }
 .personal-kanban-board-source { margin: 0.5em 0; }
+
+/* ボード: 行ごとに、N 列 × 2 段の枠を並べる */
+.personal-kanban-row { margin: 1em 0 1.5em; }
+.personal-kanban-row-name { margin: 0 0 0.4em; padding-bottom: 0.2em; border-bottom: 1px solid #ddd; }
+.personal-kanban-row.unassigned .personal-kanban-row-name { color: #888; }
+.personal-kanban-lanes { display: grid; grid-template-columns: repeat(var(--pk-columns, 4), minmax(10em, 1fr)); gap: 0.5em; }
+.personal-kanban-lane { background: #f6f7f8; border: 1px solid #e4e4e4; border-radius: 4px; padding: 0.4em; min-height: 4em; }
+.personal-kanban-lane > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.4em; }
+.personal-kanban-lane-name { margin: 0; font-size: 0.95em; }
+.personal-kanban-cards { display: flex; flex-direction: column; gap: 0.4em; min-height: 2em; }
+.personal-kanban-card { background: #fff; border: 1px solid #d7d7d7; border-left: 4px solid #a0a0a0; border-radius: 3px; padding: 0.3em 0.5em; font-size: 0.9em; }
+.personal-kanban-card.closed { border-left-color: #6cb36c; }
+.personal-kanban-card-header { display: flex; justify-content: space-between; gap: 0.5em; }
+.personal-kanban-card .subject { margin: 0.2em 0; overflow-wrap: anywhere; }
+.personal-kanban-card-field { color: #555; font-size: 0.9em; }
+.personal-kanban-card-field .label { color: #888; }
+.personal-kanban-row-field { margin: 0.5em 0; }

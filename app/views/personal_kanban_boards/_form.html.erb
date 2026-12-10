@@ -4,11 +4,7 @@
 <% end %>
 <% columns = board.columns_count.to_i.clamp(1, PersonalKanbanBoard::COLUMNS_RANGE.max) %>
 <% lane_options = board.lanes.map { |lane| [lane['name'], lane['key']] } %>
-<%# 見えない祖先のプロジェクト名は出さない（非公開の親の下に公開の子を置ける） %>
-<% source = if ancestor.nil? then nil
-            elsif ancestor.project.visible? then l(:label_personal_kanban_quoted_project, name: ancestor.project.name)
-            else l(:label_personal_kanban_hidden_ancestor)
-            end %>
+<% source = ancestor && RedminePersonalKanban::BoardSource.name_for(ancestor.project) %>
 <% source_text = if board.new_record? && source then l(:text_personal_kanban_inherited, project: source)
                  elsif board.new_record? then l(:text_personal_kanban_not_configured)
                  elsif source then l(:text_personal_kanban_own_board_with_ancestor, project: source)

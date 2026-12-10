@@ -54,3 +54,9 @@ ja:
   text_personal_kanban_template_hint: 新しいボード設定の初期値です。列数を変えると、保存したときに各段の右端で枠が増減します。
   text_personal_kanban_status_color_hint: "#rrggbb の形式で指定します。空欄なら既定の色（未完了はグレー系、終了は緑系）を使います。"
   notice_personal_kanban_board_created_concurrently: ほかのユーザーが同時にボード設定を作成しました。内容を確かめてから、もう一度保存してください。
+  label_personal_kanban_unassigned: 未割り当て
+  label_personal_kanban_row_field: 行にする項目
+  label_personal_kanban_configure_board: ボードを設定する
+  text_personal_kanban_board_not_configured: ボードはまだ設定されていません。
+  text_personal_kanban_board_source: "%{project}のボード設定を使っています。"
+  text_personal_kanban_over_limit: "チケットが %{count} 件を超えたため、%{count} 件だけを表示しています。フィルターで絞り込んでください。"

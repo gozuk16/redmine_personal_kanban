@@ -1,0 +1,20 @@
+<%# locals: row（RedminePersonalKanban::BoardView::Row）, columns（カードに出す表示項目） %>
+<% principal = row.principal %>
+<div class="personal-kanban-row<%= ' unassigned' unless row.sortable? %>"
+     <% if principal %>data-row-user-id="<%= principal.id %>"<% end %>>
+  <h3 class="personal-kanban-row-name"><%= personal_kanban_row_name(principal) %></h3>
+  <div class="personal-kanban-lanes" style="--pk-columns: <%= @board.columns_count.to_i %>">
+    <% @board.lanes.each do |lane| %>
+      <% issues = row.lanes[lane['key']] %>
+      <section class="personal-kanban-lane" data-lane-key="<%= lane['key'] %>">
+        <header>
+          <h4 class="personal-kanban-lane-name"><%= lane['name'] %></h4>
+          <span class="personal-kanban-lane-count badge"><%= issues.size %></span>
+        </header>
+        <div class="personal-kanban-cards">
+          <%= render partial: 'personal_kanban/card', collection: issues, as: :issue, locals: { columns: columns } %>
+        </div>
+      </section>
+    <% end %>
+  </div>
+</div>

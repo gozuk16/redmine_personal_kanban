@@ -5,29 +5,57 @@ require File.expand_path('../test_helper', __dir__)
 class PersonalKanbanControllerTest < Redmine::ControllerTest
   tests PersonalKanbanController
 
-  fixtures :projects, :users, :email_addresses, :roles, :members, :member_roles,
-           :enabled_modules, :trackers, :projects_trackers, :issue_statuses
+  fixtures :projects, :users, :email_addresses, :roles, :members, :member_roles, :groups_users,
+           :enabled_modules, :trackers, :projects_trackers, :issue_statuses, :issue_categories,
+           :enumerations, :issues, :versions, :workflows, :custom_fields, :custom_fields_projects,
+           :custom_fields_trackers, :custom_values, :queries
+
+  # 2026-12-09 は水曜日
+  WEDNESDAY = Time.utc(2026, 12, 9, 12, 0, 0)
 
   def setup
-    @project = Project.find(1)
+    @project = Project.find(1) # ecookbook > subproject1(3)
     @project.enable_module!(:personal_kanban)
     Role.find(1).add_permission!(:view_personal_kanban)
     @request.session[:user_id] = 2 # jsmith: project 1 の Manager
   end
 
-  def test_show_returns_board_for_member_with_permission
-    get :show, params: { project_id: @project.identifier }
-
-    assert_response :success
-    assert_select 'div#personal-kanban'
-    assert_select 'link[href*=?]', 'personal_kanban'
-    assert_select 'script[src*=?]', 'personal_kanban'
+  def create_board(project = @project, **attrs)
+    PersonalKanbanBoard.create!({
+      project: project, columns_count: 2,
+      lanes: %w[next wip done back].map { |key| { 'key' => key, 'name' => "枠#{key}" } },
+      default_lane_key: 'next', closed_lane_key: 'done', week_start: 1
+    }.merge(attrs))
   end
+
+  def place(board, user_id, issue_id, lane_key, position)
+    PersonalKanbanPosition.create!(board_project_id: board.project_id, user_id: user_id, issue_id: issue_id,
+                                   lane_key: lane_key, position: position)
+  end
+
+  def show(project = @project, **params)
+    get :show, params: { project_id: project.identifier }.merge(params)
+  end
+
+  # 画面に出たカードのチケット ID（画面の順）
+  def card_ids(scope = '')
+    css_select("#{scope} .personal-kanban-card").map { |card| card['data-issue-id'].to_i }
+  end
+
+  def lane_card_ids(user_id, lane_key)
+    card_ids("[data-row-user-id='#{user_id}'] [data-lane-key='#{lane_key}']")
+  end
+
+  def close(issue_id, at)
+    Issue.find(issue_id).update_columns(status_id: 5, closed_on: at) # 5: Closed
+  end
+
+  # --- 権限とメニュー ---
 
   def test_show_is_forbidden_without_permission
     Role.find(1).remove_permission!(:view_personal_kanban)
 
-    get :show, params: { project_id: @project.identifier }
+    show
 
     assert_response :forbidden
   end
@@ -35,14 +63,14 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
   def test_show_redirects_anonymous_user_to_login
     @request.session[:user_id] = nil
 
-    get :show, params: { project_id: @project.identifier }
+    show
 
     assert_response :redirect
     assert_match %r{/login}, response.location
   end
 
   def test_project_menu_has_board_tab
-    get :show, params: { project_id: @project.identifier }
+    show
 
     assert_select '#main-menu a.personal-kanban.selected'
   end
@@ -50,8 +78,242 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
   def test_show_is_forbidden_when_module_is_disabled
     @project.disable_module!(:personal_kanban)
 
-    get :show, params: { project_id: @project.identifier }
+    show
 
     assert_response :forbidden
+  end
+
+  # --- ボード未設定 ---
+
+  def test_show_without_board_says_not_configured_and_links_to_settings
+    Role.find(1).add_permission!(:configure_personal_kanban)
+
+    show
+
+    assert_response :success
+    assert_select '#personal-kanban .personal-kanban-not-configured', text: /The board is not configured yet/
+    assert_select '#personal-kanban a[href=?]', '/projects/ecookbook/settings/personal_kanban'
+    assert_select '.personal-kanban-card', 0
+  end
+
+  def test_show_without_board_has_no_settings_link_without_configure_permission
+    show
+
+    assert_select '#personal-kanban .personal-kanban-not-configured'
+    assert_select '#personal-kanban a[href=?]', '/projects/ecookbook/settings/personal_kanban', 0
+  end
+
+  # --- ボードの表示 ---
+
+  def test_show_renders_rows_lanes_and_assets
+    create_board
+
+    show
+
+    assert_response :success
+    assert_select 'link[href*=?]', 'personal_kanban'
+    assert_select 'script[src*=?]', 'personal_kanban'
+    assert_select "[data-row-user-id='3'] .personal-kanban-row-name", text: 'Dave Lopper'
+    assert_select "[data-row-user-id='3'] [data-lane-key]", 4
+    assert_select "[data-row-user-id='3'] [data-lane-key='wip'] .personal-kanban-lane-name", text: '枠wip'
+    assert_equal [2, 3], lane_card_ids(3, 'next')
+    assert_select '.personal-kanban-row.unassigned .personal-kanban-row-name', text: 'Unassigned'
+  end
+
+  def test_card_shows_id_subject_and_status
+    create_board
+
+    show
+
+    assert_select ".personal-kanban-card[data-issue-id='2']" do
+      assert_select 'a[href=?]', '/issues/2', text: /#2/
+      assert_select '.subject', text: /Add ingredients categories/
+      assert_select '.status', text: 'Assigned'
+    end
+  end
+
+  def test_positions_order_cards_in_lane
+    board = create_board
+    place(board, 3, 3, 'wip', 1)
+    place(board, 3, 2, 'wip', 2)
+
+    show
+
+    assert_equal [3, 2], lane_card_ids(3, 'wip')
+    assert_empty lane_card_ids(3, 'next')
+  end
+
+  def test_card_shows_columns_selected_with_c
+    create_board
+
+    show(set_filter: 1, f: ['status_id'], op: { 'status_id' => '*' }, c: %w[priority tracker])
+
+    assert_select ".personal-kanban-card[data-issue-id='2']" do
+      assert_select '.priority', text: /Normal/
+      assert_select '.tracker', text: /Feature request/
+      assert_select '.assigned_to', 0
+    end
+  end
+
+  def test_saved_query_can_be_used
+    create_board
+    query = IssueQuery.create!(name: '機能だけ', project: @project, visibility: IssueQuery::VISIBILITY_PUBLIC,
+                               user_id: 2, filters: { 'tracker_id' => { operator: '=', values: ['2'] } })
+
+    show(query_id: query.id)
+
+    assert_response :success
+    assert_equal [2], card_ids
+  end
+
+  def test_row_field_can_be_multi_valued_user_custom_field
+    create_board
+    field = IssueCustomField.create!(name: 'レビュアー', field_format: 'user', multiple: true, is_for_all: true,
+                                     trackers: Tracker.all)
+    Issue.find(1).tap { |i| i.custom_field_values = { field.id => %w[2 3] } }.save!
+
+    show(row_field: "cf_#{field.id}")
+
+    assert_select "select#row_field option[value='cf_#{field.id}'][selected]"
+    assert_equal [1], lane_card_ids(2, 'next')
+    assert_equal [1], lane_card_ids(3, 'next')
+  end
+
+  def test_unknown_row_field_falls_back_to_assignee
+    create_board
+
+    show(row_field: 'cf_99999')
+
+    assert_response :success
+    assert_select "select#row_field option[value='assigned_to'][selected]"
+    assert_equal [2, 3], lane_card_ids(3, 'next')
+  end
+
+  def test_shows_warning_when_issues_exceed_limit
+    create_board
+    PersonalKanbanController.stubs(:issue_limit).returns(2)
+
+    show
+
+    assert_select '.personal-kanban-over-limit', text: /2/
+    assert_equal 2, card_ids.size
+  end
+
+  def test_no_warning_within_limit
+    create_board
+
+    show
+
+    assert_select '.personal-kanban-over-limit', 0
+  end
+
+  def test_query_of_issue_list_in_session_is_not_changed
+    create_board
+    filters = { 'tracker_id' => { operator: '=', values: ['2'] } }
+    @request.session[:issue_query] = { project_id: @project.id, filters: filters }
+
+    show(set_filter: 1, f: ['status_id'], op: { 'status_id' => '*' })
+
+    assert_equal filters, session[:issue_query][:filters]
+  end
+
+  # --- プロジェクト階層（Review Focus 4） ---
+
+  def test_includes_descendant_issues_even_when_subprojects_are_not_displayed
+    create_board
+
+    with_settings display_subprojects_issues: '0' do
+      show
+    end
+
+    assert_includes card_ids, 5 # subproject1 のチケット
+  end
+
+  def test_child_project_uses_ancestor_board_order_with_only_child_issues
+    board = create_board
+    Issue.where(id: [5, 13]).update_all(assigned_to_id: 2)
+    place(board, 2, 13, 'wip', 1)
+    place(board, 2, 5, 'wip', 2)
+    child = Project.find(3)
+    child.enable_module!(:personal_kanban)
+    @request.session[:user_id] = 1 # admin
+
+    show
+    parent_order = lane_card_ids(2, 'wip')
+    show(child)
+
+    assert_response :success
+    assert_equal [13, 5], parent_order
+    assert_equal [13, 5], lane_card_ids(2, 'wip')
+    assert_not_includes card_ids, 1 # 親プロジェクトのチケット
+    assert_select '.personal-kanban-board-source', text: 'This project uses the board settings of "eCookbook".'
+  end
+
+  def test_own_board_does_not_show_source
+    create_board
+
+    show
+
+    assert_select '.personal-kanban-board-source', 0
+  end
+
+  def test_child_with_hidden_ancestor_does_not_show_ancestor_name
+    parent = Project.generate!(name: 'Secret parent', is_public: false)
+    child = Project.generate_with_parent!(parent, is_public: true)
+    child.enable_module!(:personal_kanban)
+    Member.create!(principal: User.find(2), project: child, role_ids: [1])
+    create_board(parent)
+
+    show(child)
+
+    assert_response :success
+    assert_select '.personal-kanban-board-source', text: 'This project uses the board settings of a parent project.'
+    assert_select 'body', text: /Secret parent/, count: 0
+  end
+
+  # --- 終了済みの表示範囲 ---
+
+  def test_default_shows_open_and_recently_closed_issues
+    create_board(closed_range_mode: 'days', closed_range_days: 7)
+    travel_to(WEDNESDAY) do
+      close(11, Time.utc(2026, 12, 3, 0, 30)) # 直近 7 日（12/3 以降）に入る
+      close(12, Time.utc(2026, 12, 2, 23, 30)) # 範囲より前
+      close(8, Time.utc(2026, 12, 9, 1, 0))
+
+      show
+    end
+
+    ids = card_ids
+    assert_includes ids, 1
+    assert_includes ids, 11
+    assert_includes ids, 8
+    assert_not_includes ids, 12
+    assert_equal [8, 11], card_ids(".personal-kanban-row.unassigned [data-lane-key='done']")
+  end
+
+  def test_closed_status_filter_shows_issues_closed_before_range
+    create_board
+    travel_to(WEDNESDAY) do
+      close(12, Time.utc(2026, 11, 1))
+
+      show(set_filter: 1, f: ['status_id'], op: { 'status_id' => 'c' })
+    end
+
+    assert_includes card_ids, 12
+    assert_not_includes card_ids, 1
+  end
+
+  def test_this_week_starting_wednesday_hides_issues_closed_on_tuesday
+    create_board(closed_range_mode: 'this_week', week_start: 3)
+    travel_to(WEDNESDAY) do
+      assert_equal 3, Date.current.cwday
+      close(11, Time.utc(2026, 12, 8, 23, 0)) # 火曜
+      close(12, Time.utc(2026, 12, 9, 0, 30)) # 水曜
+
+      show
+    end
+
+    assert_not_includes card_ids, 11
+    assert_includes card_ids, 12
   end
 end

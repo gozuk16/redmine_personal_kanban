@@ -1,0 +1,15 @@
+<%# locals: issue, columns（カードに出す表示項目。ID・件名・ステータスは常に出す） %>
+<div class="personal-kanban-card <%= issue.css_classes %>" data-issue-id="<%= issue.id %>">
+  <div class="personal-kanban-card-header">
+    <%= link_to "##{issue.id}", issue_path(issue), class: 'issue-id' %>
+    <span class="status badge"><%= issue.status.name %></span>
+  </div>
+  <div class="subject"><%= link_to issue.subject, issue_path(issue) %></div>
+  <% columns.each do |column| %>
+    <% content = column_content(column, issue) %>
+    <% next if content.blank? %>
+    <div class="personal-kanban-card-field <%= column.css_classes %>">
+      <span class="label"><%= column.caption %>:</span> <%= content %>
+    </div>
+  <% end %>
+</div>
