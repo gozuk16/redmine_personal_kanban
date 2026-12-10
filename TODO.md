@@ -52,7 +52,7 @@
 - [x] マイグレーション、`Reorder.call`、`PersonalKanbanPosition.move!`、後始末のパッチ
 - [x] make test（5.1・6.x、2回続けて）と make lint を通す
 - [x] サブエージェントのコードレビューと指摘の反映（直すべき指摘なし。任意8件のうち5件を反映、1件を Task 6 へ申し送り）
-- [ ] push と PR 作成（ユーザーの承認後）
+- [x] push と PR 作成（ユーザー承認済み）
 - [ ] PR のマージ
 - Task 6 への申し送り（レビューの任意指摘）
   - 並べ替え API で `visible_ids` を整数に直す（文字列のままだと `move!` が ArgumentError になる）
