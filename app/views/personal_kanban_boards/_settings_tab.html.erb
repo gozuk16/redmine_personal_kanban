@@ -1,0 +1,3 @@
+<%= render partial: 'personal_kanban_boards/form',
+           locals: { board: PersonalKanbanBoard.find_by(project_id: @project.id) ||
+                            PersonalKanbanBoard.build_for(@project) } %>

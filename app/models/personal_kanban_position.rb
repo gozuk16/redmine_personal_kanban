@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # ボード × 行のユーザー（またはグループ）× チケットの、枠と枠内の順番（設計メモ 4.3）。
-class PersonalKanbanPosition < ActiveRecord::Base
+class PersonalKanbanPosition < (defined?(ApplicationRecord) ? ApplicationRecord : ActiveRecord::Base)
   validates :lane_key, presence: true
   validates :position, numericality: { only_integer: true }
   validates :issue_id, uniqueness: { scope: %i[board_project_id user_id] }

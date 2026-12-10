@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 # プロジェクトごとのボード設定（設計メモ 4.2・4.4）。
-class PersonalKanbanBoard < ActiveRecord::Base
-  ROWS = 2
+# 6.x は ApplicationRecord で項目名を field_* のロケールから引く。5.1 には ApplicationRecord がなく、同じ処理が ActiveRecord::Base にある。
+class PersonalKanbanBoard < (defined?(ApplicationRecord) ? ApplicationRecord : ActiveRecord::Base)
+  ROWS = RedminePersonalKanban::LaneGrid::ROWS
   COLUMNS_RANGE = (1..8)
 
   belongs_to :project
@@ -30,45 +31,8 @@ class PersonalKanbanBoard < ActiveRecord::Base
 
   # 新しいボード（未保存）。引き継いでいた祖先のボードがあれば複写し、なければテンプレートから作る。
   def self.build_for(project)
-    inherited = project.parent && for_project(project.parent)
-    inherited ? copy_of(inherited, project) : from_template(project)
+    RedminePersonalKanban::BoardBuilder.build_for(project)
   end
-
-  def self.copy_of(source, project)
-    lanes = lanes_named(source.lanes.pluck('name'))
-    key_map = source.lane_keys.zip(lanes.pluck('key')).to_h
-    new(
-      project: project, columns_count: source.columns_count, lanes: lanes,
-      default_lane_key: key_map[source.default_lane_key], closed_lane_key: key_map[source.closed_lane_key],
-      closed_range_mode: source.closed_range_mode, closed_range_days: source.closed_range_days,
-      week_start: source.week_start
-    )
-  end
-  private_class_method :copy_of
-
-  def self.from_template(project)
-    template = default_template
-    lanes = lanes_named(template['lanes'])
-    new(
-      project: project, columns_count: template['columns_count'], lanes: lanes,
-      default_lane_key: lanes.first['key'], week_start: RedminePersonalKanban::ClosedRange.default_week_start
-    )
-  end
-  private_class_method :from_template
-
-  # 全体設定の既定の枠テンプレート。全体設定は Task 4 で足すまで、ロケールの既定を使う。
-  def self.default_template
-    names = ::I18n.t(:personal_kanban_default_lane_names)
-    { 'columns_count' => names.size / ROWS, 'lanes' => names }
-  end
-
-  # 名前ごとにボード内で重複しない新しいキーを振る。
-  def self.lanes_named(names)
-    keys = []
-    keys |= [SecureRandom.hex(4)] while keys.size < names.size
-    names.zip(keys).map { |name, key| { 'key' => key, 'name' => name } }
-  end
-  private_class_method :lanes_named
 
   # [{"key" => ..., "name" => ...}, ...]。上段の左から右、次に下段の左から右。
   # 書き換えを黙って捨てないよう凍結して返す。変えるときは lanes= に新しい配列を渡す。
@@ -89,6 +53,11 @@ class PersonalKanbanBoard < ActiveRecord::Base
     key.present? && lane_keys.include?(key)
   end
 
+  # 設定画面のフォームの値を反映する（保存はしない）。
+  def apply_form(attrs)
+    RedminePersonalKanban::BoardForm.apply(self, attrs)
+  end
+
   # 位置レコードの枠がボードにない（または位置レコードがない）ときの置き場（設計メモ 4.3）。
   def resolve_lane(key, closed:)
     return key if lane?(key)
@@ -98,21 +67,25 @@ class PersonalKanbanBoard < ActiveRecord::Base
 
   private
 
+  # 送られた枠。キーの形が正しくないか重複していれば、新しいキーを振る。
   def validate_lanes
+    current = parsed_lanes
+    return errors.add(:lanes, :invalid) if current.nil?
+
+    errors.add(:lanes, :lane_count_mismatch) unless current.size == columns_count.to_i * ROWS
+    errors.add(:lanes, :lane_name_blank) if current.any? { |lane| lane['name'].blank? }
+    validate_lane_keys
+  end
+
+  def validate_lane_keys
     keys = lane_keys
-    errors.add(:lanes, :invalid) unless lanes_well_formed?
-    errors.add(:lanes, :taken) unless keys.uniq.size == keys.size
+    errors.add(:lanes, :invalid) if keys.any?(&:blank?)
+    errors.add(:lanes, :lane_key_taken) unless keys.uniq.size == keys.size
   end
 
   def validate_lane_references
     errors.add(:default_lane_key, :inclusion) unless lane?(default_lane_key)
     errors.add(:closed_lane_key, :inclusion) unless closed_lane_key.blank? || lane?(closed_lane_key)
-  end
-
-  def lanes_well_formed?
-    current = parsed_lanes
-    !current.nil? && current.size == columns_count.to_i * ROWS &&
-      current.all? { |lane| lane['key'].present? && lane['name'].present? }
   end
 
   # カラムの JSON を読む。形が壊れていれば nil。同じ文字列なら読み直さない。

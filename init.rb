@@ -8,11 +8,16 @@ Redmine::Plugin.register :redmine_personal_kanban do
   url 'https://github.com/gozuk16/redmine_personal_kanban'
   requires_redmine version_or_higher: '5.1.0'
 
+  # default_template が nil なら、ロケールの既定のテンプレートを使う（RedminePersonalKanban::Template）。
+  settings default: { 'status_colors' => {}, 'default_template' => nil },
+           partial: 'settings/personal_kanban_settings'
+
   project_module :personal_kanban do
     permission :view_personal_kanban, { personal_kanban: [:show] }, read: true
     permission :manage_own_personal_kanban, {}
     permission :manage_others_personal_kanban, {}
-    permission :configure_personal_kanban, {}
+    permission :configure_personal_kanban, { projects: :settings, personal_kanban_boards: %i[update destroy] },
+               require: :member
   end
 
   menu :project_menu, :personal_kanban,
@@ -21,3 +26,4 @@ Redmine::Plugin.register :redmine_personal_kanban do
 end
 
 RedminePersonalKanban::Patches::CleanupPatch.apply
+ProjectsHelper.prepend(RedminePersonalKanban::Patches::ProjectsHelperPatch)
