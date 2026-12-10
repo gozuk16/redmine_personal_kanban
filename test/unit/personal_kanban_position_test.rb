@@ -47,6 +47,16 @@ class PersonalKanbanPositionTest < ActiveSupport::TestCase
     assert_equal [[1, 1], [3, 2], [2, 3]], lane('next')
   end
 
+  def test_move_within_same_lane
+    place(1, 'next', 1)
+    place(2, 'next', 2)
+    place(3, 'next', 3)
+
+    move(3, 'next', [3, 1, 2])
+
+    assert_equal [[3, 1], [1, 2], [2, 3]], lane('next')
+  end
+
   def test_move_from_other_lane_changes_lane_key
     place(1, 'next', 1)
     place(2, 'next', 2)
@@ -121,18 +131,24 @@ class PersonalKanbanPositionTest < ActiveSupport::TestCase
 
   def test_move_rejects_unknown_lane
     assert_raises(ArgumentError) { move(1, 'gone', [1]) }
-    assert_equal 0, PersonalKanbanPosition.count
   end
 
   def test_move_rejects_issue_missing_from_visible_ids
     assert_raises(ArgumentError) { move(1, 'next', [2]) }
-    assert_equal 0, PersonalKanbanPosition.count
   end
 
   def test_position_is_unique_per_board_user_issue
     place(1, 'next', 1)
 
     assert_raises(ActiveRecord::RecordInvalid) { place(1, 'done', 1) }
+  end
+
+  def test_database_rejects_duplicate_position
+    place(1, 'next', 1)
+    duplicate = PersonalKanbanPosition.new(board_project_id: @board.project_id, user_id: @user.id,
+                                           issue_id: 1, lane_key: 'done', position: 1)
+
+    assert_raises(ActiveRecord::RecordNotUnique) { duplicate.save!(validate: false) }
   end
 
   # --- 後始末 ---

@@ -20,5 +20,5 @@
 - `make test` がテストのたびにテストDBを作り直すようにした
 - 位置のテーブルとモデル（`PersonalKanbanPosition`）。ボード × 行のユーザー × チケットごとに枠と順番を持つ
 - 並べ替えの順序計算 `RedminePersonalKanban::Reorder`。フィルターで隠れたカードの相対順を保つ
-- `PersonalKanbanPosition.move!`。移動先の枠の順番を 1 から振り直して保存する
+- `PersonalKanbanPosition.move!`。移動先の枠の順番を 1 から振り直し、変わったレコードだけを保存する
 - 後始末: チケット・ユーザー・グループの削除で位置レコードを、プロジェクトの削除でボード設定と位置レコードを、ボード設定の削除で位置レコードを消す

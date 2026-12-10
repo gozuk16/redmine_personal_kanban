@@ -10,10 +10,8 @@ module RedminePersonalKanban
         Issue.after_destroy { PersonalKanbanPosition.where(issue_id: id).delete_all }
         # Principal に足したコールバックは、User と Group にも効く。
         Principal.after_destroy { PersonalKanbanPosition.where(user_id: id).delete_all }
-        Project.after_destroy do
-          PersonalKanbanBoard.where(project_id: id).destroy_all
-          PersonalKanbanPosition.where(board_project_id: id).delete_all
-        end
+        # ボード設定の削除で、そのボードの位置レコードも消える（PersonalKanbanBoard#positions）。
+        Project.after_destroy { PersonalKanbanBoard.where(project_id: id).destroy_all }
       end
     end
   end

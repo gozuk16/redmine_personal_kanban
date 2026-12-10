@@ -92,7 +92,7 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
   - `PersonalKanbanBoard.for_project(project) -> PersonalKanbanBoard | nil`（`project.self_and_ancestors` を深い順にたどり、最初に見つかった設定を返す）。
   - `#lane_keys -> Array<String>`、`#lane?(key) -> Boolean`、`#resolve_lane(key, closed:) -> String`（存在しない key や nil なら、closed なら `closed_lane_key || default_lane_key`、そうでなければ `default_lane_key`）。
   - `PersonalKanbanBoard.build_for(project) -> PersonalKanbanBoard`（未保存）。引き継いでいた祖先のボードがあればその設定を複写し、キーは新しく振る。なければ全体設定のテンプレートから作る。キーは `SecureRandom.hex(4)` で、ボード内で重複したら振り直す。
-  - `belongs_to :project`。Project 側の `has_one ... dependent: :destroy` はパッチで足す（Task 3）。
+  - `belongs_to :project`。プロジェクト削除時にボード設定を消す処理は、Task 3 の後始末のパッチ（`Project.after_destroy`）で足す。
 
 - [ ] **Step 1:** 失敗するテストを書く。`for_project` について、自分の設定、親の設定、祖父母の設定（親も設定を持つなら親が優先）、どこにもない場合の nil。検証について、`columns_count` が 0 や 9 のとき無効、`lanes` の長さが合わないとき無効、`default_lane_key` が `lanes` にないとき無効、キーの重複で無効。`resolve_lane` について、存在しない key と closed の組み合わせ4通り。`closed_range_mode` が2値以外、`closed_range_days` が 1 未満、`week_start` が nil または 1〜7 以外のとき無効。
 - [ ] **Step 1b:** `ClosedRange` の失敗するテストを書く（`test/unit/closed_range_test.rb`）。`RedminePersonalKanban::ClosedRange.start_date(mode:, days:, week_start:, today:) -> Date`。`days` は 7 で今日が 2026-12-10（木）なら 2026-12-04。`this_week` で週の始まりが月(1)なら 2026-12-07、水(3)なら 2026-12-09、木(4)なら 2026-12-10（今日が週の始まり）、金(5)なら 2026-12-04。`RedminePersonalKanban::ClosedRange.default_week_start -> Integer` は `Setting.start_of_week`、それが空なら `l(:general_first_day_of_week)` を整数にしたもの。開始時刻は呼び出し側で `User.current.time_zone` の 0 時にする。

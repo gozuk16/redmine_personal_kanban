@@ -2,9 +2,6 @@
 
 # ボード × 行のユーザー（またはグループ）× チケットの、枠と枠内の順番（設計メモ 4.3）。
 class PersonalKanbanPosition < ActiveRecord::Base
-  belongs_to :issue
-  belongs_to :user, class_name: 'Principal'
-
   validates :lane_key, presence: true
   validates :position, numericality: { only_integer: true }
   validates :issue_id, uniqueness: { scope: %i[board_project_id user_id] }
@@ -23,10 +20,13 @@ class PersonalKanbanPosition < ActiveRecord::Base
     end
   end
 
+  # 変わったレコードだけ保存する。Rails 6.1 は値が同じでも一意性の検証で SELECT を発行するため。
   def self.save_order!(scope, lane_key, order)
     existing = scope.where(issue_id: order).index_by(&:issue_id)
     order.each.with_index(1) do |issue_id, position|
-      (existing[issue_id] || scope.new(issue_id: issue_id)).update!(lane_key: lane_key, position: position)
+      record = existing[issue_id] || scope.new(issue_id: issue_id)
+      record.assign_attributes(lane_key: lane_key, position: position)
+      record.save! if record.changed?
     end
   end
   private_class_method :save_order!
