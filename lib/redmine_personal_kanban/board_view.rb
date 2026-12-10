@@ -43,10 +43,13 @@ module RedminePersonalKanban
       found.empty? ? [nil] : found
     end
 
+    # カスタムフィールドは、見る人がそのチケットのプロジェクトで見られるときだけ値を使う。
+    # 見られなければ未割り当てにする（本体のチケット一覧で、その列が空になるのと同じ）。
     def principal_ids(issue)
       return [issue.assigned_to_id].compact if @row_field == 'assigned_to'
+      return [] unless custom_field&.visible_by?(issue.project, @current_user)
 
-      Array(custom_field && issue.custom_field_value(custom_field)).filter_map { |id| id.to_i if id.present? }.uniq
+      Array(issue.custom_field_value(custom_field)).filter_map { |id| id.to_i if id.present? }.uniq
     end
 
     def custom_field

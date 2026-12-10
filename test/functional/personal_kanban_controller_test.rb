@@ -188,6 +188,19 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_equal [1], lane_card_ids(3, 'next')
   end
 
+  def test_row_field_value_is_hidden_where_user_cannot_see_the_field
+    create_board
+    field = IssueCustomField.create!(name: 'レビュアー', field_format: 'user', multiple: true, is_for_all: true,
+                                     trackers: Tracker.all, visible: false, role_ids: [1])
+    [1, 5].each { |id| Issue.find(id).tap { |i| i.custom_field_values = { field.id => %w[3] } }.save! }
+
+    # jsmith は project 1 の Manager。subproject1（issue 5）ではメンバーではない
+    show(row_field: "cf_#{field.id}")
+
+    assert_equal [1], lane_card_ids(3, 'next')
+    assert_includes card_ids('.personal-kanban-row.unassigned'), 5
+  end
+
   def test_unknown_row_field_falls_back_to_assignee
     create_board
 
@@ -258,6 +271,20 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_select '.personal-kanban-board-source', text: 'This project uses the board settings of "eCookbook".'
   end
 
+  def test_child_project_shows_card_of_removed_lane_in_default_lane
+    board = create_board
+    Issue.where(id: [5, 13]).update_all(assigned_to_id: 2)
+    place(board, 2, 13, 'gone', 1)
+    place(board, 2, 5, 'next', 1)
+    Project.find(3).enable_module!(:personal_kanban)
+    @request.session[:user_id] = 1 # admin
+
+    show(Project.find(3))
+
+    assert_response :success
+    assert_equal [5, 13], lane_card_ids(2, 'next')
+  end
+
   def test_own_board_does_not_show_source
     create_board
 
@@ -298,6 +325,32 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_includes ids, 8
     assert_not_includes ids, 12
     assert_equal [8, 11], card_ids(".personal-kanban-row.unassigned [data-lane-key='done']")
+  end
+
+  def test_clear_link_shows_recently_closed_issues
+    create_board(closed_range_mode: 'days', closed_range_days: 7)
+    travel_to(WEDNESDAY) do
+      close(11, Time.utc(2026, 12, 8))
+
+      show(set_filter: 1)
+    end
+
+    assert_includes card_ids, 11
+    assert_includes card_ids, 1
+  end
+
+  def test_closed_range_uses_time_zone_of_user
+    User.find(2).pref.update!(time_zone: 'Tokyo')
+    create_board(closed_range_mode: 'this_week', week_start: 3)
+    travel_to(Time.utc(2026, 12, 8, 16, 0)) do # 東京では水曜 1:00
+      close(11, Time.utc(2026, 12, 8, 14, 30)) # 東京では火曜 23:30
+      close(12, Time.utc(2026, 12, 8, 15, 30)) # 東京では水曜 0:30
+
+      show
+    end
+
+    assert_not_includes card_ids, 11
+    assert_includes card_ids, 12
   end
 
   def test_closed_status_filter_shows_issues_closed_before_range

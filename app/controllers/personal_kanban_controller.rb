@@ -39,16 +39,18 @@ class PersonalKanbanController < ApplicationController
     [[l(:field_assigned_to), 'assigned_to']] + fields.map { |field| [field.name, "cf_#{field.id}"] }
   end
 
-  # 条件を何も指定せずに開いたときはステータスを「すべて」にし、子孫のプロジェクトを常に含める（設計メモ 4.2・4.5）。
+  # フィルターを指定せずに開いたとき（「クリア」を含む）はステータスを「すべて」にし、
+  # 子孫のプロジェクトを常に含める（設計メモ 4.2・4.5）。
+  # f がなければ、本体の build_from_params はステータスを既定の「未完了」のまま残すため。
   def apply_board_scope
-    @query.add_filter('status_id', '*', ['']) if params[:query_id].blank? && params[:set_filter].blank?
+    @query.add_filter('status_id', '*', ['']) if params[:query_id].blank? && params[:f].blank?
     @query.add_filter('subproject_id', '*', ['']) unless @query.has_filter?('subproject_id')
   end
 
   def build_board_view
     limit = self.class.issue_limit
     issues = @query.issues(limit: limit + 1, conditions: closed_range_conditions,
-                           include: @row_field == 'assigned_to' ? [] : [:custom_values])
+                           include: @row_field == 'assigned_to' ? [] : %i[custom_values tracker])
     @over_limit = issues.size > limit
     issues = issues.first(limit)
     positions = PersonalKanbanPosition.where(board_project_id: @board.project_id, issue_id: issues.map(&:id))

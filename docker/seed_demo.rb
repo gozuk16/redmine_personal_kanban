@@ -11,6 +11,8 @@
 # - admin の言語を日本語にし、グループへのチケットの割り当てを許可する
 # 確認用プロジェクトのチケットとボード設定は、実行のたびに作り直す。
 
+abort '開発環境（RAILS_ENV=development）でだけ実行できます' unless Rails.env.development?
+
 def demo_project(identifier, name, parent = nil)
   project = Project.find_by(identifier: identifier) || Project.new(identifier: identifier)
   project.name = name
