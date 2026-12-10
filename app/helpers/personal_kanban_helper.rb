@@ -4,8 +4,10 @@ module PersonalKanbanHelper
   # カードに常に出す項目。表示項目で選ばれていても、ほかの項目と並べて出さない。
   CARD_FIXED_COLUMNS = %i[id subject status].freeze
 
-  def personal_kanban_card_columns(query)
-    query.inline_columns.reject { |column| CARD_FIXED_COLUMNS.include?(column.name) }
+  # 表示項目のうちカードに並べるもの。行にしている項目は行の見出しと重なるので出さない。
+  def personal_kanban_card_columns(query, row_field)
+    hidden = CARD_FIXED_COLUMNS + [row_field.to_sym]
+    query.inline_columns.reject { |column| hidden.include?(column.name) }
   end
 
   def personal_kanban_row_name(principal)

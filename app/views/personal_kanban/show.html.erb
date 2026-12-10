@@ -35,7 +35,7 @@
       <p class="nodata"><%= l(:label_no_data) %></p>
     <% else %>
       <%= render partial: 'personal_kanban/row', collection: @board_view.rows,
-                 locals: { columns: personal_kanban_card_columns(@query) } %>
+                 locals: { columns: personal_kanban_card_columns(@query, @row_field) } %>
     <% end %>
   <% end %>
 

@@ -155,6 +155,15 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     end
   end
 
+  def test_card_does_not_repeat_row_field
+    create_board
+
+    show(set_filter: 1, f: ['status_id'], op: { 'status_id' => '*' }, c: %w[assigned_to priority])
+
+    assert_select ".personal-kanban-card[data-issue-id='2'] .priority"
+    assert_select '.personal-kanban-card .assigned_to', 0
+  end
+
   def test_saved_query_can_be_used
     create_board
     query = IssueQuery.create!(name: '機能だけ', project: @project, visibility: IssueQuery::VISIBILITY_PUBLIC,

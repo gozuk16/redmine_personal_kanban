@@ -155,7 +155,7 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
   - 枠内の順: 位置レコードのあるカードを `position` 昇順（同じ `position` なら `issue_id` 昇順）、続いて位置レコードのないカードを `issue_id` 昇順。
 - コントローラの手順:
   1. `retrieve_query(IssueQuery, false)` を呼ぶ。`query_id` も `set_filter` もなければ、ステータスのフィルターを `*` にする。
-  1b. ステータスのフィルターが `*` なら、ボード設定の表示範囲から `ClosedRange` で開始時刻を求め、`conditions: ["#{IssueStatus.table_name}.is_closed = ? OR #{Issue.table_name}.closed_on >= ?", false, 開始時刻]` を `issues` に渡す。
+  1b. ステータスのフィルターが `*` なら（ステータスのフィルターがないときも、すべてのステータスが対象なので同じに扱う）、ボード設定の表示範囲から `ClosedRange` で開始時刻を求め、`conditions: ["#{IssueStatus.table_name}.is_closed = ? OR #{Issue.table_name}.closed_on >= ?", false, 開始時刻]` を `issues` に渡す。
   2. `subproject_id` フィルターがなければ `@query.add_filter('subproject_id', '*')` を足す。
   3. `@query.issues(limit: 501)` を取る。501 件目があれば警告を出す。
   4. 位置レコードをまとめて読み込み、`BoardView` に渡す。
