@@ -1,0 +1,95 @@
+<%# locals: board（表示するボード設定）, ancestor（引き継いでいる祖先のボード。なければ nil） %>
+<% content_for :header_tags do %>
+  <%= stylesheet_link_tag 'personal_kanban', plugin: 'redmine_personal_kanban' %>
+<% end %>
+<% columns = board.columns_count.to_i.clamp(1, PersonalKanbanBoard::COLUMNS_RANGE.max) %>
+<% lane_options = board.lanes.map { |lane| [lane['name'], lane['key']] } %>
+<%# 見えない祖先のプロジェクト名は出さない（非公開の親の下に公開の子を置ける） %>
+<% source = if ancestor.nil? then nil
+            elsif ancestor.project.visible? then l(:label_personal_kanban_quoted_project, name: ancestor.project.name)
+            else l(:label_personal_kanban_hidden_ancestor)
+            end %>
+<% source_text = if board.new_record? && source then l(:text_personal_kanban_inherited, project: source)
+                 elsif board.new_record? then l(:text_personal_kanban_not_configured)
+                 elsif source then l(:text_personal_kanban_own_board_with_ancestor, project: source)
+                 end %>
+
+<% if source_text %>
+  <p class="personal-kanban-board-source"><%= source_text %></p>
+<% end %>
+
+<%= form_tag project_personal_kanban_board_path(@project), method: :patch, id: 'personal-kanban-board-form' do %>
+  <div class="box tabular">
+    <p>
+      <label for="board_columns_count"><%= l(:field_columns_count) %></label>
+      <%= select_tag 'board[columns_count]',
+                     options_for_select(PersonalKanbanBoard::COLUMNS_RANGE.to_a, board.columns_count),
+                     id: 'board_columns_count' %>
+      <em class="info"><%= l(:text_personal_kanban_columns_change) %></em>
+    </p>
+    <div class="personal-kanban-lane-grid">
+      <label for="board_lanes_0_name"><%= l(:field_lanes) %></label>
+      <table>
+        <% board.lanes.each_slice(columns).with_index do |row, row_index| %>
+          <% row_label = l(row_index.zero? ? :label_personal_kanban_top_row : :label_personal_kanban_bottom_row) %>
+          <tr>
+            <th scope="row"><%= row_label %></th>
+            <% row.each_with_index do |lane, column_index| %>
+              <% index = (row_index * columns) + column_index %>
+              <td>
+                <%= hidden_field_tag "board[lanes][#{index}][key]", lane['key'], id: nil %>
+                <%= text_field_tag "board[lanes][#{index}][name]", lane['name'], size: 14,
+                                   maxlength: PersonalKanbanBoard::LANE_NAME_MAX, id: "board_lanes_#{index}_name",
+                                   'aria-label': l(:label_personal_kanban_lane_position,
+                                                   row: row_label, column: column_index + 1) %>
+              </td>
+            <% end %>
+          </tr>
+        <% end %>
+      </table>
+    </div>
+    <p>
+      <label for="board_default_lane_key"><%= l(:field_default_lane_key) %></label>
+      <%= select_tag 'board[default_lane_key]', options_for_select(lane_options, board.default_lane_key),
+                     id: 'board_default_lane_key' %>
+      <em class="info"><%= l(:text_personal_kanban_default_lane_hint) %></em>
+    </p>
+    <p>
+      <label for="board_closed_lane_key"><%= l(:field_closed_lane_key) %></label>
+      <%= select_tag 'board[closed_lane_key]',
+                     options_for_select([[l(:label_personal_kanban_same_as_default_lane), '']] + lane_options,
+                                        board.closed_lane_key.to_s),
+                     id: 'board_closed_lane_key' %>
+      <em class="info"><%= l(:text_personal_kanban_closed_lane_hint) %></em>
+    </p>
+    <p>
+      <label for="board_closed_range_mode_days"><%= l(:field_closed_range_mode) %></label>
+      <label class="inline">
+        <%= radio_button_tag 'board[closed_range_mode]', 'days', board.closed_range_mode == 'days' %>
+        <%= l(:label_personal_kanban_recent_days_before) %>
+      </label>
+      <%= number_field_tag 'board[closed_range_days]', board.closed_range_days, min: 1,
+                           max: PersonalKanbanBoard::CLOSED_RANGE_DAYS_MAX, size: 4, id: 'board_closed_range_days',
+                           'aria-label': l(:field_closed_range_days) %>
+      <%= l(:label_personal_kanban_recent_days_after) %>
+      <label class="inline">
+        <%= radio_button_tag 'board[closed_range_mode]', 'this_week', board.closed_range_mode == 'this_week' %>
+        <%= l(:label_personal_kanban_this_week) %>
+      </label>
+    </p>
+    <p>
+      <label for="board_week_start"><%= l(:field_week_start) %></label>
+      <%= select_tag 'board[week_start]', options_for_select((1..7).map { |day| [day_name(day), day] }, board.week_start),
+                     id: 'board_week_start' %>
+    </p>
+  </div>
+  <%= submit_tag l(:button_save) %>
+<% end %>
+
+<% if board.persisted? %>
+  <p class="personal-kanban-board-delete">
+    <%= link_to l(:label_personal_kanban_delete_board), project_personal_kanban_board_path(@project),
+                method: :delete, class: 'icon icon-del',
+                data: { confirm: l(:text_personal_kanban_delete_confirmation) } %>
+  </p>
+<% end %>

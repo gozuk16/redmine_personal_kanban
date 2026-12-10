@@ -1,0 +1,51 @@
+# frozen_string_literal: true
+
+module RedminePersonalKanban
+  # 新しいボード設定（未保存）の初期値を作る（設計メモ 4.2・4.8）。
+  module BoardBuilder
+    module_function
+
+    # 引き継いでいた祖先のボードがあれば複写し、なければ全体設定のテンプレートから作る。
+    def build_for(project)
+      inherited = PersonalKanbanBoard.ancestor_board_for(project)
+      inherited ? copy_of(inherited, project) : from_template(project)
+    end
+
+    # 枠のキーだけ新しく振り、既定の枠と終了済みの置き場は新しいキーに写す。
+    def copy_of(source, project)
+      lanes = lanes_named(source.lanes.pluck('name'))
+      key_map = source.lane_keys.zip(lanes.pluck('key')).to_h
+      PersonalKanbanBoard.new(
+        project: project, columns_count: source.columns_count, lanes: lanes,
+        default_lane_key: key_map[source.default_lane_key], closed_lane_key: key_map[source.closed_lane_key],
+        closed_range_mode: source.closed_range_mode, closed_range_days: source.closed_range_days,
+        week_start: source.week_start
+      )
+    end
+
+    def from_template(project)
+      template = Template.normalize(Setting.plugin_redmine_personal_kanban['default_template'])
+      lanes = lanes_named(template['lanes'])
+      closed_lane = template['closed_lane_index'] && lanes[template['closed_lane_index']]
+      PersonalKanbanBoard.new(
+        project: project, columns_count: template['columns_count'], lanes: lanes,
+        default_lane_key: lanes.first['key'], closed_lane_key: closed_lane&.fetch('key'),
+        week_start: ClosedRange.default_week_start
+      )
+    end
+
+    # 名前ごとにボード内で重複しない新しいキーを振る。
+    def lanes_named(names)
+      keys = []
+      names.map { |name| { 'key' => generate_key(keys).tap { |key| keys << key }, 'name' => name } }
+    end
+
+    # taken と重ならない枠のキー。
+    def generate_key(taken)
+      loop do
+        key = SecureRandom.hex(4)
+        return key unless taken.include?(key)
+      end
+    end
+  end
+end

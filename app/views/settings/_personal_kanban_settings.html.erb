@@ -1,0 +1,57 @@
+<% content_for :header_tags do %>
+  <%= stylesheet_link_tag 'personal_kanban', plugin: 'redmine_personal_kanban' %>
+<% end %>
+<% template = RedminePersonalKanban::Template.normalize(settings['default_template']) %>
+<% columns = template['columns_count'] %>
+
+<fieldset class="box">
+  <legend><%= l(:label_personal_kanban_default_template) %></legend>
+  <p><em class="info"><%= l(:text_personal_kanban_template_hint) %></em></p>
+  <p>
+    <label for="settings_default_template_columns_count"><%= l(:field_columns_count) %></label>
+    <%= select_tag 'settings[default_template][columns_count]',
+                   options_for_select(PersonalKanbanBoard::COLUMNS_RANGE.to_a, columns),
+                   id: 'settings_default_template_columns_count' %>
+  </p>
+  <div class="personal-kanban-lane-grid">
+    <label for="settings_default_template_lanes_0"><%= l(:field_lanes) %></label>
+    <table>
+      <% template['lanes'].each_slice(columns).with_index do |row, row_index| %>
+        <% row_label = l(row_index.zero? ? :label_personal_kanban_top_row : :label_personal_kanban_bottom_row) %>
+        <tr>
+          <th scope="row"><%= row_label %></th>
+          <% row.each_with_index do |name, column_index| %>
+            <td>
+              <%= text_field_tag 'settings[default_template][lanes][]', name, size: 14,
+                                 maxlength: PersonalKanbanBoard::LANE_NAME_MAX,
+                                 id: "settings_default_template_lanes_#{(row_index * columns) + column_index}",
+                                 'aria-label': l(:label_personal_kanban_lane_position,
+                                                 row: row_label, column: column_index + 1) %>
+            </td>
+          <% end %>
+        </tr>
+      <% end %>
+    </table>
+  </div>
+  <p>
+    <label for="settings_default_template_closed_lane_index"><%= l(:field_closed_lane_key) %></label>
+    <%= select_tag 'settings[default_template][closed_lane_index]',
+                   options_for_select([[l(:label_personal_kanban_same_as_default_lane), '']] +
+                                      template['lanes'].each_with_index.map { |name, i| [name, i.to_s] },
+                                      template['closed_lane_index'].to_s),
+                   id: 'settings_default_template_closed_lane_index' %>
+  </p>
+</fieldset>
+
+<fieldset class="box">
+  <legend><%= l(:label_personal_kanban_status_colors) %></legend>
+  <p><em class="info"><%= l(:text_personal_kanban_status_color_hint) %></em></p>
+  <% IssueStatus.sorted.each do |status| %>
+    <p>
+      <label for="settings_status_colors_<%= status.id %>"><%= status.name %></label>
+      <%= text_field_tag "settings[status_colors][#{status.id}]", (settings['status_colors'] || {})[status.id.to_s],
+                         size: 8, placeholder: '#rrggbb', pattern: '#[0-9a-fA-F]{6}',
+                         id: "settings_status_colors_#{status.id}" %>
+    </p>
+  <% end %>
+</fieldset>

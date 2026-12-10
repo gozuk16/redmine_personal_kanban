@@ -1,4 +1,14 @@
 ja:
+  activerecord:
+    errors:
+      models:
+        personal_kanban_board:
+          attributes:
+            lanes:
+              lane_count_mismatch: の数は列数の2倍にしてください
+              lane_name_blank: の名前をすべて入力してください
+              lane_name_too_long: の名前は%{count}文字以内にしてください
+              lane_key_taken: のキーが重複しています
   label_personal_kanban: パーソナルカンバン
   project_module_personal_kanban: パーソナルカンバン
   permission_view_personal_kanban: パーソナルカンバンの閲覧
@@ -14,3 +24,33 @@ ja:
     - レビュー待ち
     - クローズ待ち
     - 要調整
+  field_columns_count: 列数
+  field_lanes: 枠
+  field_default_lane_key: 既定の枠
+  field_closed_lane_key: 終了済みの置き場
+  field_closed_range_mode: 終了済みの表示範囲
+  field_closed_range_days: 表示する日数
+  field_week_start: 週の始まり
+  label_personal_kanban_new_lane: 新しい枠
+  label_personal_kanban_top_row: 上段
+  label_personal_kanban_bottom_row: 下段
+  label_personal_kanban_same_as_default_lane: 既定の枠と同じ
+  label_personal_kanban_recent_days_before: 直近
+  label_personal_kanban_recent_days_after: 日
+  label_personal_kanban_this_week: 今週
+  label_personal_kanban_delete_board: ボード設定を削除
+  label_personal_kanban_default_template: 既定の枠テンプレート
+  label_personal_kanban_status_colors: ステータスの色
+  text_personal_kanban_columns_change: 列数を変えると、保存したときに各段の右端で枠が増減します。既定の枠や終了済みの置き場にしていた枠が消えると、先頭の枠と「既定の枠と同じ」に戻ります。
+  text_personal_kanban_default_lane_hint: 並べていないチケットを置く枠です。
+  text_personal_kanban_closed_lane_hint: 並べていない終了済みのチケットを置く枠です。
+  text_personal_kanban_inherited: "%{project}のボード設定を使っています。ここで保存すると、このプロジェクトと配下のプロジェクトは独自のボードを使います。初期値はその設定の複写です。"
+  text_personal_kanban_not_configured: ボードはまだ設定されていません。初期値は全体設定のテンプレートです。
+  text_personal_kanban_own_board_with_ancestor: "このプロジェクトのボード設定です。削除すると%{project}のボード設定を使います。"
+  label_personal_kanban_quoted_project: "「%{name}」"
+  label_personal_kanban_hidden_ancestor: 上位のプロジェクト
+  label_personal_kanban_lane_position: "%{row} %{column}列目"
+  text_personal_kanban_delete_confirmation: ボード設定を削除すると、このボードの並び順がすべて失われます。よろしいですか？
+  text_personal_kanban_template_hint: 新しいボード設定の初期値です。列数を変えると、保存したときに各段の右端で枠が増減します。
+  text_personal_kanban_status_color_hint: "#rrggbb の形式で指定します。空欄なら既定の色（未完了はグレー系、終了は緑系）を使います。"
+  notice_personal_kanban_board_created_concurrently: ほかのユーザーが同時にボード設定を作成しました。内容を確かめてから、もう一度保存してください。

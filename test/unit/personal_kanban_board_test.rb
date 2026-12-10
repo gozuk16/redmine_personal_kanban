@@ -211,6 +211,128 @@ class PersonalKanbanBoardTest < ActiveSupport::TestCase
     assert_equal 'k1', board(closed_lane_key: '').resolve_lane(nil, closed: true)
   end
 
+  # --- フォームの値の反映 ---
+
+  def two_column_board
+    PersonalKanbanBoard.new(
+      project_id: 1, columns_count: 2, week_start: 1, default_lane_key: 'aaaaaaa1', closed_lane_key: 'aaaaaaa4',
+      lanes: %w[aaaaaaa1 aaaaaaa2 aaaaaaa3 aaaaaaa4].map { |k| { 'key' => k, 'name' => k } }
+    )
+  end
+
+  def form(**attrs)
+    {
+      'columns_count' => '2',
+      'lanes' => %w[a b c d].each_with_index.map { |name, i| { 'key' => "aaaaaaa#{i + 1}", 'name' => name } },
+      'default_lane_key' => 'aaaaaaa1', 'closed_lane_key' => 'aaaaaaa4',
+      'closed_range_mode' => 'this_week', 'closed_range_days' => '3', 'week_start' => '3'
+    }.merge(attrs.transform_keys(&:to_s))
+  end
+
+  def test_apply_form_sets_values
+    b = two_column_board
+    b.apply_form(form)
+
+    assert_equal %w[a b c d], b.lanes.pluck('name')
+    assert_equal %w[aaaaaaa1 aaaaaaa2 aaaaaaa3 aaaaaaa4], b.lane_keys
+    assert_equal ['aaaaaaa1', 'aaaaaaa4', 'this_week', 3, 3],
+                 [b.default_lane_key, b.closed_lane_key, b.closed_range_mode, b.closed_range_days, b.week_start]
+    assert_predicate b, :valid?
+  end
+
+  def test_apply_form_with_fewer_columns_drops_right_lanes
+    b = two_column_board
+    b.apply_form(form(columns_count: '1'))
+
+    assert_equal %w[aaaaaaa1 aaaaaaa3], b.lane_keys
+    assert_nil b.closed_lane_key, '消えた枠を指していた終了済みの置き場は「既定の枠と同じ」に戻す'
+    assert_predicate b, :valid?
+  end
+
+  def test_apply_form_moves_default_lane_to_first_when_removed
+    b = two_column_board
+    b.apply_form(form(columns_count: '1', default_lane_key: 'aaaaaaa2'))
+
+    assert_equal 'aaaaaaa1', b.default_lane_key
+  end
+
+  def test_apply_form_with_more_columns_adds_new_lanes
+    b = two_column_board
+    ::I18n.with_locale(:ja) { b.apply_form(form(columns_count: '3')) }
+
+    assert_equal %w[a b 新しい枠 c d 新しい枠], b.lanes.pluck('name')
+    assert_equal %w[aaaaaaa1 aaaaaaa2 aaaaaaa3 aaaaaaa4], b.lane_keys.values_at(0, 1, 3, 4)
+    assert_predicate b, :valid?
+  end
+
+  def test_apply_form_replaces_malformed_or_duplicate_keys
+    lanes = [%w[aaaaaaa1 a], ['<x>', 'b'], %w[aaaaaaa1 c], ['', 'd']].map { |k, n| { 'key' => k, 'name' => n } }
+    b = two_column_board
+    b.apply_form(form(lanes: lanes))
+
+    assert_equal 'aaaaaaa1', b.lane_keys.first
+    assert(b.lane_keys.drop(1).all? { |k| k.match?(/\A\h{8}\z/) && k != 'aaaaaaa1' })
+    assert_predicate b, :valid?
+  end
+
+  def test_apply_form_accepts_lanes_as_indexed_hash
+    b = two_column_board
+    indexed = form['lanes'].each_with_index.to_h { |lane, i| [i.to_s, lane] }
+    b.apply_form(form(lanes: indexed))
+
+    assert_equal %w[a b c d], b.lanes.pluck('name')
+  end
+
+  def test_apply_form_keeps_days_when_blank_for_this_week
+    b = two_column_board
+    b.closed_range_days = 5
+    b.apply_form(form(closed_range_mode: 'this_week', closed_range_days: ''))
+
+    assert_equal 5, b.closed_range_days
+    assert_predicate b, :valid?
+  end
+
+  def test_apply_form_rejects_blank_days_for_recent_days
+    b = two_column_board
+    b.apply_form(form(closed_range_mode: 'days', closed_range_days: ''))
+
+    assert_invalid_on :closed_range_days, b
+  end
+
+  def test_lane_names_must_not_be_too_long
+    lanes = [{ 'key' => 'k1', 'name' => 'a' * 50 }, { 'key' => 'k2', 'name' => 'b' * 51 }]
+
+    assert_invalid_on :lanes, board(lanes: lanes)
+  end
+
+  def test_apply_form_keeps_invalid_columns_count_for_validation
+    b = two_column_board
+    b.apply_form(form(columns_count: '9'))
+
+    assert_invalid_on :columns_count, b
+  end
+
+  def test_apply_form_keeps_blank_name_for_validation
+    lanes = form['lanes'].dup
+    lanes[1] = { 'key' => 'aaaaaaa2', 'name' => ' ' }
+    b = two_column_board
+    b.apply_form(form(lanes: lanes))
+
+    assert_invalid_on :lanes, b
+  end
+
+  def test_lane_error_messages_are_specific
+    ::I18n.with_locale(:ja) do
+      b = board(columns_count: 2)
+      b.valid?
+      assert_includes b.errors.full_messages, '枠 の数は列数の2倍にしてください'
+
+      b = board(lanes: [{ 'key' => 'k1', 'name' => 'a' }, { 'key' => 'k2', 'name' => '' }])
+      b.valid?
+      assert_includes b.errors.full_messages, '枠 の名前をすべて入力してください'
+    end
+  end
+
   # --- build_for ---
 
   def test_build_for_uses_template_without_ancestor_board
@@ -221,6 +343,7 @@ class PersonalKanbanBoardTest < ActiveSupport::TestCase
     assert_equal 4, built.columns_count
     assert_equal 8, built.lanes.size
     assert_equal built.lane_keys.first, built.default_lane_key
+    assert_equal built.lane_keys[2], built.closed_lane_key, '既定のテンプレートの終了済みの置き場は「クローズ（DONE）」'
     assert_equal 'days', built.closed_range_mode
     assert_equal 7, built.closed_range_days
     assert_equal 3, built.week_start

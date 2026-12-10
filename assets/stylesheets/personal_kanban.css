@@ -3,3 +3,9 @@
   min-height: 2em;
   border-top: 3px solid #628db6;
 }
+
+/* ボード設定と全体設定の、枠の名前の表 */
+.personal-kanban-lane-grid { padding-left: 180px; margin: 0.5em 0; }
+.personal-kanban-lane-grid > label { float: left; width: 175px; margin-left: -180px; text-align: right; font-weight: bold; }
+.personal-kanban-lane-grid th { text-align: right; padding-right: 0.5em; font-weight: normal; white-space: nowrap; }
+.personal-kanban-board-source { margin: 0.5em 0; }

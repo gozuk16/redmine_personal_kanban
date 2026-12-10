@@ -131,7 +131,7 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
 
 **Interfaces:**
 - Consumes: `PersonalKanbanBoard`（Task 2）。
-- Produces: プロジェクト設定のタブ `personal_kanban`（`configure_personal_kanban` を持つ場合だけ表示）。`PATCH /projects/:project_id/personal_kanban/board`（作成と更新）、`DELETE /projects/:project_id/personal_kanban/board`。全体設定 `Setting.plugin_redmine_personal_kanban` のキーは `status_colors`（status_id の文字列 => `#rrggbb`）と `default_template`（`{"columns_count" => 4, "lanes" => [names...]}`）。
+- Produces: プロジェクト設定のタブ `personal_kanban`（`configure_personal_kanban` を持つ場合だけ表示）。`PATCH /projects/:project_id/personal_kanban/board`（作成と更新）、`DELETE /projects/:project_id/personal_kanban/board`。全体設定 `Setting.plugin_redmine_personal_kanban` のキーは `status_colors`（status_id の文字列 => `#rrggbb`）と `default_template`（`{"columns_count" => 4, "lanes" => [names...], "closed_lane_index" => 2}`。`closed_lane_index` は終了済みの置き場にする枠の位置で、空なら既定の枠と同じ。既定は「クローズ（DONE）」の 2）。保存された値は `RedminePersonalKanban::Template.normalize` で整えてから使う。
 
 - [ ] **Step 1:** 失敗するテストを書く。設定がなければフォームにテンプレートの値が出る（表示範囲は「直近 7 日」、週の始まりは Redmine の設定から取った曜日）。表示範囲と週の始まりが保存される。祖先の設定を引き継いでいるときは、そのことと引き継ぎ元のプロジェクト名を表示する。更新で列数と名前が保存され、既存の枠のキーが保たれる。列数を減らすと末尾の列の枠が消える。削除のボタンに確認（`data-confirm`。並び順が消えることを示す文言）が付いている。削除で設定と位置レコードが消える。権限がなければ 403。
 - [ ] **Step 2:** `make test` で失敗を確かめる。
