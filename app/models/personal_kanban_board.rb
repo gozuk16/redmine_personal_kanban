@@ -6,6 +6,8 @@ class PersonalKanbanBoard < ActiveRecord::Base
   COLUMNS_RANGE = (1..8)
 
   belongs_to :project
+  has_many :positions, class_name: 'PersonalKanbanPosition', foreign_key: :board_project_id,
+                       primary_key: :project_id, inverse_of: false, dependent: :delete_all
 
   CLOSED_RANGE_DAYS_MAX = 3650
 
