@@ -85,6 +85,33 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     assert_equal [[1, 'next', 1], [3, 'wip', 1]], positions(2)
   end
 
+  def test_moves_card_from_other_lane_next_to_card_in_destination
+    place(2, 1, 'wip', 1)
+    place(2, 3, 'next', 1)
+
+    move(lane_key: 'wip', issue_id: 3, visible_issue_ids: [3, 1])
+
+    assert_response :no_content
+    assert_equal [[3, 'wip', 1], [1, 'wip', 2]], positions(2)
+  end
+
+  def test_duplicated_ids_are_merged
+    move(issue_id: 3, visible_issue_ids: [3, 3, '3', 1])
+
+    assert_response :no_content
+    assert_equal [[3, 'next', 1], [1, 'next', 2]], positions(2)
+  end
+
+  # 消えた枠の位置を持つカードは既定の枠に出ているので、既定の枠の隣のカードにできる（設計メモ 4.3）。
+  def test_card_of_removed_lane_is_in_default_lane
+    place(2, 1, 'gone', 1)
+
+    move(issue_id: 3, visible_issue_ids: [1, 3])
+
+    assert_response :no_content
+    assert_equal [[1, 'next', 1], [3, 'next', 2]], positions(2)
+  end
+
   def test_accepts_ids_as_strings
     move(row_user_id: '2', issue_id: '3', visible_issue_ids: %w[1 3])
 
@@ -202,6 +229,14 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
   end
 
   # JSON の要求には、本体の require_login がログイン画面へ送らずに 403 を返す（REST API が無効なとき）。
+  def test_forbidden_when_project_is_closed
+    @project.close
+
+    assert_unchanged { move(issue_id: 3, visible_issue_ids: [3]) }
+
+    assert_response :forbidden
+  end
+
   def test_anonymous_user_cannot_move
     @request.session[:user_id] = nil
 
@@ -225,8 +260,8 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
   def assert_rejected(**body)
     assert_unchanged { move(**body) }
 
-    assert_response 422
-    assert_kind_of Array, response.parsed_body['errors']
+    assert_response 422, "入力: #{body.inspect}"
+    assert_kind_of Array, response.parsed_body['errors'], "入力: #{body.inspect}"
   end
 
   def test_rejects_unknown_lane
@@ -241,6 +276,12 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     assert_rejected(issue_id: 3, visible_issue_ids: '3')
     assert_rejected(issue_id: 3, visible_issue_ids: [{ 'id' => 3 }])
     assert_rejected(issue_id: 3, visible_issue_ids: [3, 2**40]) # integer の列に収まらない
+  end
+
+  def test_rejects_malformed_values
+    assert_rejected(issue_id: 3, visible_issue_ids: [3] + (1..500).to_a) # 501 件
+    assert_rejected(issue_id: 3, visible_issue_ids: { '0' => 3 })
+    assert_rejected(row_field: nil, issue_id: 3, visible_issue_ids: [3])
   end
 
   def test_rejects_missing_values
@@ -264,6 +305,14 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     CustomValue.create!(custom_field: field, customized: Issue.find(5), value: '2')
 
     assert_rejected(row_field: "cf_#{field.id}", issue_id: 5, visible_issue_ids: [5])
+  end
+
+  def test_rejects_row_field_hidden_from_user
+    field = IssueCustomField.create!(name: 'レビュアー', field_format: 'user', is_for_all: true, trackers: Tracker.all,
+                                     visible: false, role_ids: [2]) # Developer だけ。jsmith は Manager
+    CustomValue.create!(custom_field: field, customized: Issue.find(3), value: '2')
+
+    assert_rejected(row_field: "cf_#{field.id}", issue_id: 3, visible_issue_ids: [3])
   end
 
   def test_rejects_unknown_row_user
