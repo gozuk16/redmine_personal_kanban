@@ -63,5 +63,5 @@ ja:
   label_personal_kanban_closed_issues: 終了済みのチケット
   label_personal_kanban_closed_range_board: "ボード設定の範囲（%{range}）"
   label_personal_kanban_closed_range_days: "直近 %{count} 日"
-  label_personal_kanban_closed_range_this_week: "今週（%{day}始まり）"
+  label_personal_kanban_closed_range_this_week: "今週・%{day}始まり"
   label_personal_kanban_closed_range_all: すべて

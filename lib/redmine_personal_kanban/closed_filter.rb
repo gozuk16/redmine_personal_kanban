@@ -7,7 +7,7 @@ module RedminePersonalKanban
     extend Redmine::I18n
 
     # label: ボード設定を受けて表示名を返す。conditions: IssueQuery#issues に渡す条件（絞らないなら nil）を返す。
-    Option = Struct.new(:key, :label_proc, :conditions_proc) do
+    Option = Struct.new(:key, :label_proc, :conditions_proc, keyword_init: true) do
       def label(board)
         label_proc.call(board)
       end
@@ -35,18 +35,22 @@ module RedminePersonalKanban
     OPTIONS = [
       # 未完了のチケットと、ボード設定の表示範囲内に終了したチケット（既定）
       Option.new(
-        'board',
-        ->(board) { l(:label_personal_kanban_closed_range_board, range: range_label(board)) },
-        lambda do |board, user|
+        key: 'board',
+        label_proc: ->(board) { l(:label_personal_kanban_closed_range_board, range: range_label(board)) },
+        conditions_proc: lambda do |board, user|
           ["#{IssueStatus.table_name}.is_closed = ? OR #{Issue.table_name}.closed_on >= ?",
            false, range_start(board, user)]
         end
       ),
       # 終了済みを範囲で絞らない
-      Option.new('all', ->(_board) { l(:label_personal_kanban_closed_range_all) }, ->(_board, _user) {})
+      Option.new(
+        key: 'all',
+        label_proc: ->(_board) { l(:label_personal_kanban_closed_range_all) },
+        conditions_proc: ->(_board, _user) {}
+      )
     ].freeze
 
-    # 知らないキーなら既定（先頭）を返す。
+    # 先頭の選択肢が既定。知らないキーなら既定を返す。
     def self.find(key)
       OPTIONS.find { |option| option.key == key } || OPTIONS.first
     end

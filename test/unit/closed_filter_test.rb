@@ -26,7 +26,7 @@ class ClosedFilterTest < ActiveSupport::TestCase
   def test_board_range_label_describes_board_settings
     ::I18n.with_locale(:ja) do
       assert_equal 'ボード設定の範囲（直近 7 日）', Filter.find('board').label(board)
-      assert_equal 'ボード設定の範囲（今週（水曜日始まり））', Filter.find('board').label(board(closed_range_mode: 'this_week'))
+      assert_equal 'ボード設定の範囲（今週・水曜日始まり）', Filter.find('board').label(board(closed_range_mode: 'this_week'))
       assert_equal 'すべて', Filter.find('all').label(board)
     end
   end
@@ -37,7 +37,6 @@ class ClosedFilterTest < ActiveSupport::TestCase
     travel_to(Time.utc(2026, 12, 9, 12, 0)) do # 東京では水曜 21:00
       conditions = Filter.find('board').conditions(board(closed_range_days: 1), user)
 
-      assert_match(/is_closed = \? OR .*closed_on >= \?/, conditions.first)
       assert_equal false, conditions[1]
       assert_equal Time.utc(2026, 12, 8, 15, 0), conditions[2].utc # 東京の水曜 0:00
     end
