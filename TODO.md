@@ -94,9 +94,9 @@
 - [x] PR #7 のマージ（41089e8）
 
 ### Task 6: 並べ替えの API と権限（ブランチ `feature/positions-api`）
-- [ ] 失敗するテストを書く（Review Focus 5、入力の検証: ID が整数、visible_issue_ids が対象の行・枠で見えているチケット）
-- [ ] ルート、権限の対象アクション、`PersonalKanbanPositionsController#update`
-- [ ] 計画と設計メモに、計画になかった判断を書き足す
+- [x] 失敗するテストを書く（Review Focus 5、入力の検証: ID が整数、visible_issue_ids が対象の行・枠で見えているチケット）
+- [x] ルート、権限の対象アクション、`PersonalKanbanPositionsController#update`（入力の形は `Move`、行にする項目の選択肢は `RowField` に分けた）
+- [x] 計画と設計メモに、計画になかった判断を書き足す（入力 `row_field`、ボード未設定は 404、others だけでも自分の行を並べ替えられる、検証とロックの関係）
 - [ ] make test（5.1・6.x、seed を変えて 3 回以上）と make lint を通す
 - [ ] サブエージェントのコードレビューと指摘の反映
 - [ ] curl で 5.1 と 6.x の API を確かめ、手順をまとめる

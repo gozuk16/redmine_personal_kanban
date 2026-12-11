@@ -125,6 +125,17 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     assert_equal [[5, 'next', 1]], positions(2)
   end
 
+  # モジュールはタブを出すかどうかだけを決める（設計メモ 4.7）。
+  def test_parent_board_can_move_issue_of_child_without_module
+    assert_not Project.find(3).module_enabled?(:personal_kanban)
+    Issue.find(5).update_columns(assigned_to_id: 2)
+
+    move(issue_id: 5, visible_issue_ids: [5])
+
+    assert_response :no_content
+    assert_equal [[5, 'next', 1]], positions(2)
+  end
+
   # --- 権限（設計メモ 4.7） ---
 
   # Review Focus 5: own だけで他人の行を並べ替えると 403 になり、位置は変わらない。
