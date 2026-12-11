@@ -20,4 +20,5 @@
 .personal-kanban-card .subject { margin: 0.2em 0; overflow-wrap: anywhere; }
 .personal-kanban-card-field { color: #555; font-size: 0.9em; }
 .personal-kanban-card-field .label { color: #888; }
-.personal-kanban-row-field { margin: 0.5em 0; }
+.personal-kanban-view-options { margin: 0.5em 0; }
+.personal-kanban-view-options select + label { margin-left: 1.5em; }

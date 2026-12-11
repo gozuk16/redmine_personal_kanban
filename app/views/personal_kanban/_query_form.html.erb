@@ -26,9 +26,11 @@
     </fieldset>
   </div>
 
-  <p class="personal-kanban-row-field">
+  <p class="personal-kanban-view-options">
     <label for="row_field"><%= l(:label_personal_kanban_row_field) %></label>
     <%= select_tag 'row_field', options_for_select(@row_field_options, @row_field) %>
+    <label for="closed_range"><%= l(:label_personal_kanban_closed_issues) %></label>
+    <%= select_tag 'closed_range', options_for_select(personal_kanban_closed_filter_options(@board), @closed_filter.key) %>
   </p>
 
   <p class="buttons">

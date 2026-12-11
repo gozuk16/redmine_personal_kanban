@@ -10,6 +10,11 @@ module PersonalKanbanHelper
     query.inline_columns.reject { |column| hidden.include?(column.name) }
   end
 
+  # 「終了済みのチケット」の選択肢（RedminePersonalKanban::ClosedFilter）。
+  def personal_kanban_closed_filter_options(board)
+    RedminePersonalKanban::ClosedFilter::OPTIONS.map { |option| [option.label(board), option.key] }
+  end
+
   def personal_kanban_row_name(principal)
     principal ? principal.name : l(:label_personal_kanban_unassigned)
   end

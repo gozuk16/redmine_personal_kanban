@@ -356,16 +356,86 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_includes card_ids, 12
   end
 
-  def test_closed_status_filter_shows_issues_closed_before_range
-    create_board
+  # 11: 範囲内（12/8）に終了、12: 範囲より前（11/1）に終了、1: 未完了。表示範囲は直近 7 日（12/3 以降）。
+  def show_closed_on_wednesday(**params)
+    create_board(closed_range_mode: 'days', closed_range_days: 7)
     travel_to(WEDNESDAY) do
+      close(11, Time.utc(2026, 12, 8))
       close(12, Time.utc(2026, 11, 1))
-
-      show(set_filter: 1, f: ['status_id'], op: { 'status_id' => 'c' })
+      show(**params)
     end
+  end
 
-    assert_includes card_ids, 12
+  def test_closed_status_filter_still_uses_board_range
+    show_closed_on_wednesday(set_filter: 1, f: ['status_id'], op: { 'status_id' => 'c' })
+
+    assert_includes card_ids, 11
+    assert_not_includes card_ids, 12
     assert_not_includes card_ids, 1
+  end
+
+  def test_individual_status_filter_still_uses_board_range
+    show_closed_on_wednesday(set_filter: 1, f: ['status_id'], op: { 'status_id' => '=' }, v: { 'status_id' => %w[1 5] })
+
+    assert_includes card_ids, 1
+    assert_includes card_ids, 11
+    assert_not_includes card_ids, 12
+  end
+
+  def test_open_status_filter_shows_no_closed_issues
+    show_closed_on_wednesday(set_filter: 1, f: ['status_id'], op: { 'status_id' => 'o' })
+
+    assert_includes card_ids, 1
+    assert_not_includes card_ids, 11
+    assert_not_includes card_ids, 12
+  end
+
+  def test_saved_query_uses_board_range
+    query = IssueQuery.create!(name: '終了だけ', project: @project, visibility: IssueQuery::VISIBILITY_PUBLIC,
+                               user_id: 2, filters: { 'status_id' => { operator: 'c', values: [''] } })
+
+    show_closed_on_wednesday(query_id: query.id)
+
+    assert_includes card_ids, 11
+    assert_not_includes card_ids, 12
+  end
+
+  def test_closed_range_all_shows_issues_closed_before_range
+    show_closed_on_wednesday(set_filter: 1, f: ['status_id'], op: { 'status_id' => 'c' }, closed_range: 'all')
+
+    assert_includes card_ids, 11
+    assert_includes card_ids, 12
+    assert_select "select#closed_range option[value='all'][selected]"
+  end
+
+  def test_closed_range_all_without_filters_shows_all_issues
+    show_closed_on_wednesday(closed_range: 'all')
+
+    assert_includes card_ids, 1
+    assert_includes card_ids, 12
+  end
+
+  def test_closed_range_select_describes_board_range
+    show_closed_on_wednesday
+
+    assert_select 'label[for=closed_range]', text: 'Closed issues'
+    assert_select "select#closed_range option[value='board'][selected]", text: 'Board range (last 7 days)'
+    assert_select "select#closed_range option[value='all']", text: 'All'
+  end
+
+  def test_closed_range_select_describes_this_week
+    create_board(closed_range_mode: 'this_week', week_start: 3)
+
+    show
+
+    assert_select "select#closed_range option[value='board']", text: 'Board range (this week, starting Wednesday)'
+  end
+
+  def test_unknown_closed_range_falls_back_to_board_range
+    show_closed_on_wednesday(closed_range: 'everything')
+
+    assert_select "select#closed_range option[value='board'][selected]"
+    assert_not_includes card_ids, 12
   end
 
   def test_this_week_starting_wednesday_hides_issues_closed_on_tuesday
