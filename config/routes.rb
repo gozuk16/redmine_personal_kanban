@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 get 'projects/:project_id/personal_kanban', to: 'personal_kanban#show', as: 'project_personal_kanban'
+patch 'projects/:project_id/personal_kanban/positions',
+      to: 'personal_kanban_positions#update', as: 'project_personal_kanban_positions'
 
 resources :projects, only: [] do
   resource :personal_kanban_board, path: 'personal_kanban/board', controller: 'personal_kanban_boards',

@@ -32,17 +32,10 @@ class PersonalKanbanController < ApplicationController
 
   # ボード画面だけの選択（行にする項目、終了済みのチケット）。知らない値なら既定に戻す。
   def read_view_options
-    @row_field_options = row_field_options(@project)
-    @row_field = @row_field_options.rassoc(params[:row_field]) ? params[:row_field] : 'assigned_to'
+    @row_field_options = RedminePersonalKanban::RowField.options(@project)
+    @row_field = params[:row_field]
+    @row_field = RedminePersonalKanban::RowField::DEFAULT unless @row_field_options.rassoc(@row_field)
     @closed_filter = RedminePersonalKanban::ClosedFilter.find(params[:closed_range])
-  end
-
-  # 行にできる項目: 担当者と、このプロジェクトで使えるユーザー型のチケットのカスタムフィールド。
-  def row_field_options(project)
-    fields = project.all_issue_custom_fields.select do |field|
-      field.field_format == 'user' && field.visible_by?(project, User.current)
-    end
-    [[l(:field_assigned_to), 'assigned_to']] + fields.map { |field| [field.name, "cf_#{field.id}"] }
   end
 
   # フィルターを指定せずに開いたとき（「クリア」を含む）はステータスを「すべて」にし、
