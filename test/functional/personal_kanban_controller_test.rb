@@ -192,6 +192,9 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     create_board
     field = IssueCustomField.create!(name: 'レビュアー', field_format: 'user', multiple: true, is_for_all: true,
                                      trackers: Tracker.all, visible: false, role_ids: [1])
+    # ユーザー型の値に選べるのはチケットのプロジェクトのメンバーだけ。dlopper を subproject1 のメンバーにする。
+    # （値が正しくないと、検証の有無が User.current で変わり、テストが実行順に依存する）
+    Member.create!(principal: User.find(3), project: Project.find(3), role_ids: [2])
     [1, 5].each { |id| Issue.find(id).tap { |i| i.custom_field_values = { field.id => %w[3] } }.save! }
 
     # jsmith は project 1 の Manager。subproject1（issue 5）ではメンバーではない
