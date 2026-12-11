@@ -52,6 +52,7 @@ app/views/settings/_personal_kanban_settings.html.erb    全体設定（ステ�
 lib/redmine_personal_kanban/reorder.rb       並べ替えの順序計算（純粋関数）
 lib/redmine_personal_kanban/board_view.rb    チケットを行と枠に振り分ける（純粋な Ruby）
 lib/redmine_personal_kanban/closed_range.rb  終了済みの表示範囲の開始時刻を求める（純粋関数）
+lib/redmine_personal_kanban/closed_filter.rb ボード画面の「終了済みのチケット」の選択肢（キー・表示名・条件の一覧）
 lib/redmine_personal_kanban/patches/projects_helper_patch.rb  設定タブの追加
 lib/redmine_personal_kanban/patches/cleanup_patch.rb          Issue/Principal/Project 削除時の後始末
 assets/javascripts/personal_kanban.js
@@ -155,7 +156,7 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
   - 枠内の順: 位置レコードのあるカードを `position` 昇順（同じ `position` なら `issue_id` 昇順）、続いて位置レコードのないカードを `issue_id` 昇順。
 - コントローラの手順:
   1. `retrieve_query(IssueQuery, false)` を呼ぶ。`query_id` も `set_filter` もなければ、ステータスのフィルターを `*` にする。
-  1b. ステータスのフィルターが `*` なら、ボード設定の表示範囲から `ClosedRange` で開始時刻を求め、`conditions: ["#{IssueStatus.table_name}.is_closed = ? OR #{Issue.table_name}.closed_on >= ?", false, 開始時刻]` を `issues` に渡す。
+  1b. ステータスのフィルターに関係なく（ユーザー決定 2026-12-11）、パラメータ `closed_range` で選んだ `ClosedFilter` の条件を足す。既定の `board` は、ボード設定の表示範囲から `ClosedRange` で開始時刻を求め、`conditions: ["#{IssueStatus.table_name}.is_closed = ? OR #{Issue.table_name}.closed_on >= ?", false, 開始時刻]` を `issues` に渡す。
   2. `subproject_id` フィルターがなければ `@query.add_filter('subproject_id', '*')` を足す。
   3. `@query.issues(limit: 501)` を取る。501 件目があれば警告を出す。
   4. 位置レコードをまとめて読み込み、`BoardView` に渡す。
@@ -164,7 +165,7 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
 - [ ] **Step 1:** `BoardView` の失敗するテストを書く（Review Focus の 1・3 を含む）。担当者で行を作る。複数値のカスタムフィールドで2行に出る。空なら未割り当て行に出て `sortable?` が false になる。グループが1行になる。存在しない枠の位置は既定の枠の末尾になる。終了済みで位置がなければ終了済みの置き場に出る。
 - [ ] **Step 2:** `make test` で失敗を確かめる。
 - [ ] **Step 3:** `BoardView` を書いて通す。
-- [ ] **Step 4:** コントローラの失敗するテストを書く（Review Focus の 4 を含む）。本体の設定でサブプロジェクトを表示しない場合も、子孫のチケットが出る。子プロジェクトで開くと祖先のボードと同じ並びで、子のチケットだけが出る。保存済みクエリ `query_id` が使える。カードに `c[]` で選んだ項目が出る。501 件以上で警告が出る。条件なしで開くと、未完了のチケットと、範囲内に終了したチケットが出て、範囲より前に終了したものは出ない。ステータスで「終了」を選ぶと、範囲より前に終了したものも出る。週の始まりを水曜にしたボードで今日が水曜なら、前日（火曜）に終了したものは出ない。
+- [ ] **Step 4:** コントローラの失敗するテストを書く（Review Focus の 4 を含む）。本体の設定でサブプロジェクトを表示しない場合も、子孫のチケットが出る。子プロジェクトで開くと祖先のボードと同じ並びで、子のチケットだけが出る。保存済みクエリ `query_id` が使える。カードに `c[]` で選んだ項目が出る。501 件以上で警告が出る。条件なしで開くと、未完了のチケットと、範囲内に終了したチケットが出て、範囲より前に終了したものは出ない。ステータスで「終了」や個別のステータスを選んでも、範囲より前に終了したものは出ない。「未完了」を選ぶと終了済みは出ない。保存済みクエリでも範囲で絞る。「終了済みのチケット」で「すべて」を選ぶと、範囲より前に終了したものも出る（ユーザー決定 2026-12-11）。週の始まりを水曜にしたボードで今日が水曜なら、前日（火曜）に終了したものは出ない。
 - [ ] **Step 5:** コントローラとビューを書き、`make test` で通ることを確かめる。
 - [ ] **Step 6:** コミットする。
 

@@ -2,7 +2,45 @@
   <%= stylesheet_link_tag 'personal_kanban', plugin: 'redmine_personal_kanban' %>
   <%= javascript_include_tag 'personal_kanban', plugin: 'redmine_personal_kanban' %>
 <% end %>
+<% html_title l(:label_personal_kanban) %>
 
 <h2><%= l(:label_personal_kanban) %></h2>
 
-<div id="personal-kanban"></div>
+<div id="personal-kanban">
+<% if @board.nil? %>
+  <p class="nodata personal-kanban-not-configured">
+    <%= l(:text_personal_kanban_board_not_configured) %>
+    <% if User.current.allowed_to?(:configure_personal_kanban, @project) %>
+      <%= link_to l(:label_personal_kanban_configure_board), settings_project_path(@project, 'personal_kanban') %>
+    <% end %>
+  </p>
+<% else %>
+  <% if @board.project_id != @project.id %>
+    <p class="personal-kanban-board-source"><%= l(:text_personal_kanban_board_source,
+                                                  project: RedminePersonalKanban::BoardSource.name_for(@board.project)) %></p>
+  <% end %>
+
+  <%= form_tag(project_personal_kanban_path(@project), method: :get, id: 'query_form') do %>
+    <%= render partial: 'personal_kanban/query_form' %>
+  <% end %>
+  <%= error_messages_for 'query' %>
+
+  <% if @board_view %>
+    <% if @over_limit %>
+      <p class="warning personal-kanban-over-limit">
+        <%= l(:text_personal_kanban_over_limit, count: PersonalKanbanController.issue_limit) %>
+      </p>
+    <% end %>
+    <% if @board_view.rows.empty? %>
+      <p class="nodata"><%= l(:label_no_data) %></p>
+    <% else %>
+      <%= render partial: 'personal_kanban/row', collection: @board_view.rows,
+                 locals: { columns: personal_kanban_card_columns(@query, @row_field) } %>
+    <% end %>
+  <% end %>
+
+  <% content_for :sidebar do %>
+    <%= render_sidebar_queries(IssueQuery, @project) %>
+  <% end %>
+<% end %>
+</div>

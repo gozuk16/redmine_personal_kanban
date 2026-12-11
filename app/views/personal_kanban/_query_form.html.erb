@@ -1,0 +1,42 @@
+<%# 本体の queries/_query_form から、ボードで使う部分（フィルター、表示項目）だけを取り出したもの %>
+<%= hidden_field_tag 'set_filter', '1' %>
+<%= hidden_field_tag 'type', @query.type, disabled: true, id: 'query_type' %>
+
+<div id="query_form_with_buttons" class="hide-when-print">
+  <div id="query_form_content">
+    <fieldset id="filters" class="collapsible">
+      <legend onclick="toggleFieldset(this);" class="icon icon-expanded">
+        <%= personal_kanban_icon('angle-down') %>
+        <%= l(:label_filter_plural) %>
+      </legend>
+      <div>
+        <%= render partial: 'queries/filters', locals: { query: @query } %>
+      </div>
+    </fieldset>
+
+    <fieldset id="options" class="collapsible collapsed">
+      <legend onclick="toggleFieldset(this);" class="icon icon-collapsed">
+        <%= personal_kanban_icon('angle-right', rtl: true) %>
+        <%= l(:label_options) %>
+      </legend>
+      <div class="hidden">
+        <div class="field"><%= l(:field_column_names) %></div>
+        <%= render_query_columns_selection(@query) %>
+      </div>
+    </fieldset>
+  </div>
+
+  <p class="personal-kanban-view-options">
+    <label for="row_field"><%= l(:label_personal_kanban_row_field) %></label>
+    <%= select_tag 'row_field', options_for_select(@row_field_options, @row_field) %>
+    <label for="closed_range"><%= l(:label_personal_kanban_closed_issues) %></label>
+    <%= select_tag 'closed_range', options_for_select(personal_kanban_closed_filter_options(@board), @closed_filter.key) %>
+  </p>
+
+  <p class="buttons">
+    <%= link_to_function personal_kanban_icon('checked', l(:button_apply)), '$("#query_form").submit()',
+                         class: 'icon icon-checked' %>
+    <%= link_to personal_kanban_icon('reload', l(:button_clear)), { set_filter: 1, project_id: @project },
+                class: 'icon icon-reload' %>
+  </p>
+</div>
