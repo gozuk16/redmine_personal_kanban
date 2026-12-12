@@ -213,6 +213,27 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
 - [x] **Step 2:** Playwright で 5.1 と 6.x の両方を確かめる。枠内の並べ替え、枠間の移動、再読み込み後に順序が保たれること、権限のない行で動かせないこと、API が失敗したときに元に戻ること（サーバーを止めて確かめる）、ステータスの色。
 - [x] **Step 3:** `make lint` と `make test` を通してコミットする。
 
+### Task 9: 右クリックのメニュー（設計メモ 4.10。ブランチ `feature/context-menu`）
+
+**Files:**
+- Modify: `app/views/personal_kanban/show.html.erb`、`app/views/personal_kanban/_card.html.erb`、`assets/stylesheets/personal_kanban.css`、`app/helpers/personal_kanban_helper.rb`（必要なら）
+- Test: `test/functional/personal_kanban_controller_test.rb`
+
+**Interfaces:**
+- Consumes: 本体の `issues_context_menu_path`、`context_menu`、`link_to_context_menu`、`context_menu.js`（`.hascontextmenu`、form の `data-cm-url`、`ids[]`、`back_url`）。
+- Produces: ボードを囲む `form[data-cm-url]` と `back_url` の隠しフィールド。カードの `hascontextmenu` のクラス、表示しない `ids[]`、ヘッダーの「…」ボタン。選択したカードの見た目。
+- 行や枠を動かす JS（`personal_kanban.js`）は変えない。
+
+- [ ] **Step 1:** 失敗するテストを書く。ボードが `data-cm-url` の form に入っている。`back_url` がボードの URL と条件を持つ。カードに `hascontextmenu` と `ids[]` と「…」ボタンがある。本体の context_menu の JS と CSS を読み込む。ボードがないときや、カードがないときは読み込まない。
+- [ ] **Step 2:** `make test` で失敗を確かめる。
+- [ ] **Step 3:** ビューと CSS を変えて通す。
+- [ ] **Step 4:** `make test`・`make lint` を通し、Playwright で 5.1 と 6.x を確かめる（右クリック、「…」ボタン、メニューを出したあとの D&D、選択の見た目、メニューで変えたあとにボードへ戻ること）。
+- [ ] **Step 5:** コミットする。
+
+### Task 10 以降: 既定のカスタムクエリ、コメントのサイドバー、ROOT のチケット（設計メモ 6.）
+
+設計案をまとめてユーザーに確認してから詳細化する。
+
 ### Task 8: ドキュメントとリリース準備
 
 **Files:**
