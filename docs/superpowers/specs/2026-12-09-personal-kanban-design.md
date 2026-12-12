@@ -191,6 +191,8 @@
 
 - Redmine 5/6 が同梱する jQuery UI の `sortable`（`connectWith` で枠間移動）を使う。外部の JS ライブラリは入れない。
 - 保存は `PATCH /projects/:id/personal_kanban/positions`（JSON。入力は 4.3）。失敗時はカードを元の位置に戻してエラーを表示する。
+  - エラーは本体の flash と同じ見た目で画面の上端に出し、エラーが見える位置まで画面を動かす（ユーザー決定 2026-12-12。下のほうの行で失敗したときに、気付けるようにするため）。
+- ドラッグ中だけ、カードを落とせる枠（同じ行の枠）の背景を変える（ユーザー決定 2026-12-12）。
 - アセットの読み込み方（5.1.12 と 6.1.7 のソースで確認済み）: プラグインの `assets/javascripts` と `assets/stylesheets` にファイルを置き、`javascript_include_tag 'personal_kanban', plugin: 'redmine_personal_kanban'` のように書けば、両方で同じ書き方で読み込める。
   - 5.1 は起動時に `public/plugin_assets/<id>/javascripts/` へ複写し、その URL を使う。
   - 6.x は Propshaft の論理パス `plugin_assets/<id>/<ファイル名>` で配信する。

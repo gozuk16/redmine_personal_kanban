@@ -52,9 +52,11 @@
   }
 
   // 本体の flash と同じ見た目で、#content の先頭に出す。消すのはここで出したものだけ。
+  // 下のほうの行で失敗しても気付けるよう、エラーが見える位置まで画面を動かす（ユーザー決定 2026-12-12）。
   function showError(message) {
     hideError();
-    $('<div class="flash error personal-kanban-error" role="alert"></div>').text(message).prependTo('#content');
+    var $error = $('<div class="flash error personal-kanban-error" role="alert"></div>').text(message);
+    $error.prependTo('#content')[0].scrollIntoView({ block: 'nearest' });
   }
 
   function hideError() {
@@ -72,13 +74,16 @@
       placeholder: 'personal-kanban-card-placeholder',
       forcePlaceholderSize: true,
       tolerance: 'pointer',
+      // ドラッグ中だけ、カードを落とせる枠（同じ行の枠）の背景を変える（ユーザー決定 2026-12-12）。
       start: function () {
         before = rowOrder($row);
         hideError();
+        $row.addClass('personal-kanban-dragging');
       },
       // stop は、動かし始めた枠でだけ1回起きる。cancel もその枠に対して呼ぶ。
       stop: function (event, ui) {
         var $origin = $(this);
+        $row.removeClass('personal-kanban-dragging');
         if (rowOrder($row) === before) return;
 
         updateCounts($row);
