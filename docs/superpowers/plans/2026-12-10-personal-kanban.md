@@ -203,11 +203,15 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
 
 **Interfaces:**
 - Consumes: 並べ替え API（Task 6）、全体設定の `status_colors`（Task 4）。
-- Produces: 同じ行の中で枠をまたいで `sortable({connectWith})` を使う。別の行へのドロップはできない。ドロップ時に API を呼び、失敗したら `sortable('cancel')` で元に戻し、エラーを `#flash_error` 相当の領域に出す。ステータス色はカードの `style="--pk-status-color: #rrggbb"` で渡す。
+- Produces: 同じ行の中で枠をまたいで `sortable({connectWith})` を使う。別の行へのドロップはできない。ドロップ時に API を呼び、失敗したら `sortable('cancel')` で元に戻し、エラーを `#flash_error` 相当の領域に出す（実装は `.flash.error.personal-kanban-error`）。ステータス色はカードの `style="--pk-status-color: #rrggbb"` で渡す。
 
-- [ ] **Step 1:** 実装する。`sortable?` が false の行と、並べ替え権限のない行ではドラッグを無効にする。
-- [ ] **Step 2:** Playwright で 5.1 と 6.x の両方を確かめる。枠内の並べ替え、枠間の移動、再読み込み後に順序が保たれること、権限のない行で動かせないこと、API が失敗したときに元に戻ること（サーバーを止めて確かめる）、ステータスの色。
-- [ ] **Step 3:** `make lint` と `make test` を通してコミットする。
+  - 行の権限の判定は、並べ替え API とボード画面で共通の `RedminePersonalKanban::RowPermission.allowed?(user, project, row_user_id)` にする。ボード画面では、並べ替えられる行に `movable` クラスを付ける（Task 7 で追加）。
+  - API の URL・行にする項目・エラーの文言は、行を囲む `.personal-kanban-board` の data 属性で JS に渡す。エラーは本体の flash と同じ見た目（`flash error`）で `#content` の先頭に出す。本体が出した `#flash_error` は消さないよう、自分のクラス `personal-kanban-error` を付ける（レビュー指摘で変更）。文言は、本文に `errors` があればその文言を、なければ（CSRF 検査の失敗、権限、通信の失敗）API の 422 と同じ文言 `error_personal_kanban_invalid_move` を出す。どちらも再読み込みを促す。
+  - `containment` でカードを行の外へ出さない。出せると、別の行の上で離したカードが、途中で通った自分の行の枠に落ちるため（Playwright の確認で見つけた）。
+  - 応答を待つ間は、その行のドラッグを止める。続けて動かすと、失敗したときに戻す位置がずれるため。
+- [x] **Step 1:** 実装する。`sortable?` が false の行と、並べ替え権限のない行ではドラッグを無効にする。
+- [x] **Step 2:** Playwright で 5.1 と 6.x の両方を確かめる。枠内の並べ替え、枠間の移動、再読み込み後に順序が保たれること、権限のない行で動かせないこと、API が失敗したときに元に戻ること（サーバーを止めて確かめる）、ステータスの色。
+- [x] **Step 3:** `make lint` と `make test` を通してコミットする。
 
 ### Task 8: ドキュメントとリリース準備
 
