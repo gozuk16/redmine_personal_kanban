@@ -1,6 +1,6 @@
 <%# locals: row（RedminePersonalKanban::BoardView::Row）, columns（カードに出す表示項目） %>
 <% principal = row.principal %>
-<div class="personal-kanban-row<%= ' unassigned' unless row.sortable? %>"
+<div class="personal-kanban-row<%= ' unassigned' unless row.sortable? %><%= ' movable' if personal_kanban_row_movable?(row) %>"
      <% if principal %>data-row-user-id="<%= principal.id %>"<% end %>>
   <h3 class="personal-kanban-row-name"><%= personal_kanban_row_name(principal) %></h3>
   <div class="personal-kanban-lanes" style="--pk-columns: <%= @board.columns_count.to_i %>">

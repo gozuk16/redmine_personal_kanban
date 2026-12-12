@@ -15,6 +15,23 @@ module PersonalKanbanHelper
     RedminePersonalKanban::ClosedFilter::OPTIONS.map { |option| [option.label(board), option.key] }
   end
 
+  # 全体設定のステータスの色は、サーバー側で検証していない。この形の値だけを CSS に渡す。
+  STATUS_COLOR_FORMAT = /\A#\h{6}\z/
+
+  # カードの style。色が設定されていなければ nil（CSS の既定の色になる）。
+  def personal_kanban_status_color_style(issue)
+    @personal_kanban_status_colors ||= Setting.plugin_redmine_personal_kanban['status_colors']
+    return unless @personal_kanban_status_colors.is_a?(Hash)
+
+    color = @personal_kanban_status_colors[issue.status_id.to_s]
+    "--pk-status-color: #{color}" if color.is_a?(String) && color.match?(STATUS_COLOR_FORMAT)
+  end
+
+  # ドラッグで並べ替えられる行か。未割り当て行と、並べ替えの権限のない行は動かせない。
+  def personal_kanban_row_movable?(row)
+    row.sortable? && RedminePersonalKanban::RowPermission.allowed?(User.current, @project, row.principal.id)
+  end
+
   def personal_kanban_row_name(principal)
     principal ? principal.name : l(:label_personal_kanban_unassigned)
   end
