@@ -34,13 +34,19 @@
     <% if @board_view.rows.empty? %>
       <p class="nodata"><%= l(:label_no_data) %></p>
     <% else %>
-      <%# ドラッグで並べ替えたときに呼ぶ API と、送る値（personal_kanban.js） %>
-      <%= tag.div class: 'personal-kanban-board',
-                  data: { positions_url: project_personal_kanban_positions_path(@project), row_field: @row_field,
-                          error_message: l(:error_personal_kanban_invalid_move) } do %>
-        <%= render partial: 'personal_kanban/row', collection: @board_view.rows,
-                   locals: { columns: personal_kanban_card_columns(@query, @row_field) } %>
+      <%# 右クリックのメニュー（設計メモ 4.10）。本体のカレンダーと同じ形で、本体の context_menu.js が
+          この form の data-cm-url に、選んだカードの ids[] と back_url を送る %>
+      <%= form_tag({}, data: { cm_url: issues_context_menu_path }) do %>
+        <%= hidden_field_tag 'back_url', url_for(params: request.query_parameters), id: nil %>
+        <%# ドラッグで並べ替えたときに呼ぶ API と、送る値（personal_kanban.js） %>
+        <%= tag.div class: 'personal-kanban-board',
+                    data: { positions_url: project_personal_kanban_positions_path(@project), row_field: @row_field,
+                            error_message: l(:error_personal_kanban_invalid_move) } do %>
+          <%= render partial: 'personal_kanban/row', collection: @board_view.rows,
+                     locals: { columns: personal_kanban_card_columns(@query, @row_field) } %>
+        <% end %>
       <% end %>
+      <%= context_menu %>
     <% end %>
   <% end %>
 

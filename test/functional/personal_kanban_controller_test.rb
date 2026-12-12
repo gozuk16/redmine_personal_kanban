@@ -132,6 +132,92 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     end
   end
 
+  # --- 右クリックのメニュー（設計メモ 4.10） ---
+
+  def test_board_is_wrapped_in_context_menu_form_with_back_url
+    create_board
+
+    show(row_field: 'assigned_to')
+
+    assert_select 'script[src*=?]', 'context_menu'
+    assert_select 'link[href*=?]', 'context_menu'
+    assert_select 'form[data-cm-url=?]', '/issues/context_menu' do
+      assert_select '.personal-kanban-board'
+      assert_select 'input[type=hidden][name=back_url]' do |inputs|
+        assert_equal '/projects/ecookbook/personal_kanban?row_field=assigned_to', inputs.first['value']
+      end
+    end
+  end
+
+  def test_card_has_context_menu_class_hidden_checkbox_and_actions_button
+    create_board
+
+    show
+
+    assert_select ".personal-kanban-card.hascontextmenu[data-issue-id='2']" do
+      assert_select "input[type=checkbox][name='ids[]'][value='2']", 1
+      assert_select 'a.js-contextmenu', 1
+    end
+  end
+
+  def test_back_url_keeps_query_conditions
+    create_board
+    conditions = { set_filter: '1', f: %w[status_id subproject_id], op: { status_id: '*', subproject_id: '*' },
+                   row_field: 'assigned_to', closed_range: 'all' }
+
+    show(**conditions)
+
+    assert_select 'form[data-cm-url] input[name=back_url]' do |inputs|
+      path, query = CGI.unescape(inputs.first['value']).split('?', 2)
+      assert_equal '/projects/ecookbook/personal_kanban', path
+      assert_equal Rack::Utils.parse_nested_query(conditions.to_query), Rack::Utils.parse_nested_query(query)
+    end
+  end
+
+  # 並べ替えられない行（未割り当て行、権限のない行）のカードにも右クリックのメニューを出す
+  def test_cards_in_rows_that_cannot_be_sorted_have_context_menu
+    create_board
+
+    show
+
+    assert_select '.personal-kanban-row.movable', 0
+    assert_select '.personal-kanban-row.unassigned .personal-kanban-card:not(.hascontextmenu)', 0
+    assert_select '.personal-kanban-row.unassigned .personal-kanban-card.hascontextmenu'
+    assert_select '.personal-kanban-card:not(.hascontextmenu)', 0
+  end
+
+  # 同じチケットが2つの行に出るときは、カードごとに ids[] を1つずつ持つ
+  def test_issue_in_two_rows_has_a_checkbox_per_card
+    create_board
+    field = IssueCustomField.create!(name: 'レビュアー', field_format: 'user', multiple: true, is_for_all: true,
+                                     trackers: Tracker.all)
+    Issue.find(1).tap { |i| i.custom_field_values = { field.id => %w[2 3] } }.save!
+
+    show(row_field: "cf_#{field.id}")
+
+    %w[2 3].each do |user_id|
+      assert_select "[data-row-user-id='#{user_id}'] .personal-kanban-card.hascontextmenu[data-issue-id='1']", 1 do
+        assert_select "input[name='ids[]'][value='1']", 1
+      end
+    end
+  end
+
+  def test_context_menu_is_not_included_without_cards
+    create_board
+
+    show(set_filter: 1, f: ['subject'], op: { subject: '~' }, v: { subject: ['no-such-issue-subject'] })
+
+    assert_select '.personal-kanban-card', 0
+    assert_select 'script[src*=?]', 'context_menu', 0
+    assert_select 'form[data-cm-url]', 0
+  end
+
+  def test_context_menu_is_not_included_without_board
+    show
+
+    assert_select 'script[src*=?]', 'context_menu', 0
+  end
+
   def test_positions_order_cards_in_lane
     board = create_board
     place(board, 3, 3, 'wip', 1)

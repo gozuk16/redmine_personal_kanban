@@ -1,12 +1,17 @@
 <%# locals: issue, columns（カードに出す表示項目。ID・件名・ステータスは常に出す） %>
 <%# 本体の issue.css_classes は使わない。"issue" が入り、チケット画面の背景色が当たるため %>
-<div class="<%= ['personal-kanban-card', "status-#{issue.status_id}", "priority-#{issue.priority_id}",
+<%# hascontextmenu と表示しない ids[] は、本体の右クリックのメニュー用（設計メモ 4.10） %>
+<div class="<%= ['personal-kanban-card', 'hascontextmenu', "status-#{issue.status_id}", "priority-#{issue.priority_id}",
                  ('closed' if issue.closed?)].compact.join(' ') %>" data-issue-id="<%= issue.id %>"
      <% if (style = personal_kanban_status_color_style(issue)) %>style="<%= style %>"<% end %>>
   <div class="personal-kanban-card-header">
     <%= link_to "##{issue.id}", issue_path(issue), class: 'issue-id' %>
-    <span class="status badge"><%= issue.status.name %></span>
+    <span class="personal-kanban-card-actions">
+      <span class="status badge"><%= issue.status.name %></span>
+      <%= link_to_context_menu %>
+    </span>
   </div>
+  <%= check_box_tag 'ids[]', issue.id, false, style: 'display:none;', id: nil %>
   <div class="subject"><%= link_to issue.subject, issue_path(issue) %></div>
   <% columns.each do |column| %>
     <% content = column_content(column, issue) %>
