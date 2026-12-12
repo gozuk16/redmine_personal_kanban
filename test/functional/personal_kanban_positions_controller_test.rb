@@ -1,0 +1,372 @@
+# frozen_string_literal: true
+
+require File.expand_path('../test_helper', __dir__)
+
+class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
+  tests PersonalKanbanPositionsController
+
+  fixtures :projects, :users, :email_addresses, :roles, :members, :member_roles, :groups_users,
+           :enabled_modules, :trackers, :projects_trackers, :issue_statuses, :issue_categories,
+           :enumerations, :issues, :versions, :workflows, :custom_fields, :custom_fields_projects,
+           :custom_fields_trackers, :custom_values
+
+  def setup
+    @project = Project.find(1) # ecookbook > subproject1(3)
+    @project.enable_module!(:personal_kanban)
+    Role.find(1).add_permission!(:view_personal_kanban, :manage_own_personal_kanban)
+    @request.session[:user_id] = 2 # jsmith: project 1 の Manager
+    # jsmith の行に 1・3・7 を置く。2 は dlopper の行。
+    Issue.where(id: [1, 3, 7]).update_all(assigned_to_id: 2)
+    @board = create_board
+  end
+
+  def create_board(project = @project)
+    PersonalKanbanBoard.create!(
+      project: project, columns_count: 2,
+      lanes: %w[next wip done back].map { |key| { 'key' => key, 'name' => "枠#{key}" } },
+      default_lane_key: 'next', closed_lane_key: 'done', week_start: 1
+    )
+  end
+
+  def place(user_id, issue_id, lane_key, position, board: @board)
+    PersonalKanbanPosition.create!(board_project_id: board.project_id, user_id: user_id, issue_id: issue_id,
+                                   lane_key: lane_key, position: position)
+  end
+
+  # Task 7 の画面と同じく、URL に .json を付けずに JSON の本文を送る。
+  def move(project: @project, **body)
+    @request.content_type = 'application/json'
+    @request.accept = 'application/json'
+    patch :update, params: { project_id: project.identifier },
+                   body: { row_user_id: 2, lane_key: 'next' }.merge(body).to_json
+  end
+
+  # subproject1。権限は表示中のプロジェクトで判定するので、jsmith をそこの Manager にする。
+  def child_project
+    Project.find(3).tap do |child|
+      child.enable_module!(:personal_kanban)
+      Member.create!(principal: User.find(2), project: child, role_ids: [1])
+    end
+  end
+
+  # 位置レコード [[issue_id, lane_key, position], ...]（行のユーザーごと、枠と position の順）
+  def positions(user_id, board: @board)
+    PersonalKanbanPosition.where(board_project_id: board.project_id, user_id: user_id)
+                          .order(:lane_key, :position, :issue_id).pluck(:issue_id, :lane_key, :position)
+  end
+
+  # 位置レコードが1件も増減・変更されないこと。
+  def assert_unchanged
+    snapshot = -> { PersonalKanbanPosition.order(:id).map(&:attributes) }
+    before = snapshot.call
+    yield
+    assert_equal before, snapshot.call
+  end
+
+  # --- 並べ替え ---
+
+  def test_moves_card_in_own_row
+    place(2, 1, 'next', 1)
+    place(2, 7, 'next', 2)
+
+    move(issue_id: 3, visible_issue_ids: [1, 3, 7])
+
+    assert_response :no_content
+    assert_equal [[1, 'next', 1], [3, 'next', 2], [7, 'next', 3]], positions(2)
+  end
+
+  def test_moves_card_to_other_lane
+    place(2, 1, 'next', 1)
+    place(2, 3, 'next', 2)
+
+    move(lane_key: 'wip', issue_id: 3, visible_issue_ids: [3])
+
+    assert_response :no_content
+    assert_equal [[1, 'next', 1], [3, 'wip', 1]], positions(2)
+  end
+
+  def test_moves_card_from_other_lane_next_to_card_in_destination
+    place(2, 1, 'wip', 1)
+    place(2, 3, 'next', 1)
+
+    move(lane_key: 'wip', issue_id: 3, visible_issue_ids: [3, 1])
+
+    assert_response :no_content
+    assert_equal [[3, 'wip', 1], [1, 'wip', 2]], positions(2)
+  end
+
+  def test_duplicated_ids_are_merged
+    move(issue_id: 3, visible_issue_ids: [3, 3, '3', 1])
+
+    assert_response :no_content
+    assert_equal [[3, 'next', 1], [1, 'next', 2]], positions(2)
+  end
+
+  # 消えた枠の位置を持つカードは既定の枠に出ているので、既定の枠の隣のカードにできる（設計メモ 4.3）。
+  def test_card_of_removed_lane_is_in_default_lane
+    place(2, 1, 'gone', 1)
+
+    move(issue_id: 3, visible_issue_ids: [1, 3])
+
+    assert_response :no_content
+    assert_equal [[1, 'next', 1], [3, 'next', 2]], positions(2)
+  end
+
+  def test_accepts_ids_as_strings
+    move(row_user_id: '2', issue_id: '3', visible_issue_ids: %w[1 3])
+
+    assert_response :no_content
+    assert_equal [[1, 'next', 1], [3, 'next', 2]], positions(2)
+  end
+
+  def test_card_without_position_in_closed_lane_can_be_a_neighbour
+    Issue.find(7).update_columns(status_id: 5, closed_on: Time.current) # 5: Closed。位置がなければ done に出る
+
+    move(lane_key: 'done', issue_id: 3, visible_issue_ids: [7, 3])
+
+    assert_response :no_content
+    assert_equal [[7, 'done', 1], [3, 'done', 2]], positions(2)
+  end
+
+  # Review Focus 1: 同じチケットの別の行の位置は変わらない。
+  def test_moving_in_one_row_keeps_position_in_other_row
+    field = IssueCustomField.create!(name: 'レビュアー', field_format: 'user', multiple: true, is_for_all: true,
+                                     trackers: Tracker.all)
+    Issue.find(1).tap { |i| i.custom_field_values = { field.id => %w[2 3] } }.save!
+    place(3, 1, 'next', 1)
+
+    move(row_field: "cf_#{field.id}", lane_key: 'wip', issue_id: 1, visible_issue_ids: [1])
+
+    assert_response :no_content
+    assert_equal [[1, 'wip', 1]], positions(2)
+    assert_equal [[1, 'next', 1]], positions(3)
+  end
+
+  def test_child_project_uses_ancestor_board
+    child = child_project
+    Issue.find(5).update_columns(assigned_to_id: 2)
+
+    move(project: child, issue_id: 5, visible_issue_ids: [5])
+
+    assert_response :no_content
+    assert_equal [[5, 'next', 1]], positions(2)
+  end
+
+  # モジュールはタブを出すかどうかだけを決める（設計メモ 4.7）。
+  def test_parent_board_can_move_issue_of_child_without_module
+    assert_not Project.find(3).module_enabled?(:personal_kanban)
+    Issue.find(5).update_columns(assigned_to_id: 2)
+
+    move(issue_id: 5, visible_issue_ids: [5])
+
+    assert_response :no_content
+    assert_equal [[5, 'next', 1]], positions(2)
+  end
+
+  # --- 権限（設計メモ 4.7） ---
+
+  # Review Focus 5: own だけで他人の行を並べ替えると 403 になり、位置は変わらない。
+  def test_own_permission_cannot_move_others_row
+    place(3, 2, 'next', 1)
+
+    assert_unchanged { move(row_user_id: 3, lane_key: 'wip', issue_id: 2, visible_issue_ids: [2]) }
+
+    assert_response :forbidden
+    assert_equal [[2, 'next', 1]], positions(3)
+  end
+
+  def test_others_permission_can_move_others_row
+    Role.find(1).add_permission!(:manage_others_personal_kanban)
+
+    move(row_user_id: 3, lane_key: 'wip', issue_id: 2, visible_issue_ids: [2])
+
+    assert_response :no_content
+    assert_equal [[2, 'wip', 1]], positions(3)
+  end
+
+  def test_others_permission_alone_can_move_own_row
+    Role.find(1).remove_permission!(:manage_own_personal_kanban)
+    Role.find(1).add_permission!(:manage_others_personal_kanban)
+
+    move(issue_id: 3, visible_issue_ids: [3])
+
+    assert_response :no_content
+  end
+
+  def test_own_permission_can_move_row_of_own_group
+    group = Group.find(10)
+    group.users << User.find(2)
+    Issue.find(3).update_columns(assigned_to_id: group.id)
+
+    move(row_user_id: group.id, issue_id: 3, visible_issue_ids: [3])
+
+    assert_response :no_content
+    assert_equal [[3, 'next', 1]], positions(group.id)
+  end
+
+  def test_own_permission_cannot_move_row_of_other_group
+    Issue.find(3).update_columns(assigned_to_id: 11) # jsmith は B Team に属さない
+
+    assert_unchanged { move(row_user_id: 11, issue_id: 3, visible_issue_ids: [3]) }
+
+    assert_response :forbidden
+  end
+
+  def test_view_permission_alone_cannot_move
+    Role.find(1).remove_permission!(:manage_own_personal_kanban)
+
+    assert_unchanged { move(issue_id: 3, visible_issue_ids: [3]) }
+
+    assert_response :forbidden
+  end
+
+  def test_forbidden_when_module_is_disabled
+    @project.disable_module!(:personal_kanban)
+
+    assert_unchanged { move(issue_id: 3, visible_issue_ids: [3]) }
+
+    assert_response :forbidden
+  end
+
+  # JSON の要求には、本体の require_login がログイン画面へ送らずに 403 を返す（REST API が無効なとき）。
+  def test_forbidden_when_project_is_closed
+    @project.close
+
+    assert_unchanged { move(issue_id: 3, visible_issue_ids: [3]) }
+
+    assert_response :forbidden
+  end
+
+  def test_anonymous_user_cannot_move
+    @request.session[:user_id] = nil
+
+    assert_unchanged { move(issue_id: 3, visible_issue_ids: [3]) }
+
+    assert_response :forbidden
+  end
+
+  # --- ボード ---
+
+  def test_not_found_without_board
+    @board.destroy
+
+    move(issue_id: 3, visible_issue_ids: [3])
+
+    assert_response :not_found
+  end
+
+  # --- 入力の検証（422） ---
+
+  def assert_rejected(**body)
+    assert_unchanged { move(**body) }
+
+    assert_response 422, "入力: #{body.inspect}"
+    assert_kind_of Array, response.parsed_body['errors'], "入力: #{body.inspect}"
+  end
+
+  def test_rejects_unknown_lane
+    assert_rejected(lane_key: 'nope', issue_id: 3, visible_issue_ids: [3])
+  end
+
+  def test_rejects_ids_that_are_not_integers
+    assert_rejected(issue_id: '3x', visible_issue_ids: [3])
+    assert_rejected(issue_id: 3.5, visible_issue_ids: [3])
+    assert_rejected(issue_id: 3, visible_issue_ids: %w[3 a])
+    assert_rejected(row_user_id: '2abc', issue_id: 3, visible_issue_ids: [3])
+    assert_rejected(issue_id: 3, visible_issue_ids: '3')
+    assert_rejected(issue_id: 3, visible_issue_ids: [{ 'id' => 3 }])
+    assert_rejected(issue_id: 3, visible_issue_ids: [3, 2**40]) # integer の列に収まらない
+  end
+
+  def test_rejects_malformed_values
+    assert_rejected(issue_id: 3, visible_issue_ids: [3] + (1..500).to_a) # 501 件
+    assert_rejected(issue_id: 3, visible_issue_ids: { '0' => 3 })
+    assert_rejected(row_field: nil, issue_id: 3, visible_issue_ids: [3])
+  end
+
+  def test_rejects_missing_values
+    assert_rejected(issue_id: nil, visible_issue_ids: [3])
+    assert_rejected(issue_id: 3, visible_issue_ids: [])
+    assert_rejected(row_user_id: nil, issue_id: 3, visible_issue_ids: [3])
+  end
+
+  def test_rejects_visible_issue_ids_without_moved_issue
+    assert_rejected(issue_id: 3, visible_issue_ids: [1])
+  end
+
+  def test_rejects_unknown_row_field
+    assert_rejected(row_field: 'cf_9999', issue_id: 3, visible_issue_ids: [3])
+  end
+
+  # 子プロジェクトだけで使うフィールドは、親のボードの「行にする項目」に出ないので、API でも受けない。
+  def test_rejects_row_field_not_available_in_project
+    field = IssueCustomField.create!(name: '子だけ', field_format: 'user', is_for_all: false, projects: [Project.find(3)],
+                                     trackers: Tracker.all)
+    CustomValue.create!(custom_field: field, customized: Issue.find(5), value: '2')
+
+    assert_rejected(row_field: "cf_#{field.id}", issue_id: 5, visible_issue_ids: [5])
+  end
+
+  def test_rejects_row_field_hidden_from_user
+    field = IssueCustomField.create!(name: 'レビュアー', field_format: 'user', is_for_all: true, trackers: Tracker.all,
+                                     visible: false, role_ids: [2]) # Developer だけ。jsmith は Manager
+    CustomValue.create!(custom_field: field, customized: Issue.find(3), value: '2')
+
+    assert_rejected(row_field: "cf_#{field.id}", issue_id: 3, visible_issue_ids: [3])
+  end
+
+  def test_rejects_unknown_row_user
+    Role.find(1).add_permission!(:manage_others_personal_kanban)
+
+    assert_rejected(row_user_id: 999_999, issue_id: 3, visible_issue_ids: [3])
+  end
+
+  def test_rejects_issue_outside_project
+    Issue.find(4).update_columns(assigned_to_id: 2) # onlinestore。jsmith には見える
+
+    assert_rejected(issue_id: 4, visible_issue_ids: [4])
+    assert_rejected(issue_id: 3, visible_issue_ids: [3, 4])
+  end
+
+  def test_child_project_rejects_issue_of_parent
+    child = child_project
+
+    assert_unchanged { move(project: child, issue_id: 3, visible_issue_ids: [3]) }
+
+    assert_response 422
+  end
+
+  def test_rejects_issue_not_visible_to_user
+    Role.find(2).add_permission!(:view_personal_kanban, :manage_others_personal_kanban)
+    @request.session[:user_id] = 3 # dlopper: project 1 の Developer。private-child(5) のメンバーではない
+    Issue.find(6).update_columns(assigned_to_id: 2) # private-child のチケット
+
+    assert_rejected(issue_id: 6, visible_issue_ids: [6])
+    assert_rejected(issue_id: 3, visible_issue_ids: [3, 6])
+  end
+
+  def test_rejects_moved_issue_not_in_row
+    assert_rejected(issue_id: 2, visible_issue_ids: [2]) # 2 は dlopper の行
+    assert_rejected(issue_id: 2, visible_issue_ids: [1, 2]) # 1 は jsmith の行の next にある
+  end
+
+  def test_rejects_visible_issue_not_in_row
+    assert_rejected(issue_id: 3, visible_issue_ids: [3, 2])
+  end
+
+  def test_rejects_visible_issue_in_other_lane
+    place(2, 1, 'wip', 1)
+
+    assert_rejected(issue_id: 3, visible_issue_ids: [1, 3])
+  end
+
+  def test_rejects_closed_issue_without_position_outside_closed_lane
+    Issue.find(7).update_columns(status_id: 5, closed_on: Time.current) # 位置がなければ done に出る
+
+    assert_rejected(issue_id: 3, visible_issue_ids: [7, 3])
+  end
+
+  def test_rejects_unassigned_row
+    assert_rejected(row_user_id: '', issue_id: 5, visible_issue_ids: [5])
+  end
+end

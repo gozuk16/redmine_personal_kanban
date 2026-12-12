@@ -65,3 +65,4 @@ en:
   label_personal_kanban_closed_range_days: "last %{count} days"
   label_personal_kanban_closed_range_this_week: "this week, starting %{day}"
   label_personal_kanban_closed_range_all: All
+  error_personal_kanban_invalid_move: Could not save the order. Reload the page and move the card again.

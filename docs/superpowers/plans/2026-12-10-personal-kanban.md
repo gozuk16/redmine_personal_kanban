@@ -53,6 +53,8 @@ lib/redmine_personal_kanban/reorder.rb       並べ替えの順序計算（純�
 lib/redmine_personal_kanban/board_view.rb    チケットを行と枠に振り分ける（純粋な Ruby）
 lib/redmine_personal_kanban/closed_range.rb  終了済みの表示範囲の開始時刻を求める（純粋関数）
 lib/redmine_personal_kanban/closed_filter.rb ボード画面の「終了済みのチケット」の選択肢（キー・表示名・条件の一覧）
+lib/redmine_personal_kanban/row_field.rb    「行にする項目」の選択肢（ボードの表示と並べ替え API で共用）
+lib/redmine_personal_kanban/move.rb         並べ替え API の入力の形を確かめ、ID を整数に直す
 lib/redmine_personal_kanban/patches/projects_helper_patch.rb  設定タブの追加
 lib/redmine_personal_kanban/patches/cleanup_patch.rb          Issue/Principal/Project 削除時の後始末
 assets/javascripts/personal_kanban.js
@@ -172,18 +174,27 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
 ### Task 6: 並べ替え API と権限
 
 **Files:**
-- Create: `app/controllers/personal_kanban_positions_controller.rb`
-- Modify: `config/routes.rb`（positions のルート）、`init.rb`（`manage_own_personal_kanban` と `manage_others_personal_kanban` の対象アクション）
+- Create: `app/controllers/personal_kanban_positions_controller.rb`、`lib/redmine_personal_kanban/move.rb`、`lib/redmine_personal_kanban/row_field.rb`
+- Modify: `config/routes.rb`（positions のルート）、`init.rb`（`manage_own_personal_kanban` と `manage_others_personal_kanban` の対象アクション）、`app/controllers/personal_kanban_controller.rb`（行にする項目の選択肢を `RowField` に移す）
 - Test: `test/functional/personal_kanban_positions_controller_test.rb`
 
 **Interfaces:**
 - Consumes: `PersonalKanbanPosition.move!`、`PersonalKanbanBoard.for_project`。
-- Produces: `PATCH /projects/:project_id/personal_kanban/positions`。JSON の入力は `{row_user_id, lane_key, issue_id, visible_issue_ids: []}`。成功で 204、権限不足で 403、入力不正（存在しない枠、表示中プロジェクトの配下にないチケット、見えないチケット）で 422 を返す。
+- Produces: `PATCH /projects/:project_id/personal_kanban/positions`。JSON の入力は `{row_user_id, lane_key, issue_id, visible_issue_ids: [], row_field}`。成功で 204、権限不足で 403、ボード未設定で 404、入力不正で 422（本文 `{"errors": [文言]}`）を返す。
+  - `row_field` は計画になかった入力（Task 6 で追加）。ボード画面の「行にする項目」と同じ値（`assigned_to` か `cf_<id>`）で、省略すると `assigned_to`。カードがその行に出ているかを確かめるのに要る。
+  - 権限: 行が自分か、自分が属するグループなら `manage_own_personal_kanban` か `manage_others_personal_kanban`。ほかの行は `manage_others_personal_kanban`（「他人の行も」なので、others だけで自分の行も並べ替えられる）。ログインしていなければ、本体の `require_login` が JSON の要求に 403 を返す（REST API を有効にしていないとき）。
+  - 入力の検証（Task 3 のレビューからの申し送り）:
+    - ID（`row_user_id`・`issue_id`・`visible_issue_ids` の各要素）は正の整数か、その10進表記の文字列だけを受け、整数に直す。integer の列に収まらない値も 422。`visible_issue_ids` は 1〜500 件の配列で、`issue_id` を含む。重複は1つにまとめる。
+    - `visible_issue_ids` のチケットは、どれも見えていて（`Issue.visible`）、表示中のプロジェクトの配下にあること。
+    - 画面と同じ振り分け（`BoardView`）で、`issue_id` は `row_user_id` の行のどこかに、ほかのカードは同じ行の移動先の枠（`lane_key`）に出ていること。別の枠のカードが混ざると、そのカードも移動先へ移るため。終了済みで位置のないカードは終了済みの置き場に、消えた枠の位置のカードは既定の枠にあるものとして見る。
+    - 枠と行にする項目が、このボードで選べるものであること。行のユーザーが存在するユーザーかグループであること（未割り当て行は 422）。
+    - 確認と保存は、同じボードのロック（`PersonalKanbanBoard.lock`）の中で行う。ロックの外で確かめると、その間に別の人が別の枠へ動かしたカードを、移動先の枠へ黙って戻してしまうため（レビュー指摘で変更）。確認に使うチケットは、`BoardView` が読む関連（status・project・tracker・custom_values）を先に読み込む。
+    - 本体の CSRF 検査で落ちたときも 422 になるが、本文は空。入力不正の 422 は本文に `errors` がある（Task 7 で区別する）。
 
-- [ ] **Step 1:** 失敗するテストを書く（Review Focus の 5 を含む）。自分の行を並べ替えられる。own だけで他人の行なら 403。others を持てば他人の行も並べ替えられる。own で自分が属するグループの行を並べ替えられる。配下にないチケットなら 422。見えないチケットなら 422。存在しない枠なら 422。同じチケットの別の行の位置は変わらない。
-- [ ] **Step 2:** `make test` で失敗を確かめる。
-- [ ] **Step 3:** コントローラを書き、`make test` で通ることを確かめる。
-- [ ] **Step 4:** コミットする。
+- [x] **Step 1:** 失敗するテストを書く（Review Focus の 5 を含む）。自分の行を並べ替えられる。own だけで他人の行なら 403。others を持てば他人の行も並べ替えられる。own で自分が属するグループの行を並べ替えられる。配下にないチケットなら 422。見えないチケットなら 422。存在しない枠なら 422。同じチケットの別の行の位置は変わらない。ID が整数でなければ 422。別の枠や別の行のカードが混ざれば 422。
+- [x] **Step 2:** `make test` で失敗を確かめる。
+- [x] **Step 3:** コントローラを書き、`make test` で通ることを確かめる。
+- [x] **Step 4:** コミットする。
 
 ### Task 7: ドラッグアンドドロップとステータスの色
 
