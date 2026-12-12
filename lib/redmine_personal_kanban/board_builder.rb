@@ -29,7 +29,7 @@ module RedminePersonalKanban
     def from_template(project)
       template = Template.normalize(Setting.plugin_redmine_personal_kanban['default_template'])
       lanes = lanes_named(template['lanes'])
-      default_lane = lanes[Template.default_lane_index(template)]
+      default_lane = lanes[template['default_lane_index'] || 0]
       closed_lane = template['closed_lane_index'] && lanes[template['closed_lane_index']]
       PersonalKanbanBoard.new(
         project: project, columns_count: template['columns_count'], lanes: lanes,

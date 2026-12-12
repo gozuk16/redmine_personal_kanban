@@ -2,23 +2,19 @@
 
 module RedminePersonalKanban
   # 全体設定の「既定の枠テンプレート」（新しいボード設定の初期値。設計メモ 4.4）。
-  #   { 'columns_count' => 4, 'lanes' => [枠の名前, ...], 'closed_lane_index' => 2 or nil }
+  #   { 'columns_count' => 4, 'lanes' => [枠の名前, ...], 'default_lane_index' => 4 or nil,
+  #     'closed_lane_index' => 2 or nil }
+  # default_lane_index が nil なら、ボードは先頭の枠を既定の枠にする（ユーザー決定 2026-12-12）。
   module Template
+    BUILTIN_DEFAULT_LANE_INDEX = 4 # バックログ
     BUILTIN_CLOSED_LANE_INDEX = 2 # クローズ（DONE）
-    BUILTIN_BACKLOG_INDEX = 4 # バックログ
 
     module_function
-
-    # 新しいボードの既定の枠。テンプレートに「バックログ」（言語ごとの既定の名前）があればそれ、なければ先頭
-    # （ユーザー決定 2026-12-12）。
-    def default_lane_index(template)
-      template['lanes'].index(builtin['lanes'][BUILTIN_BACKLOG_INDEX]) || 0
-    end
 
     def builtin
       names = ::I18n.t(:personal_kanban_default_lane_names)
       { 'columns_count' => names.size / LaneGrid::ROWS, 'lanes' => names,
-        'closed_lane_index' => BUILTIN_CLOSED_LANE_INDEX }
+        'default_lane_index' => BUILTIN_DEFAULT_LANE_INDEX, 'closed_lane_index' => BUILTIN_CLOSED_LANE_INDEX }
     end
 
     def new_lane_name
@@ -44,18 +40,20 @@ module RedminePersonalKanban
       names = LaneGrid.reshape(names, from: from, to: to) do
         new_lane_name
       end
-      { 'columns_count' => to, 'lanes' => names, 'closed_lane_index' => closed_index(raw, from, to) }
+      { 'columns_count' => to, 'lanes' => names,
+        'default_lane_index' => lane_index(raw['default_lane_index'], from, to),
+        'closed_lane_index' => lane_index(raw['closed_lane_index'], from, to) }
     end
     private_class_method :build
 
-    # 列数を変えて消えた枠を指していたら nil。
-    def closed_index(raw, from, to)
+    # 列数を変える前の枠の添字を、変えた後の添字に写す。空か、消えた枠を指していたら nil。
+    def lane_index(value, from, to)
       indexes = (0...(from * LaneGrid::ROWS)).to_a
-      index = Integer(raw['closed_lane_index'].to_s, exception: false)
+      index = Integer(value.to_s, exception: false)
       return nil unless indexes.include?(index)
 
       LaneGrid.reshape(indexes, from: from, to: to) { nil }.index(index)
     end
-    private_class_method :closed_index
+    private_class_method :lane_index
   end
 end

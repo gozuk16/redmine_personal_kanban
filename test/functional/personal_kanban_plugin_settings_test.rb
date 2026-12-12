@@ -25,17 +25,21 @@ class PersonalKanbanPluginSettingsTest < Redmine::ControllerTest
     assert_select 'input[name=?]', 'settings[default_template][lanes][]', 8
     assert_select 'select[name=?] option[selected]', 'settings[default_template][closed_lane_index]',
                   text: 'Closed (DONE)'
+    assert_select 'select[name=?] option', 'settings[default_template][default_lane_index]', 8
+    assert_select 'select[name=?] option[selected]', 'settings[default_template][default_lane_index]',
+                  text: 'Backlog'
     assert_select 'input[name=?]', 'settings[status_colors][1]'
   end
 
   def test_saved_template_is_used_by_settings_page
     post :plugin, params: { id: 'redmine_personal_kanban', settings: {
-      default_template: { columns_count: '1', lanes: %w[やる 済み], closed_lane_index: '1' },
+      default_template: { columns_count: '1', lanes: %w[やる 済み], default_lane_index: '1', closed_lane_index: '1' },
       status_colors: { '1' => '#123456' }
     } }
     get :plugin, params: { id: 'redmine_personal_kanban' }
 
     assert_select 'input[name=?][value=?]', 'settings[default_template][lanes][]', '済み'
+    assert_select 'select[name=?] option[selected]', 'settings[default_template][default_lane_index]', text: '済み'
     assert_select 'input[name=?][value=?]', 'settings[status_colors][1]', '#123456'
   end
 end

@@ -350,24 +350,6 @@ class PersonalKanbanBoardTest < ActiveSupport::TestCase
     assert_predicate built, :valid?
   end
 
-  def test_build_for_uses_backlog_lane_of_custom_template_as_default_lane
-    template = { 'columns_count' => '1', 'lanes' => ['作業中', ::I18n.t(:personal_kanban_default_lane_names)[4]] }
-    built = with_settings(plugin_redmine_personal_kanban: { 'default_template' => template }) do
-      PersonalKanbanBoard.build_for(Project.find(1))
-    end
-
-    assert_equal built.lane_keys[1], built.default_lane_key
-  end
-
-  def test_build_for_uses_first_lane_as_default_lane_without_backlog_in_template
-    template = { 'columns_count' => '1', 'lanes' => %w[作業中 完了] }
-    built = with_settings(plugin_redmine_personal_kanban: { 'default_template' => template }) do
-      PersonalKanbanBoard.build_for(Project.find(1))
-    end
-
-    assert_equal built.lane_keys[0], built.default_lane_key
-  end
-
   def test_build_for_copies_inherited_board_with_new_keys
     parent = create_board(1, closed_range_mode: 'this_week', closed_range_days: 3, week_start: 3)
 
