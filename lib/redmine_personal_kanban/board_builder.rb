@@ -3,6 +3,9 @@
 module RedminePersonalKanban
   # 新しいボード設定（未保存）の初期値を作る（設計メモ 4.2・4.8）。
   module BoardBuilder
+    # 新しいボードの週の始まり。Redmine の設定や言語に関係なく月曜（ISO の 1。ユーザー決定 2026-12-12）。
+    DEFAULT_WEEK_START = 1
+
     module_function
 
     # 引き継いでいた祖先のボードがあれば複写し、なければ全体設定のテンプレートから作る。
@@ -26,11 +29,12 @@ module RedminePersonalKanban
     def from_template(project)
       template = Template.normalize(Setting.plugin_redmine_personal_kanban['default_template'])
       lanes = lanes_named(template['lanes'])
+      default_lane = lanes[template['default_lane_index'] || 0]
       closed_lane = template['closed_lane_index'] && lanes[template['closed_lane_index']]
       PersonalKanbanBoard.new(
         project: project, columns_count: template['columns_count'], lanes: lanes,
-        default_lane_key: lanes.first['key'], closed_lane_key: closed_lane&.fetch('key'),
-        week_start: ClosedRange.default_week_start
+        default_lane_key: default_lane['key'], closed_lane_key: closed_lane&.fetch('key'),
+        week_start: DEFAULT_WEEK_START
       )
     end
 

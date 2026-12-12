@@ -342,11 +342,11 @@ class PersonalKanbanBoardTest < ActiveSupport::TestCase
     assert_equal 1, built.project_id
     assert_equal 4, built.columns_count
     assert_equal 8, built.lanes.size
-    assert_equal built.lane_keys.first, built.default_lane_key
+    assert_equal built.lane_keys[4], built.default_lane_key, '既定のテンプレートの既定の枠は「バックログ」'
     assert_equal built.lane_keys[2], built.closed_lane_key, '既定のテンプレートの終了済みの置き場は「クローズ（DONE）」'
     assert_equal 'days', built.closed_range_mode
     assert_equal 7, built.closed_range_days
-    assert_equal 3, built.week_start
+    assert_equal 1, built.week_start, 'Redmine の週の開始曜日に関係なく月曜（ユーザー決定 2026-12-12）'
     assert_predicate built, :valid?
   end
 

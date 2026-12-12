@@ -52,13 +52,21 @@
   }
 
   // 本体の flash と同じ見た目で、#content の先頭に出す。消すのはここで出したものだけ。
+  // 下のほうの行で失敗しても気付けるよう、エラーが見える位置まで画面を動かす（ユーザー決定 2026-12-12）。
   function showError(message) {
     hideError();
-    $('<div class="flash error personal-kanban-error" role="alert"></div>').text(message).prependTo('#content');
+    var $error = $('<div class="flash error personal-kanban-error" role="alert"></div>').text(message);
+    $error.prependTo('#content')[0].scrollIntoView({ block: 'nearest' });
   }
 
   function hideError() {
     $('.personal-kanban-error').remove();
+  }
+
+  function inside($element, event) {
+    var offset = $element.offset();
+    return event.pageX >= offset.left && event.pageX <= offset.left + $element.outerWidth() &&
+      event.pageY >= offset.top && event.pageY <= offset.top + $element.outerHeight();
   }
 
   function enableRow($board, $row) {
@@ -66,19 +74,28 @@
     var before;
     $lists.sortable({
       connectWith: $lists,
-      // カードを行の外へ出さない。出せると、別の行の上で離したカードが、途中で通った枠に落ちるため。
-      containment: $row,
       items: '> .personal-kanban-card',
       placeholder: 'personal-kanban-card-placeholder',
       forcePlaceholderSize: true,
       tolerance: 'pointer',
+      // ドラッグ中だけ、カードを落とせる枠（同じ行の枠）の背景を変える（ユーザー決定 2026-12-12）。
       start: function () {
         before = rowOrder($row);
         hideError();
+        $row.addClass('personal-kanban-dragging');
+        $row.find('.personal-kanban-lane').each(function () {
+          $(this).css('min-height', $(this).height());
+        });
       },
       // stop は、動かし始めた枠でだけ1回起きる。cancel もその枠に対して呼ぶ。
       stop: function (event, ui) {
         var $origin = $(this);
+        // 枠の並びの外（行の見出しを含む）で離したら元に戻す。途中で通った枠に落ちると、狙っていない枠へ動いてしまうため。
+        // 枠の高さを戻す前に確かめる。戻すと枠が縮み、枠の中で離した位置が外に出ることがあるため。
+        var released = inside($row.find('.personal-kanban-lanes'), event);
+        $row.removeClass('personal-kanban-dragging');
+        $row.find('.personal-kanban-lane').css('min-height', '');
+        if (!released) $origin.sortable('cancel');
         if (rowOrder($row) === before) return;
 
         updateCounts($row);

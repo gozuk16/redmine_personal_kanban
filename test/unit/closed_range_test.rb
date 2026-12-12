@@ -24,21 +24,4 @@ class ClosedRangeTest < ActiveSupport::TestCase
   def test_this_week_starts_today_when_today_is_week_start
     assert_equal TODAY, start_date('this_week', week_start: 4)
   end
-
-  def test_default_week_start_uses_redmine_setting
-    with_settings start_of_week: '3' do
-      assert_equal 3, RedminePersonalKanban::ClosedRange.default_week_start
-    end
-  end
-
-  def test_default_week_start_falls_back_to_language
-    with_settings start_of_week: '' do
-      ::I18n.with_locale(:en) do
-        assert_equal 7, RedminePersonalKanban::ClosedRange.default_week_start
-      end
-      ::I18n.with_locale(:fr) do
-        assert_equal 1, RedminePersonalKanban::ClosedRange.default_week_start
-      end
-    end
-  end
 end

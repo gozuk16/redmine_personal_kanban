@@ -44,6 +44,7 @@ en:
   text_personal_kanban_columns_change: Changing the number of columns adds or removes lanes at the right end of each row when you save. If the default lane or the lane for closed issues is removed, they go back to the first lane and "Same as the default lane".
   text_personal_kanban_default_lane_hint: Issues that you have not placed yet go to this lane.
   text_personal_kanban_closed_lane_hint: Closed issues that you have not placed yet go to this lane.
+  text_personal_kanban_closed_range_hint: "Closed issues are filtered by their closed date. \"Last N days\" covers the past N days including today. \"This week\" covers the days from the week start day to today, so issues closed last week are no longer shown once a new week starts."
   text_personal_kanban_inherited: "This project uses the board settings of %{project}. If you save here, this project and its subprojects use their own board. The initial values are a copy of those settings."
   text_personal_kanban_not_configured: No board is configured yet. The initial values come from the default lane template.
   text_personal_kanban_own_board_with_ancestor: "These are the board settings of this project. If you delete them, this project uses the board settings of %{project}."

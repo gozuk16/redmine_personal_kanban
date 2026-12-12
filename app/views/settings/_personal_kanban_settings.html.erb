@@ -34,6 +34,14 @@
     </table>
   </div>
   <p>
+    <label for="settings_default_template_default_lane_index"><%= l(:field_default_lane_key) %></label>
+    <%= select_tag 'settings[default_template][default_lane_index]',
+                   options_for_select(template['lanes'].each_with_index.map { |name, i| [name, i.to_s] },
+                                      template['default_lane_index'].to_i.to_s),
+                   id: 'settings_default_template_default_lane_index' %>
+    <em class="info"><%= l(:text_personal_kanban_default_lane_hint) %></em>
+  </p>
+  <p>
     <label for="settings_default_template_closed_lane_index"><%= l(:field_closed_lane_key) %></label>
     <%= select_tag 'settings[default_template][closed_lane_index]',
                    options_for_select([[l(:label_personal_kanban_same_as_default_lane), '']] +
