@@ -44,6 +44,7 @@ ja:
   text_personal_kanban_columns_change: 列数を変えると、保存したときに各段の右端で枠が増減します。既定の枠や終了済みの置き場にしていた枠が消えると、先頭の枠と「既定の枠と同じ」に戻ります。
   text_personal_kanban_default_lane_hint: 並べていないチケットを置く枠です。
   text_personal_kanban_closed_lane_hint: 並べていない終了済みのチケットを置く枠です。
+  text_personal_kanban_closed_range_hint: 終了済みのチケットを、チケットの終了日で絞り込みます。「直近 N 日」は今日を含む過去 N 日、「今週」は「週の始まり」の曜日から今日までです。週が変わると、先週に終了したチケットは表示されなくなります。
   text_personal_kanban_inherited: "%{project}のボード設定を使っています。ここで保存すると、このプロジェクトと配下のプロジェクトは独自のボードを使います。初期値はその設定の複写です。"
   text_personal_kanban_not_configured: ボードはまだ設定されていません。初期値は全体設定のテンプレートです。
   text_personal_kanban_own_board_with_ancestor: "このプロジェクトのボード設定です。削除すると%{project}のボード設定を使います。"

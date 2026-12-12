@@ -5,8 +5,15 @@ module RedminePersonalKanban
   #   { 'columns_count' => 4, 'lanes' => [枠の名前, ...], 'closed_lane_index' => 2 or nil }
   module Template
     BUILTIN_CLOSED_LANE_INDEX = 2 # クローズ（DONE）
+    BUILTIN_BACKLOG_INDEX = 4 # バックログ
 
     module_function
+
+    # 新しいボードの既定の枠。テンプレートに「バックログ」（言語ごとの既定の名前）があればそれ、なければ先頭
+    # （ユーザー決定 2026-12-12）。
+    def default_lane_index(template)
+      template['lanes'].index(builtin['lanes'][BUILTIN_BACKLOG_INDEX]) || 0
+    end
 
     def builtin
       names = ::I18n.t(:personal_kanban_default_lane_names)

@@ -15,10 +15,5 @@ module RedminePersonalKanban
       else raise ArgumentError, "unknown closed range mode: #{mode.inspect}"
       end
     end
-
-    # 管理 → 設定 → 表示 → 週の開始曜日。空なら言語の既定。
-    def default_week_start
-      (Setting.start_of_week.presence || ::I18n.t(:general_first_day_of_week)).to_i
-    end
   end
 end

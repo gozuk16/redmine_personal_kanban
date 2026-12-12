@@ -90,7 +90,7 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
 
 **Interfaces:**
 - Produces:
-  - テーブル `personal_kanban_boards(project_id integer NOT NULL UNIQUE, columns_count integer NOT NULL, lanes text NOT NULL, default_lane_key string NOT NULL, closed_lane_key string NULL, closed_range_mode string NOT NULL DEFAULT 'days', closed_range_days integer NOT NULL DEFAULT 7, week_start integer NOT NULL, timestamps)`。`closed_range_mode` は `days` / `this_week`。`week_start` は ISO の曜日番号 1〜7。`build_for` で作るときの初期値は `RedminePersonalKanban::ClosedRange.default_week_start`。
+  - テーブル `personal_kanban_boards(project_id integer NOT NULL UNIQUE, columns_count integer NOT NULL, lanes text NOT NULL, default_lane_key string NOT NULL, closed_lane_key string NULL, closed_range_mode string NOT NULL DEFAULT 'days', closed_range_days integer NOT NULL DEFAULT 7, week_start integer NOT NULL, timestamps)`。`closed_range_mode` は `days` / `this_week`。`week_start` は ISO の曜日番号 1〜7。`build_for` でテンプレートから作るときの初期値は `RedminePersonalKanban::BoardBuilder::DEFAULT_WEEK_START`（月曜 = 1。ユーザー決定 2026-12-12。当初は `ClosedRange.default_week_start` で Redmine の設定から取っていた）。
   - `lanes` は JSON 配列 `[{"key" => "a1b2c3d4", "name" => "次にやる"}, ...]`。長さは `columns_count * 2`。並びは上段の左から右、次に下段の左から右。
   - `PersonalKanbanBoard.for_project(project) -> PersonalKanbanBoard | nil`（`project.self_and_ancestors` を深い順にたどり、最初に見つかった設定を返す）。
   - `#lane_keys -> Array<String>`、`#lane?(key) -> Boolean`、`#resolve_lane(key, closed:) -> String`（存在しない key や nil なら、closed なら `closed_lane_key || default_lane_key`、そうでなければ `default_lane_key`）。
@@ -98,7 +98,7 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
   - `belongs_to :project`。プロジェクト削除時にボード設定を消す処理は、Task 3 の後始末のパッチ（`Project.after_destroy`）で足す。
 
 - [ ] **Step 1:** 失敗するテストを書く。`for_project` について、自分の設定、親の設定、祖父母の設定（親も設定を持つなら親が優先）、どこにもない場合の nil。検証について、`columns_count` が 0 や 9 のとき無効、`lanes` の長さが合わないとき無効、`default_lane_key` が `lanes` にないとき無効、キーの重複で無効。`resolve_lane` について、存在しない key と closed の組み合わせ4通り。`closed_range_mode` が2値以外、`closed_range_days` が 1 未満、`week_start` が nil または 1〜7 以外のとき無効。
-- [ ] **Step 1b:** `ClosedRange` の失敗するテストを書く（`test/unit/closed_range_test.rb`）。`RedminePersonalKanban::ClosedRange.start_date(mode:, days:, week_start:, today:) -> Date`。`days` は 7 で今日が 2026-12-10（木）なら 2026-12-04。`this_week` で週の始まりが月(1)なら 2026-12-07、水(3)なら 2026-12-09、木(4)なら 2026-12-10（今日が週の始まり）、金(5)なら 2026-12-04。`RedminePersonalKanban::ClosedRange.default_week_start -> Integer` は `Setting.start_of_week`、それが空なら `l(:general_first_day_of_week)` を整数にしたもの。開始時刻は呼び出し側で `User.current.time_zone` の 0 時にする。
+- [ ] **Step 1b:** `ClosedRange` の失敗するテストを書く（`test/unit/closed_range_test.rb`）。`RedminePersonalKanban::ClosedRange.start_date(mode:, days:, week_start:, today:) -> Date`。`days` は 7 で今日が 2026-12-10（木）なら 2026-12-04。`this_week` で週の始まりが月(1)なら 2026-12-07、水(3)なら 2026-12-09、木(4)なら 2026-12-10（今日が週の始まり）、金(5)なら 2026-12-04。~~`RedminePersonalKanban::ClosedRange.default_week_start -> Integer` は `Setting.start_of_week`、それが空なら `l(:general_first_day_of_week)` を整数にしたもの。~~（週の始まりの初期値を月曜に固定したため削除した。ユーザー決定 2026-12-12）開始時刻は呼び出し側で `User.current.time_zone` の 0 時にする。
 - [ ] **Step 2:** `make test` で失敗を確かめる。
 - [ ] **Step 3:** マイグレーションとモデルを書く。`lanes` は `serialize` を使わず、JSON 文字列を読み書きするアクセサにする（Rails 6.1 と 7.2 の `serialize` の引数の違いを避けるため）。
 - [ ] **Step 4:** `make test` で通ることを確かめる。
@@ -207,7 +207,7 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
 
   - 行の権限の判定は、並べ替え API とボード画面で共通の `RedminePersonalKanban::RowPermission.allowed?(user, project, row_user_id)` にする。ボード画面では、並べ替えられる行に `movable` クラスを付ける（Task 7 で追加）。
   - API の URL・行にする項目・エラーの文言は、行を囲む `.personal-kanban-board` の data 属性で JS に渡す。エラーは本体の flash と同じ見た目（`flash error`）で `#content` の先頭に出す。本体が出した `#flash_error` は消さないよう、自分のクラス `personal-kanban-error` を付ける（レビュー指摘で変更）。文言は、本文に `errors` があればその文言を、なければ（CSRF 検査の失敗、権限、通信の失敗）API の 422 と同じ文言 `error_personal_kanban_invalid_move` を出す。どちらも再読み込みを促す。
-  - `containment` でカードを行の外へ出さない。出せると、別の行の上で離したカードが、途中で通った自分の行の枠に落ちるため（Playwright の確認で見つけた）。
+  - 別の行の上で離したカードが、途中で通った自分の行の枠に落ちるのを防ぐため、当初は `containment` でカードを行の外へ出さないようにした（Playwright の確認で見つけた）。これが下段へ動かせない不具合の原因の1つだったため、`fix/drag-feedback` で外し、行の外で離したら `sortable('cancel')` で戻すようにした。
   - 応答を待つ間は、その行のドラッグを止める。続けて動かすと、失敗したときに戻す位置がずれるため。
 - [x] **Step 1:** 実装する。`sortable?` が false の行と、並べ替え権限のない行ではドラッグを無効にする。
 - [x] **Step 2:** Playwright で 5.1 と 6.x の両方を確かめる。枠内の並べ替え、枠間の移動、再読み込み後に順序が保たれること、権限のない行で動かせないこと、API が失敗したときに元に戻ること（サーバーを止めて確かめる）、ステータスの色。

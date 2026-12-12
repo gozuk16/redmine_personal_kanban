@@ -63,13 +63,17 @@
     $('.personal-kanban-error').remove();
   }
 
+  function inside($element, event) {
+    var offset = $element.offset();
+    return event.pageX >= offset.left && event.pageX <= offset.left + $element.outerWidth() &&
+      event.pageY >= offset.top && event.pageY <= offset.top + $element.outerHeight();
+  }
+
   function enableRow($board, $row) {
     var $lists = $row.find('.personal-kanban-cards');
     var before;
     $lists.sortable({
       connectWith: $lists,
-      // カードを行の外へ出さない。出せると、別の行の上で離したカードが、途中で通った枠に落ちるため。
-      containment: $row,
       items: '> .personal-kanban-card',
       placeholder: 'personal-kanban-card-placeholder',
       forcePlaceholderSize: true,
@@ -79,11 +83,19 @@
         before = rowOrder($row);
         hideError();
         $row.addClass('personal-kanban-dragging');
+        $row.find('.personal-kanban-lane').each(function () {
+          $(this).css('min-height', $(this).height());
+        });
       },
       // stop は、動かし始めた枠でだけ1回起きる。cancel もその枠に対して呼ぶ。
       stop: function (event, ui) {
         var $origin = $(this);
+        // 枠の並びの外（行の見出しを含む）で離したら元に戻す。途中で通った枠に落ちると、狙っていない枠へ動いてしまうため。
+        // 枠の高さを戻す前に確かめる。戻すと枠が縮み、枠の中で離した位置が外に出ることがあるため。
+        var released = inside($row.find('.personal-kanban-lanes'), event);
         $row.removeClass('personal-kanban-dragging');
+        $row.find('.personal-kanban-lane').css('min-height', '');
+        if (!released) $origin.sortable('cancel');
         if (rowOrder($row) === before) return;
 
         updateCounts($row);

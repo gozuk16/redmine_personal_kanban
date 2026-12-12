@@ -342,12 +342,30 @@ class PersonalKanbanBoardTest < ActiveSupport::TestCase
     assert_equal 1, built.project_id
     assert_equal 4, built.columns_count
     assert_equal 8, built.lanes.size
-    assert_equal built.lane_keys.first, built.default_lane_key
+    assert_equal built.lane_keys[4], built.default_lane_key, '既定のテンプレートの既定の枠は「バックログ」'
     assert_equal built.lane_keys[2], built.closed_lane_key, '既定のテンプレートの終了済みの置き場は「クローズ（DONE）」'
     assert_equal 'days', built.closed_range_mode
     assert_equal 7, built.closed_range_days
-    assert_equal 3, built.week_start
+    assert_equal 1, built.week_start, 'Redmine の週の開始曜日に関係なく月曜（ユーザー決定 2026-12-12）'
     assert_predicate built, :valid?
+  end
+
+  def test_build_for_uses_backlog_lane_of_custom_template_as_default_lane
+    template = { 'columns_count' => '1', 'lanes' => ['作業中', ::I18n.t(:personal_kanban_default_lane_names)[4]] }
+    built = with_settings(plugin_redmine_personal_kanban: { 'default_template' => template }) do
+      PersonalKanbanBoard.build_for(Project.find(1))
+    end
+
+    assert_equal built.lane_keys[1], built.default_lane_key
+  end
+
+  def test_build_for_uses_first_lane_as_default_lane_without_backlog_in_template
+    template = { 'columns_count' => '1', 'lanes' => %w[作業中 完了] }
+    built = with_settings(plugin_redmine_personal_kanban: { 'default_template' => template }) do
+      PersonalKanbanBoard.build_for(Project.find(1))
+    end
+
+    assert_equal built.lane_keys[0], built.default_lane_key
   end
 
   def test_build_for_copies_inherited_board_with_new_keys

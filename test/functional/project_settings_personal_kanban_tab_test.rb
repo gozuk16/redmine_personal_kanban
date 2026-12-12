@@ -33,7 +33,9 @@ class ProjectSettingsPersonalKanbanTabTest < Redmine::ControllerTest
     assert_select 'select[name=?] option[selected]', 'board[closed_lane_key]', text: 'Closed (DONE)'
     assert_select 'input[type=radio][name=?][value=days][checked]', 'board[closed_range_mode]'
     assert_select 'input[name=?][value=?]', 'board[closed_range_days]', '7'
-    assert_select 'select[name=?] option[selected][value=?]', 'board[week_start]', '3'
+    assert_select 'select[name=?] option[selected]', 'board[default_lane_key]', text: 'Backlog'
+    assert_select 'select[name=?] option[selected][value=?]', 'board[week_start]', '1'
+    assert_select 'em.info', text: ::I18n.t(:text_personal_kanban_closed_range_hint)
     assert_select '#tab-content-personal_kanban a[data-method=delete]', 0
   end
 
