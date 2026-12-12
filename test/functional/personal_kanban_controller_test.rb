@@ -451,4 +451,111 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_not_includes card_ids, 11
     assert_includes card_ids, 12
   end
+
+  # --- ドラッグアンドドロップ（Task 7） ---
+
+  def movable_row_ids
+    css_select('.personal-kanban-row.movable').map { |row| row['data-row-user-id'].to_i }
+  end
+
+  def test_board_tells_script_where_to_save_and_which_row_field
+    create_board
+
+    show(row_field: 'assigned_to')
+
+    assert_select '.personal-kanban-board[data-positions-url=?][data-row-field=?]',
+                  '/projects/ecookbook/personal_kanban/positions', 'assigned_to'
+    assert_select '.personal-kanban-board[data-error-message=?]', ::I18n.t(:error_personal_kanban_invalid_move)
+  end
+
+  def test_own_permission_makes_only_own_row_movable
+    Role.find(1).add_permission!(:manage_own_personal_kanban)
+    Issue.find(1).update_columns(assigned_to_id: 2)
+    create_board
+
+    show
+
+    assert_equal [2], movable_row_ids
+  end
+
+  def test_own_permission_makes_row_of_own_group_movable
+    Role.find(1).add_permission!(:manage_own_personal_kanban)
+    group = Group.find(10)
+    group.users << User.find(2)
+    Issue.find(1).update_columns(assigned_to_id: group.id)
+    create_board
+
+    show
+
+    assert_equal [group.id], movable_row_ids
+  end
+
+  def test_others_permission_makes_all_rows_but_unassigned_movable
+    Role.find(1).add_permission!(:manage_others_personal_kanban)
+    Issue.find(1).update_columns(assigned_to_id: 2)
+    create_board
+
+    show
+
+    assert_equal [2, 3], movable_row_ids.sort
+    assert_select '.personal-kanban-row.unassigned'
+    assert_select '.personal-kanban-row.unassigned.movable', 0
+  end
+
+  def test_no_row_is_movable_without_manage_permission
+    Issue.find(1).update_columns(assigned_to_id: 2)
+    create_board
+
+    show
+
+    assert_empty movable_row_ids
+  end
+
+  def test_card_has_status_color_from_settings
+    Issue.find(2).update_columns(status_id: 2)
+    Issue.find(3).update_columns(status_id: 1)
+    create_board
+
+    with_settings plugin_redmine_personal_kanban: { 'status_colors' => { '2' => '#3366Cc' } } do
+      show
+    end
+
+    assert_select ".personal-kanban-card[data-issue-id='2'][style=?]", '--pk-status-color: #3366Cc'
+    assert_select ".personal-kanban-card[data-issue-id='3'][style]", 0
+  end
+
+  def test_card_ignores_malformed_status_color
+    Issue.find(2).update_columns(status_id: 2)
+    create_board
+
+    ['red; background: url(x)', "#3366cc\n", '#fff', ''].each do |color|
+      with_settings plugin_redmine_personal_kanban: { 'status_colors' => { '2' => color } } do
+        show
+      end
+
+      assert_select ".personal-kanban-card[data-issue-id='2'][style]", 0, "color: #{color.inspect}"
+    end
+  end
+
+  def test_card_ignores_status_colors_that_are_not_a_hash
+    create_board
+
+    with_settings plugin_redmine_personal_kanban: { 'status_colors' => ['#3366cc'] } do
+      show
+    end
+
+    assert_response :success
+    assert_select '.personal-kanban-card[style]', 0
+  end
+
+  def test_no_row_is_movable_in_closed_project
+    Role.find(1).add_permission!(:manage_others_personal_kanban)
+    @project.update_column(:status, Project::STATUS_CLOSED)
+    create_board
+
+    show
+
+    assert_response :success
+    assert_empty movable_row_ids
+  end
 end

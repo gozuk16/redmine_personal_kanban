@@ -26,12 +26,8 @@ class PersonalKanbanPositionsController < ApplicationController
     render_invalid_move unless @move
   end
 
-  # 自分の行と、自分が属するグループの行は manage_own で足りる。ほかの行は manage_others が要る。
   def authorize_row
-    own = @move.row_user_id == User.current.id || User.current.group_ids.include?(@move.row_user_id)
-    return if own || User.current.allowed_to?(:manage_others_personal_kanban, @project)
-
-    deny_access
+    deny_access unless RedminePersonalKanban::RowPermission.allowed?(User.current, @project, @move.row_user_id)
   end
 
   def find_board
