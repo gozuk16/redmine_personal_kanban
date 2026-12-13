@@ -230,9 +230,60 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
 - [ ] **Step 4:** `make test`・`make lint` を通し、Playwright で 5.1 と 6.x を確かめる（右クリック、「…」ボタン、メニューを出したあとの D&D、選択の見た目、メニューで変えたあとにボードへ戻ること）。
 - [ ] **Step 5:** コミットする。
 
-### Task 10 以降: 既定のカスタムクエリ、コメントのサイドバー、ROOT のチケット（設計メモ 6.）
+### Task 10: 既定のカスタムクエリ（設計メモ 4.11。ブランチ `feature/default-query`）
 
-設計案をまとめてユーザーに確認してから詳細化する。
+**Files:**
+- Create: `db/migrate/003_add_default_query_id_to_personal_kanban_boards.rb`
+- Modify: `app/models/personal_kanban_board.rb`（関連、検証、選べるクエリ、使えるクエリ）、`lib/redmine_personal_kanban/board_form.rb`、`lib/redmine_personal_kanban/board_builder.rb`（複写）、`app/controllers/personal_kanban_boards_controller.rb`（許可する値）、`app/views/personal_kanban_boards/_form.html.erb`、`app/controllers/personal_kanban_controller.rb`、`app/views/personal_kanban/show.html.erb`、`config/locales/{ja,en}.yml`
+- Test: `test/unit/personal_kanban_board_test.rb`、`test/functional/personal_kanban_boards_controller_test.rb`、`test/functional/project_settings_personal_kanban_tab_test.rb`、`test/functional/personal_kanban_controller_test.rb`
+
+**Interfaces:**
+- `personal_kanban_boards.default_query_id`（integer、null 可）。
+- `PersonalKanbanBoard.selectable_default_queries(project) -> ActiveRecord::Relation<IssueQuery>`: 公開（`VISIBILITY_PUBLIC`）で、全体か `project` のクエリ。名前順。
+- `PersonalKanbanBoard#default_query_for(user) -> IssueQuery | nil`: 設定がなければ nil。選べるクエリに入っていて、`user` が見られるときだけ返す。
+- `PersonalKanbanBoard#default_query_unusable_for?(user) -> Boolean`: 設定があるのに使えないとき true（画面の注意書きに使う）。
+- 検証: `default_query_id` が空か、`selectable_default_queries(project)` に入っていること。
+- 複写（`BoardBuilder.copy_of`）: 複写元のクエリが全体のもの（`project_id` が nil）で選べるときだけ複写する。
+- ボード画面: `query_id`・`set_filter`・`f` のどれもないときに `default_query_for(User.current)` を使う。使ったら `@default_query` に入れ、見出しの下に名前を出す。ステータスを「すべて」にする既定は足さない。使えなければ注意書きを出し、今までの既定で開く。
+
+- [ ] **Step 1:** モデルの失敗するテストを書く。選べるクエリ（全体の公開、自プロジェクトの公開、ほかのプロジェクト、非公開、ロール限定、時間記録のクエリ）、検証、`default_query_for`（削除、非公開に変更、見られない人）、複写（全体のクエリは複写、祖先のプロジェクトのクエリは空）。
+- [ ] **Step 2:** 設定画面とコントローラの失敗するテストを書く。選択欄に選べるクエリだけが出る、保存できる、選べないクエリは検証エラー。ボード画面: 条件なしで既定のクエリのフィルターと表示項目を使い名前を出す、`set_filter=1` と `query_id` では使わない、使えないときは注意書きを出してステータス「すべて」で開く、子プロジェクトで親のボードを使うときも親のプロジェクトのクエリを使える。
+- [ ] **Step 3:** `make test` で失敗を確かめ、マイグレーション・モデル・画面・コントローラを書いて通す。
+- [ ] **Step 4:** `make test`・`make lint`、Playwright（設定タブの選択欄の表示と、既定のクエリを設定したボードの表示。データを変えるときは事前にユーザーに確認する）。
+- [ ] **Step 5:** コミットする。
+
+### Task 11: ROOT のチケット（設計メモ 4.13。ブランチ `feature/root-issue`）
+
+**Files:**
+- Create: `db/migrate/004_add_show_root_issue_to_personal_kanban_boards.rb`
+- Modify: `app/models/personal_kanban_board.rb`、`lib/redmine_personal_kanban/board_form.rb`、`lib/redmine_personal_kanban/board_builder.rb`、`app/controllers/personal_kanban_boards_controller.rb`、`app/views/personal_kanban_boards/_form.html.erb`、`app/controllers/personal_kanban_controller.rb`（ROOT の一括読み込み）、`app/views/personal_kanban/_card.html.erb`、`assets/stylesheets/personal_kanban.css`、`config/locales/{ja,en}.yml`
+- Test: `test/unit/personal_kanban_board_test.rb`、`test/functional/personal_kanban_controller_test.rb`、`test/functional/personal_kanban_boards_controller_test.rb`、`test/functional/project_settings_personal_kanban_tab_test.rb`
+
+**Interfaces:**
+- `personal_kanban_boards.show_root_issue`（boolean、null 不可、既定 true）。複写元の値を複写する。
+- ボード画面: 表示するチケットのうち ROOT でないものの `root_id` を集め、`Issue.visible` で一度に読む（`{root_id => Issue}`）。カードには、見えた ROOT だけを件名の上に出す。
+
+- [ ] **Step 1:** 失敗するテストを書く。孫と直接の子のカードに ROOT が出る、ROOT 自身には出ない、見えない ROOT は出さない、設定で消せる、複写で値を引き継ぐ、チケットの数に比例してクエリが増えない。
+- [ ] **Step 2:** 実装して通す。`make test`・`make lint`、Playwright。
+- [ ] **Step 3:** コミットする。
+
+### Task 12: コメントのサイドバー（設計メモ 4.12。ブランチ `feature/notes-sidebar`）
+
+**Files:**
+- Create: `app/controllers/personal_kanban_notes_controller.rb`、`app/views/personal_kanban_notes/show.html.erb`（部品）
+- Modify: `config/routes.rb`、`init.rb`（`view_personal_kanban` の対象アクション）、`app/views/personal_kanban/show.html.erb`（サイドバーの置き場所と URL）、`assets/javascripts/personal_kanban.js`、`assets/stylesheets/personal_kanban.css`、`config/locales/{ja,en}.yml`
+- Test: `test/functional/personal_kanban_notes_controller_test.rb`
+
+**Interfaces:**
+- `GET /projects/:project_id/personal_kanban/issues/:issue_id/notes`（HTML の部品）。権限は `view_personal_kanban`。チケットが見えないか、表示中のプロジェクトの配下になければ 404。
+- 内容: `issue.visible_journals_with_index` のうち本文のあるものを新しい順に3件。作成者、日時、本文（`textilizable`）、チケット画面のコメントへのリンク、非公開の印。末尾に「すべて見る」。
+- JS: 本体の選択の処理（document の click）が終わってから選択中のカードを数える。1枚ならそのチケットのコメントを読み込み、複数なら案内を出し、なければサイドバーの欄を隠す。読み込み中に別のカードを選んだら、古い応答は捨てる。
+
+- [ ] **Step 1:** コントローラの失敗するテストを書く（3件の上限と順番、本文のないコメントを出さない、非公開のコメントの規則、権限と 404）。
+- [ ] **Step 2:** 実装して通す。`make test`・`make lint`、Playwright（1枚・複数・選択なし、ドラッグとの関係）。
+- [ ] **Step 3:** コミットする。
+
+Task 10〜12 は、それぞれ別のブランチと PR にし、10 → 11 → 12 の順にマージする。10 と 11 はどちらもボードのテーブルと設定画面を変えるので、前の PR をマージしてから次を始める。
 
 ### Task 8: ドキュメントとリリース準備
 
