@@ -20,6 +20,11 @@
 .personal-kanban-card { background: #fff; border: 1px solid #d7d7d7; border-left: 4px solid var(--pk-status-color, #a0a0a0); border-radius: 3px; padding: 0.3em 0.5em; font-size: 0.9em; }
 .personal-kanban-card.closed { border-left-color: var(--pk-status-color, #6cb36c); }
 .personal-kanban-card-header { display: flex; justify-content: space-between; gap: 0.5em; }
+.personal-kanban-card-actions { display: inline-flex; align-items: center; gap: 0.3em; }
+/* 右クリックのメニュー（設計メモ 4.10）。選択したカードは本体の .context-menu-selection で青地に白文字になる。
+   カードの項目は自分で色を持つので、白文字にそろえて読めるようにする */
+.personal-kanban-card.context-menu-selection .personal-kanban-card-field,
+.personal-kanban-card.context-menu-selection .personal-kanban-card-field .label { color: inherit; }
 .personal-kanban-card .subject { margin: 0.2em 0; overflow-wrap: anywhere; }
 .personal-kanban-card-field { color: #555; font-size: 0.9em; }
 .personal-kanban-card-field .label { color: #888; }
