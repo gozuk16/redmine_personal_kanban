@@ -57,6 +57,13 @@
   <% end %>
 
   <% content_for :sidebar do %>
+    <%# コメントのサイドバー（設計メモ 4.12）。選んだカードに合わせて personal_kanban.js が出し分ける %>
+    <%= tag.div id: 'personal-kanban-notes', hidden: true,
+                data: { url: project_personal_kanban_issue_notes_path(@project, issue_id: '__ISSUE_ID__') } do %>
+      <h3><%= l(:label_comment_plural) %></h3>
+      <p class="personal-kanban-notes-multiple" hidden><%= l(:text_personal_kanban_select_one_issue) %></p>
+      <div class="personal-kanban-notes-body"></div>
+    <% end %>
     <%= render_sidebar_queries(IssueQuery, @project) %>
   <% end %>
 <% end %>

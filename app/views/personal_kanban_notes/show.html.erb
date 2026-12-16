@@ -1,0 +1,23 @@
+<%# コメントのサイドバーの中身（設計メモ 4.12）。personal_kanban.js が #personal-kanban-notes に入れる %>
+<% if @notes.empty? %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% else %>
+  <ul class="personal-kanban-notes-list">
+    <% @notes.each do |journal| %>
+      <li class="<%= ['personal-kanban-note', ('private-notes' if journal.private_notes?)].compact.join(' ') %>">
+        <div class="personal-kanban-note-header">
+          <%= link_to "##{journal.indice}", issue_path(@issue, anchor: "note-#{journal.indice}"),
+                      class: 'personal-kanban-note-link' %>
+          <%= link_to_user journal.user %>
+          <span class="personal-kanban-note-time"><%= format_time(journal.created_on) %></span>
+          <% if journal.private_notes? %>
+            <span class="badge badge-private"><%= l(:label_personal_kanban_private_note) %></span>
+          <% end %>
+        </div>
+        <%# リンクはチケットのプロジェクトを基準にする（既定の @project はボードを表示中のプロジェクト） %>
+        <div class="wiki"><%= textilizable(journal, :notes, project: @issue.project) %></div>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+<p class="personal-kanban-notes-all"><%= link_to l(:label_personal_kanban_all_notes), issue_path(@issue) %></p>

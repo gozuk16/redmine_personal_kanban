@@ -74,4 +74,7 @@ ja:
   label_personal_kanban_closed_range_days: "直近 %{count} 日"
   label_personal_kanban_closed_range_this_week: "今週・%{day}始まり"
   label_personal_kanban_closed_range_all: すべて
+  text_personal_kanban_select_one_issue: 1件を選ぶとコメントを表示します
+  label_personal_kanban_private_note: 非公開
+  label_personal_kanban_all_notes: すべて見る
   error_personal_kanban_invalid_move: 並べ替えを保存できませんでした。画面を再読み込みしてから、もう一度動かしてください。

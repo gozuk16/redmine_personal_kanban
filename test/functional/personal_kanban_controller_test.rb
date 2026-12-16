@@ -132,6 +132,27 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     end
   end
 
+  # --- コメントのサイドバー（設計メモ 4.12） ---
+
+  def test_sidebar_has_notes_section_above_queries
+    create_board
+
+    show
+
+    assert_select '#sidebar #personal-kanban-notes[hidden]' do |section|
+      assert_equal '/projects/ecookbook/personal_kanban/issues/__ISSUE_ID__/notes', section.first['data-url']
+      assert_select 'h3', text: 'Comments'
+      assert_select '.personal-kanban-notes-multiple[hidden]', text: 'Select one issue to show its comments.'
+    end
+    assert_select '#sidebar #personal-kanban-notes ~ h3', text: 'Custom queries'
+  end
+
+  def test_sidebar_has_no_notes_section_without_board
+    show
+
+    assert_select '#personal-kanban-notes', 0
+  end
+
   # --- 右クリックのメニュー（設計メモ 4.10） ---
 
   def test_board_is_wrapped_in_context_menu_form_with_back_url

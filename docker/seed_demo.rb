@@ -9,6 +9,7 @@
 # - ユーザー型で複数値のカスタムフィールド「レビュアー」
 # - 親のボード設定（全体設定のテンプレートから作る）と、確認用のチケット・並び順
 # - ROOT のチケットを確かめる親・子・孫のチケット（r1 > r2 > r3。孫は子プロジェクト）
+# - コメントのサイドバーを確かめるコメント（t3 に非公開を含む4件と変更履歴、t1 に1件）
 # - admin の言語を日本語にし、グループへのチケットの割り当てを許可する
 # 確認用プロジェクトのチケットとボード設定は、実行のたびに作り直す。
 
@@ -114,6 +115,23 @@ keys = board.lane_keys
     PersonalKanbanPosition.create!(board_project_id: parent.id, user_id: user.id, issue_id: issues[key].id,
                                    lane_key: lane_key, position: position)
   end
+end
+
+# コメントのサイドバーを確かめるコメント（設計メモ 4.12）。t3 に本文のあるコメント4件（非公開2件）と変更履歴だけの1件、
+# t1 に1件。開発者は非公開のコメントを見られるので、田中には t3 の新しい3件（5・4・3番目）が出る。
+[
+  [:t3, admin, '再現手順を確認しました。一覧と検索結果の両方で起きます。', 30],
+  [:t3, tanaka, nil, 26],
+  [:t3, tanaka, "並び順のキーを作成日時に変えます。\n\n* 一覧\n* 検索結果", 20],
+  [:t3, suzuki, '顧客名は伏せて共有してください。', 10, true],
+  [:t3, tanaka, 'メモ: 来週のリリースに入れる', 2, true],
+  [:t1, suzuki, 'PDF のフォントを確認してください。', 5]
+].each do |key, user, notes, hours_ago, private_notes|
+  journal = Journal.create!(journalized: issues[key], user: user, notes: notes.to_s, private_notes: private_notes || false,
+                            created_on: today - hours_ago.hours)
+  next if notes
+
+  JournalDetail.create!(journal: journal, property: 'attr', prop_key: 'done_ratio', old_value: '0', value: '30')
 end
 
 puts "親: #{parent.identifier}（id #{parent.id}）/ 子: #{child.identifier}（id #{child.id}）"
