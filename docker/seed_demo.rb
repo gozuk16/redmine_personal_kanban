@@ -8,6 +8,7 @@
 # - ユーザー pk-tanaka（田中）と pk-suzuki（鈴木）、グループ「カンバン班」。パスワードは demo12345
 # - ユーザー型で複数値のカスタムフィールド「レビュアー」
 # - 親のボード設定（全体設定のテンプレートから作る）と、確認用のチケット・並び順
+# - ROOT のチケットを確かめる親・子・孫のチケット（r1 > r2 > r3。孫は子プロジェクト）
 # - admin の言語を日本語にし、グループへのチケットの割り当てを許可する
 # 確認用プロジェクトのチケットとボード設定は、実行のたびに作り直す。
 
@@ -90,10 +91,14 @@ issues = {}
   [:c1, child, tanaka, '子: 画面の色を直す'],
   [:c2, child, tanaka, '子: API の仕様を確認する'],
   [:c3, child, suzuki, '子: 用語集を作る'],
-  [:c4, child, nil, '子: 担当を決める']
-].each do |key, project, assignee, subject, closed_days_ago|
+  [:c4, child, nil, '子: 担当を決める'],
+  [:r1, parent, admin, '請求の仕組みを新しくする（見積から入金の消し込みまでをまとめて見直す）'],
+  [:r2, parent, tanaka, '請求書の画面を作る', nil, :r1],
+  [:r3, child, suzuki, '子: 請求書の宛名の入力欄を足す', nil, :r2]
+].each do |key, project, assignee, subject, closed_days_ago, parent_key|
   issue = Issue.new(project: project, tracker: project.trackers.first, author: admin, subject: subject,
                     assigned_to: assignee, priority: IssuePriority.default || IssuePriority.first)
+  issue.parent_issue_id = issues[parent_key].id if parent_key
   issue.custom_field_values = { reviewer.id => [tanaka.id, suzuki.id].map(&:to_s) } if key == :s2
   issue.save!
   if closed_days_ago
