@@ -141,8 +141,12 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
 
     assert_select '#sidebar #personal-kanban-notes[hidden]' do |section|
       assert_equal '/projects/ecookbook/personal_kanban/issues/__ISSUE_ID__/notes', section.first['data-url']
-      assert_select 'h3', text: 'Comments'
-      assert_select '.personal-kanban-notes-multiple[hidden]', text: 'Select one issue to show its comments.'
+      # 見出しは、1枚を選んだときは部品が番号付きで出し、複数のときは案内と一緒に出す
+      assert_select '.personal-kanban-notes-multiple[hidden]' do
+        assert_select 'h3', text: 'Comments'
+        assert_select 'p', text: 'Select one issue to show its comments.'
+      end
+      assert_select '.personal-kanban-notes-body:empty'
     end
     assert_select '#sidebar #personal-kanban-notes ~ h3', text: 'Custom queries'
   end

@@ -119,6 +119,14 @@ class PersonalKanbanNotesControllerTest < Redmine::ControllerTest
     assert_equal %w[本文あり], note_texts
   end
 
+  def test_heading_has_issue_number_linking_to_issue
+    show_notes
+
+    assert_select 'h3', text: 'Comments #3' do
+      assert_select 'a[href=?]', '/issues/3', text: '#3'
+    end
+  end
+
   def test_links_to_all_notes_on_issue_page
     note('本文', hours: 1)
 

@@ -1,4 +1,5 @@
 <%# コメントのサイドバーの中身（設計メモ 4.12）。personal_kanban.js が #personal-kanban-notes に入れる %>
+<h3><%= l(:label_comment_plural) %> <%= link_to "##{@issue.id}", issue_path(@issue), class: 'personal-kanban-notes-issue' %></h3>
 <% if @notes.empty? %>
   <p class="nodata"><%= l(:label_no_data) %></p>
 <% else %>
