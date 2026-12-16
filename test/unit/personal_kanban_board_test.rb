@@ -4,7 +4,7 @@ require File.expand_path('../test_helper', __dir__)
 require 'minitest/mock'
 
 class PersonalKanbanBoardTest < ActiveSupport::TestCase
-  fixtures :projects
+  fixtures :projects, :users, :email_addresses, :roles, :members, :member_roles, :enabled_modules
 
   # project 1 > 5 > 6、project 1 > 3
   def create_board(project_id, **attrs)
@@ -393,5 +393,120 @@ class PersonalKanbanBoardTest < ActiveSupport::TestCase
 
     assert_equal built.lane_keys.uniq, built.lane_keys
     assert(built.lane_keys.all? { |k| k.match?(/\A\h{8}\z/) })
+  end
+
+  # --- 既定のクエリ（設計メモ 4.11） ---
+
+  def issue_query(name, project_id: 1, visibility: IssueQuery::VISIBILITY_PUBLIC, **attrs)
+    IssueQuery.create!(name: name, project_id: project_id, visibility: visibility, user_id: 2, **attrs)
+  end
+
+  def test_selectable_default_queries_are_public_issue_queries_of_all_projects_or_the_project
+    selectable = [issue_query('全体', project_id: nil), issue_query('自分のプロジェクト')]
+    others = [issue_query('ほかのプロジェクト', project_id: 2),
+              issue_query('非公開', visibility: IssueQuery::VISIBILITY_PRIVATE),
+              issue_query('ロール限定', visibility: IssueQuery::VISIBILITY_ROLES, role_ids: [1]),
+              TimeEntryQuery.create!(name: '時間記録', project_id: 1, visibility: IssueQuery::VISIBILITY_PUBLIC,
+                                     user_id: 2)]
+
+    # 本体の fixtures の公開クエリも入りうるので、ここで作ったものだけを見る
+    ids = PersonalKanbanBoard.selectable_default_queries(Project.find(1)).ids
+    selectable.each { |query| assert_includes ids, query.id, query.name }
+    others.each { |query| assert_not_includes ids, query.id, query.name }
+  end
+
+  def test_default_query_may_be_blank
+    assert board(default_query_id: nil).valid?
+    assert board(default_query_id: '').valid?
+  end
+
+  def test_default_query_must_be_selectable
+    assert board(default_query_id: issue_query('全体', project_id: nil).id).valid?
+    assert board(default_query_id: issue_query('自分のプロジェクト').id).valid?
+
+    [issue_query('ほかのプロジェクト', project_id: 2).id,
+     issue_query('非公開', visibility: IssueQuery::VISIBILITY_PRIVATE).id, 0].each do |id|
+      invalid = board(default_query_id: id)
+      assert_not invalid.valid?, "query #{id}"
+      assert invalid.errors.added?(:default_query_id, :inclusion)
+    end
+  end
+
+  def test_default_query_for_returns_usable_query
+    query = issue_query('自分のプロジェクト')
+    target = create_board(1, default_query_id: query.id)
+
+    assert_equal query, target.default_query_for(User.find(2))
+  end
+
+  def test_default_query_for_without_setting
+    target = create_board(1)
+
+    assert_nil target.default_query_for(User.find(2))
+  end
+
+  def test_default_query_is_unusable_after_deleted_or_made_private
+    deleted = issue_query('削除する')
+    target = create_board(1, default_query_id: deleted.id)
+    deleted.destroy
+
+    assert_nil target.default_query_for(User.find(2))
+
+    private_query = issue_query('非公開にする')
+    target.update!(default_query_id: private_query.id)
+    private_query.update!(visibility: IssueQuery::VISIBILITY_PRIVATE)
+
+    assert_nil target.default_query_for(User.find(2))
+  end
+
+  # project 2 は非公開のプロジェクト。匿名ユーザーはチケットを見られないので、そのクエリも見られない。
+  def test_default_query_is_unusable_for_user_who_cannot_see_it
+    query = issue_query('非公開のプロジェクト', project_id: 2)
+    target = create_board(2, default_query_id: query.id)
+
+    assert_equal query, target.default_query_for(User.find(1)) # admin
+    assert_nil target.default_query_for(User.anonymous)
+  end
+
+  def test_build_for_copies_global_default_query
+    query = issue_query('全体', project_id: nil)
+    create_board(1, default_query_id: query.id)
+
+    assert_equal query.id, PersonalKanbanBoard.build_for(Project.find(5)).default_query_id
+  end
+
+  def test_build_for_does_not_copy_default_query_of_ancestor_project
+    create_board(1, default_query_id: issue_query('親のプロジェクト').id)
+
+    built = PersonalKanbanBoard.build_for(Project.find(5))
+
+    assert_nil built.default_query_id
+    assert built.valid?
+  end
+
+  def test_build_for_template_has_no_default_query
+    assert_nil PersonalKanbanBoard.build_for(Project.find(1)).default_query_id
+  end
+
+  def test_apply_form_sets_default_query
+    query = issue_query('全体', project_id: nil)
+    target = two_column_board
+
+    target.apply_form(form(default_query_id: query.id.to_s))
+    assert_equal query.id, target.default_query_id
+
+    target.apply_form(form(default_query_id: ''))
+    assert_nil target.default_query_id
+  end
+
+  # 設定画面の注意書き（ユーザー決定 2026-12-16）。見る人の権限には関係なく、選べる規則だけを見る。
+  def test_default_query_selectable
+    query = issue_query('自分のプロジェクト')
+    target = create_board(1, default_query_id: query.id)
+
+    assert target.default_query_selectable?
+    query.update!(visibility: IssueQuery::VISIBILITY_PRIVATE)
+    assert_not target.default_query_selectable?
+    assert create_board(5).default_query_selectable? # 設定なし
   end
 end

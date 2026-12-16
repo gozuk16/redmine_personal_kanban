@@ -241,10 +241,10 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
 - `personal_kanban_boards.default_query_id`（integer、null 可）。
 - `PersonalKanbanBoard.selectable_default_queries(project) -> ActiveRecord::Relation<IssueQuery>`: 公開（`VISIBILITY_PUBLIC`）で、全体か `project` のクエリ。名前順。
 - `PersonalKanbanBoard#default_query_for(user) -> IssueQuery | nil`: 設定がなければ nil。選べるクエリに入っていて、`user` が見られるときだけ返す。
-- `PersonalKanbanBoard#default_query_unusable_for?(user) -> Boolean`: 設定があるのに使えないとき true（画面の注意書きに使う）。
+- `PersonalKanbanBoard#default_query_selectable? -> Boolean`: 設定したクエリが今も選べるか（設定画面の注意書きに使う。ユーザー決定 2026-12-16）。
 - 検証: `default_query_id` が空か、`selectable_default_queries(project)` に入っていること。
 - 複写（`BoardBuilder.copy_of`）: 複写元のクエリが全体のもの（`project_id` が nil）で選べるときだけ複写する。
-- ボード画面: `query_id`・`set_filter`・`f` のどれもないときに `default_query_for(User.current)` を使う。使ったら `@default_query` に入れ、見出しの下に名前を出す。ステータスを「すべて」にする既定は足さない。使えなければ注意書きを出し、今までの既定で開く。
+- ボード画面: 何も指定せずに開いたとき（URL のパラメータが `row_field`・`closed_range` だけのとき。ユーザー決定 2026-12-16）に `default_query_for(User.current)` を使う。使ったら `@default_query` に入れ、見出しの下に名前を出す。ステータスを「すべて」にする既定は足さない。使えなければ注意書きを出し、今までの既定で開く。ステータスを「すべて」にする既定は、保存済みのクエリでなく、URL でステータスを指定していない（`f`・`fields`・短縮形の `status_id` がない）ときだけ足す。
 
 - [ ] **Step 1:** モデルの失敗するテストを書く。選べるクエリ（全体の公開、自プロジェクトの公開、ほかのプロジェクト、非公開、ロール限定、時間記録のクエリ）、検証、`default_query_for`（削除、非公開に変更、見られない人）、複写（全体のクエリは複写、祖先のプロジェクトのクエリは空）。
 - [ ] **Step 2:** 設定画面とコントローラの失敗するテストを書く。選択欄に選べるクエリだけが出る、保存できる、選べないクエリは検証エラー。ボード画面: 条件なしで既定のクエリのフィルターと表示項目を使い名前を出す、`set_filter=1` と `query_id` では使わない、使えないときは注意書きを出してステータス「すべて」で開く、子プロジェクトで親のボードを使うときも親のプロジェクトのクエリを使える。

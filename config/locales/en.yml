@@ -31,6 +31,7 @@ en:
   field_closed_range_mode: Closed issues to show
   field_closed_range_days: Days
   field_week_start: First day of week
+  field_default_query_id: Default query
   label_personal_kanban_new_lane: New lane
   label_personal_kanban_top_row: Top row
   label_personal_kanban_bottom_row: Bottom row
@@ -45,6 +46,10 @@ en:
   text_personal_kanban_default_lane_hint: Issues that you have not placed yet go to this lane.
   text_personal_kanban_closed_lane_hint: Closed issues that you have not placed yet go to this lane.
   text_personal_kanban_closed_range_hint: "Closed issues are filtered by their closed date. \"Last N days\" covers the past N days including today. \"This week\" covers the days from the week start day to today, so issues closed last week are no longer shown once a new week starts."
+  text_personal_kanban_default_query_hint: "When the board is opened without conditions, the filters and columns of this query are used. You can select a query visible to any users that is either global or for this project."
+  label_personal_kanban_default_query: "Default query: %{name}"
+  text_personal_kanban_default_query_unusable: "The default query of the board settings cannot be used. It may have been deleted, its visibility may have changed, or you may not have permission to see it."
+  text_personal_kanban_default_query_unselectable: "The selected default query can no longer be selected because it was deleted or its visibility changed. If you save the settings as they are, the default query will be cleared."
   text_personal_kanban_inherited: "This project uses the board settings of %{project}. If you save here, this project and its subprojects use their own board. The initial values are a copy of those settings."
   text_personal_kanban_not_configured: No board is configured yet. The initial values come from the default lane template.
   text_personal_kanban_own_board_with_ancestor: "These are the board settings of this project. If you delete them, this project uses the board settings of %{project}."

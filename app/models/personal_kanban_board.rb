@@ -20,7 +20,7 @@ class PersonalKanbanBoard < (defined?(ApplicationRecord) ? ApplicationRecord : A
   validates :closed_range_days, numericality: { only_integer: true, greater_than_or_equal_to: 1,
                                                 less_than_or_equal_to: CLOSED_RANGE_DAYS_MAX }
   validates :week_start, inclusion: { in: 1..7 }
-  validate :validate_lanes, :validate_lane_references
+  validate :validate_lanes, :validate_lane_references, :validate_default_query
 
   # 自分自身または最も近い祖先のボード。
   def self.for_project(project)
@@ -28,6 +28,12 @@ class PersonalKanbanBoard < (defined?(ApplicationRecord) ? ApplicationRecord : A
       .where(project_id: project.self_and_ancestors.select(:id))
       .order('projects.lft DESC')
       .first
+  end
+
+  # 既定のクエリに選べるクエリ（設計メモ 4.11）。公開のチケットのクエリで、全体のものか project のもの。
+  # 本体のプロジェクト設定の「既定のクエリ」と同じ規則。
+  def self.selectable_default_queries(project)
+    IssueQuery.where(visibility: IssueQuery::VISIBILITY_PUBLIC, project_id: [nil, project&.id]).order(:name, :id)
   end
 
   # 引き継いでいる祖先のボード（自分自身は含めない）。
@@ -64,6 +70,20 @@ class PersonalKanbanBoard < (defined?(ApplicationRecord) ? ApplicationRecord : A
     RedminePersonalKanban::BoardForm.apply(self, attrs)
   end
 
+  # 既定のクエリ。設定がないか、削除された・選べなくなった・user が見られないときは nil。
+  # クエリの削除で設定を空にする後始末は入れず、ここで確かめる（設計メモ 4.11）。
+  def default_query_for(user)
+    return if default_query_id.blank?
+
+    query = self.class.selectable_default_queries(project).find_by(id: default_query_id)
+    query if query&.visible?(user)
+  end
+
+  # 設定した既定のクエリが今も選べるか（検証と設定画面の注意書き）。見る人の権限は見ない。
+  def default_query_selectable?
+    default_query_id.blank? || self.class.selectable_default_queries(project).exists?(id: default_query_id)
+  end
+
   # 位置レコードの枠がボードにない（または位置レコードがない）ときの置き場（設計メモ 4.3）。
   def resolve_lane(key, closed:)
     return key if lane?(key)
@@ -97,6 +117,10 @@ class PersonalKanbanBoard < (defined?(ApplicationRecord) ? ApplicationRecord : A
   def validate_lane_references
     errors.add(:default_lane_key, :inclusion) unless lane?(default_lane_key)
     errors.add(:closed_lane_key, :inclusion) unless closed_lane_key.blank? || lane?(closed_lane_key)
+  end
+
+  def validate_default_query
+    errors.add(:default_query_id, :inclusion) unless default_query_selectable?
   end
 
   # カラムの JSON を読む。形が壊れていれば nil。同じ文字列なら読み直さない。

@@ -20,6 +20,12 @@
                                                   project: RedminePersonalKanban::BoardSource.name_for(@board.project)) %></p>
   <% end %>
 
+  <% if @default_query %>
+    <p class="personal-kanban-default-query"><%= l(:label_personal_kanban_default_query, name: @default_query.name) %></p>
+  <% elsif @default_query_unusable %>
+    <p class="warning personal-kanban-default-query-unusable"><%= l(:text_personal_kanban_default_query_unusable) %></p>
+  <% end %>
+
   <%= form_tag(project_personal_kanban_path(@project), method: :get, id: 'query_form') do %>
     <%= render partial: 'personal_kanban/query_form' %>
   <% end %>

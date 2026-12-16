@@ -644,4 +644,141 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_response :success
     assert_empty movable_row_ids
   end
+
+  # --- 既定のクエリ（設計メモ 4.11） ---
+
+  def public_query(name, project: @project, **attrs)
+    IssueQuery.create!(name: name, project: project, visibility: IssueQuery::VISIBILITY_PUBLIC, user_id: 2, **attrs)
+  end
+
+  def feature_query
+    public_query('機能だけ', filters: { 'tracker_id' => { operator: '=', values: ['2'] } },
+                         column_names: %i[subject priority])
+  end
+
+  def test_default_query_is_used_without_conditions
+    query = feature_query
+    create_board(default_query_id: query.id)
+
+    show
+
+    assert_response :success
+    assert_equal [2], card_ids
+    assert_select ".personal-kanban-card[data-issue-id='2']" do
+      assert_select '.priority'
+      assert_select '.tracker', 0
+    end
+    assert_select '.personal-kanban-default-query', text: /機能だけ/
+    assert_select '#sidebar a.query.selected', text: '機能だけ'
+    assert_select '.personal-kanban-default-query-unusable', 0
+  end
+
+  def test_default_query_is_not_used_when_cleared_or_another_query_is_chosen
+    other = public_query('2番だけ', filters: { 'issue_id' => { operator: '=', values: ['3'] } })
+    create_board(default_query_id: feature_query.id)
+
+    show(set_filter: 1)
+    cleared = card_ids
+    assert_select '.personal-kanban-default-query', 0
+
+    show(query_id: other.id)
+
+    assert_operator cleared.size, :>, 1
+    assert_equal [3], card_ids
+    assert_select '.personal-kanban-default-query', 0
+  end
+
+  def test_unusable_default_query_shows_notice_and_opens_with_all_statuses
+    query = feature_query
+    create_board(default_query_id: query.id)
+    show(set_filter: 1)
+    expected = card_ids
+    query.destroy
+
+    show
+
+    assert_response :success
+    assert_select '.personal-kanban-default-query-unusable'
+    assert_select '.personal-kanban-default-query', 0
+    assert_equal expected.sort, card_ids.sort
+  end
+
+  def test_child_project_uses_default_query_of_ancestor_board
+    query = public_query('5番だけ', filters: { 'issue_id' => { operator: '=', values: ['5'] } })
+    create_board(default_query_id: query.id)
+    child = Project.find(3)
+    child.enable_module!(:personal_kanban)
+    @request.session[:user_id] = 1 # admin
+
+    show(child)
+
+    assert_response :success
+    assert_equal [5], card_ids
+    assert_select '.personal-kanban-default-query', text: /5番だけ/
+  end
+
+  # URL で条件を指定して開いたときは、既定のクエリを使わない（ユーザー決定 2026-12-16）
+  def test_url_conditions_take_precedence_over_default_query
+    create_board(default_query_id: feature_query.id)
+
+    [{ f: ['status_id'], op: { status_id: 'o' } }, { fields: ['status_id'], operators: { status_id: 'o' } },
+     { status_id: 'o' }, { tracker_id: '1' }, { c: %w[subject tracker] }, { without_default: '1' }].each do |conditions|
+      show(**conditions)
+
+      assert_response :success
+      assert_select '.personal-kanban-default-query', 0, conditions.inspect
+      assert_not_equal [2], card_ids, conditions.inspect
+    end
+  end
+
+  # ボード画面だけの選択（行にする項目、終了済みのチケット）は条件に数えない
+  def test_default_query_is_used_with_only_board_options
+    create_board(default_query_id: feature_query.id)
+
+    show(row_field: 'assigned_to', closed_range: 'all')
+
+    assert_select '.personal-kanban-default-query', text: /機能だけ/
+    assert_equal [2], card_ids
+  end
+
+  # 本体の短縮形でステータスを指定したら、ステータスを「すべて」にする既定を足さない
+  def test_short_form_status_is_kept
+    create_board
+
+    show(status_id: 'c', closed_range: 'all')
+
+    assert_select 'script', text: /addFilter\("status_id", "c"/ # フィルターは本体の JS が描く
+    assert_select '.personal-kanban-card:not(.closed)', 0
+  end
+
+  # 既定のクエリのステータスのフィルターは、そのまま使う（ステータスを「すべて」にしない）
+  def test_default_query_keeps_its_status_filter
+    query = public_query('未完了だけ', filters: { 'status_id' => { operator: 'o', values: [''] } })
+    create_board(default_query_id: query.id)
+    show(set_filter: 1, closed_range: 'all')
+    assert_select '.personal-kanban-card.closed' # クエリを使わなければ終了済みも出る
+
+    show(closed_range: 'all')
+
+    assert_select '.personal-kanban-default-query', text: /未完了だけ/
+    assert_select 'script', text: /addFilter\("status_id", "o"/ # フィルターは本体の JS が描く
+    assert_select '.personal-kanban-card.closed', 0
+  end
+
+  # 子プロジェクトだけのメンバーは、親のプロジェクトのクエリを見られないことがある（本体の Query#visible? と同じ）
+  def test_child_project_member_without_access_to_board_project_gets_notice
+    query = public_query('5番だけ', filters: { 'issue_id' => { operator: '=', values: ['5'] } })
+    create_board(default_query_id: query.id)
+    child = Project.find(3)
+    child.enable_module!(:personal_kanban)
+    Role.non_member.remove_permission!(:view_issues)
+    Member.create!(principal: User.find(9), project: child, role_ids: [1])
+    @request.session[:user_id] = 9
+
+    show(child)
+
+    assert_response :success
+    assert_select '.personal-kanban-default-query', 0
+    assert_select '.personal-kanban-default-query-unusable'
+  end
 end

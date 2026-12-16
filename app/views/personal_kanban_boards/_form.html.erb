@@ -79,6 +79,21 @@
       <%= select_tag 'board[week_start]', options_for_select((1..7).map { |day| [day_name(day), day] }, board.week_start),
                      id: 'board_week_start' %>
     </p>
+    <p>
+      <label for="board_default_query_id"><%= l(:field_default_query_id) %></label>
+      <%# 空の選択肢は自分で作る。5.1（Rails 6.1）の select_tag は include_blank の文字列を表示しないため %>
+      <%= select_tag 'board[default_query_id]',
+                     tag.option(l(:label_none), value: '') +
+                       options_from_collection_for_select(PersonalKanbanBoard.selectable_default_queries(@project),
+                                                          :id, :name, board.default_query_id),
+                     id: 'board_default_query_id' %>
+      <em class="info"><%= l(:text_personal_kanban_default_query_hint) %></em>
+    </p>
+    <% unless board.default_query_selectable? %>
+      <p class="warning personal-kanban-default-query-unselectable">
+        <%= l(:text_personal_kanban_default_query_unselectable) %>
+      </p>
+    <% end %>
   </div>
   <%= submit_tag l(:button_save) %>
 <% end %>

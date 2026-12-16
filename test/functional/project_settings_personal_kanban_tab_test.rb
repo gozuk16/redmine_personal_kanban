@@ -130,4 +130,43 @@ class ProjectSettingsPersonalKanbanTabTest < Redmine::ControllerTest
     assert_response :success
     assert_select '#tab-personal_kanban'
   end
+
+  # --- 既定のクエリ（設計メモ 4.11） ---
+
+  def test_tab_lists_selectable_default_queries
+    global = IssueQuery.create!(name: '全体', project_id: nil, visibility: IssueQuery::VISIBILITY_PUBLIC, user_id: 2)
+    own = IssueQuery.create!(name: '自分', project_id: 1, visibility: IssueQuery::VISIBILITY_PUBLIC, user_id: 2)
+    others = [
+      IssueQuery.create!(name: 'ほか', project_id: 2, visibility: IssueQuery::VISIBILITY_PUBLIC, user_id: 2),
+      IssueQuery.create!(name: '非公開', project_id: 1, visibility: IssueQuery::VISIBILITY_PRIVATE, user_id: 2)
+    ]
+    PersonalKanbanBoard.create!(project_id: 1, columns_count: 1, week_start: 1, default_lane_key: 'aaaaaaa1',
+                                default_query_id: own.id,
+                                lanes: [{ 'key' => 'aaaaaaa1', 'name' => 'a' }, { 'key' => 'aaaaaaa2', 'name' => 'b' }])
+
+    show_tab
+
+    assert_select 'select[name=?]', 'board[default_query_id]' do
+      assert_select 'option[value=""]', text: ::I18n.t(:label_none)
+      others.each { |query| assert_select 'option[value=?]', query.id.to_s, 0 }
+      assert_select 'option[value=?]', global.id.to_s, text: '全体'
+      assert_select 'option[selected][value=?]', own.id.to_s, text: '自分'
+    end
+  end
+
+  # 選んでいたクエリが選べなくなっていたら、黙って空にせず注意書きを出す（ユーザー決定 2026-12-16）
+  def test_tab_warns_when_default_query_is_no_longer_selectable
+    query = IssueQuery.create!(name: '非公開にする', project_id: 1, visibility: IssueQuery::VISIBILITY_PUBLIC, user_id: 2)
+    PersonalKanbanBoard.create!(project_id: 1, columns_count: 1, week_start: 1, default_lane_key: 'aaaaaaa1',
+                                default_query_id: query.id,
+                                lanes: [{ 'key' => 'aaaaaaa1', 'name' => 'a' }, { 'key' => 'aaaaaaa2', 'name' => 'b' }])
+    show_tab
+    assert_select '.personal-kanban-default-query-unselectable', 0
+
+    query.update!(visibility: IssueQuery::VISIBILITY_PRIVATE)
+    show_tab
+
+    assert_select '.personal-kanban-default-query-unselectable'
+    assert_select 'select[name=?] option[selected]', 'board[default_query_id]', 0
+  end
 end
