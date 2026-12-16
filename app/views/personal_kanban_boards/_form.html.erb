@@ -94,6 +94,15 @@
         <%= l(:text_personal_kanban_default_query_unselectable) %>
       </p>
     <% end %>
+    <p>
+      <label for="board_show_root_issue"><%= l(:field_show_root_issue) %></label>
+      <%= hidden_field_tag 'board[show_root_issue]', '0', id: nil %>
+      <label class="inline">
+        <%= check_box_tag 'board[show_root_issue]', '1', board.show_root_issue, id: 'board_show_root_issue' %>
+        <%= l(:label_personal_kanban_show_root_issue) %>
+      </label>
+      <em class="info"><%= l(:text_personal_kanban_show_root_issue_hint) %></em>
+    </p>
   </div>
   <%= submit_tag l(:button_save) %>
 <% end %>

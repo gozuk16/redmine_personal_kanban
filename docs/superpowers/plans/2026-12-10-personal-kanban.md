@@ -263,9 +263,9 @@ docker/Dockerfile, docker/database.yml, docker-compose.yml, Makefile, .rubocop.y
 - `personal_kanban_boards.show_root_issue`（boolean、null 不可、既定 true）。複写元の値を複写する。
 - ボード画面: 表示するチケットのうち ROOT でないものの `root_id` を集め、`Issue.visible` で一度に読む（`{root_id => Issue}`）。カードには、見えた ROOT だけを件名の上に出す。
 
-- [ ] **Step 1:** 失敗するテストを書く。孫と直接の子のカードに ROOT が出る、ROOT 自身には出ない、見えない ROOT は出さない、設定で消せる、複写で値を引き継ぐ、チケットの数に比例してクエリが増えない。
-- [ ] **Step 2:** 実装して通す。`make test`・`make lint`、Playwright。
-- [ ] **Step 3:** コミットする。
+- [x] **Step 1:** 失敗するテストを書く。孫と直接の子のカードに ROOT が出る、ROOT 自身には出ない、見えない ROOT は出さない、設定で消せる、複写で値を引き継ぐ、チケットの数に比例してクエリが増えない。
+- [x] **Step 2:** 実装して通す。`make test`・`make lint`、Playwright（Playwright は開発 DB へのマイグレーションの適用とコンテナの再起動の承認待ち）。
+- [x] **Step 3:** コミットする。
 
 ### Task 12: コメントのサイドバー（設計メモ 4.12。ブランチ `feature/notes-sidebar`）
 

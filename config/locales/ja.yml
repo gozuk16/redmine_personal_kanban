@@ -32,6 +32,7 @@ ja:
   field_closed_range_days: 表示する日数
   field_week_start: 週の始まり
   field_default_query_id: 既定のクエリ
+  field_show_root_issue: ROOT のチケット
   label_personal_kanban_new_lane: 新しい枠
   label_personal_kanban_top_row: 上段
   label_personal_kanban_bottom_row: 下段
@@ -50,6 +51,8 @@ ja:
   label_personal_kanban_default_query: "既定のクエリ: %{name}"
   text_personal_kanban_default_query_unusable: ボード設定の既定のクエリを使えません。削除された、公開範囲が変わった、またはこのクエリを見る権限がない可能性があります。
   text_personal_kanban_default_query_unselectable: 選んでいた既定のクエリは、削除されたか公開範囲が変わったため、選べなくなりました。このまま保存すると、既定のクエリは空になります。
+  label_personal_kanban_show_root_issue: 表示する
+  text_personal_kanban_show_root_issue_hint: 子チケットのカードの件名の上に、最上位の親チケットの番号と件名を出します。見る権限のない親チケットは出しません。
   text_personal_kanban_inherited: "%{project}のボード設定を使っています。ここで保存すると、このプロジェクトと配下のプロジェクトは独自のボードを使います。初期値はその設定の複写です。"
   text_personal_kanban_not_configured: ボードはまだ設定されていません。初期値は全体設定のテンプレートです。
   text_personal_kanban_own_board_with_ancestor: "このプロジェクトのボード設定です。削除すると%{project}のボード設定を使います。"

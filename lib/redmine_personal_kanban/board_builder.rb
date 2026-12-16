@@ -6,7 +6,7 @@ module RedminePersonalKanban
     # 新しいボードの週の始まり。Redmine の設定や言語に関係なく月曜（ISO の 1。ユーザー決定 2026-12-12）。
     DEFAULT_WEEK_START = 1
     # 祖先のボードからそのまま複写する設定。
-    COPIED_ATTRIBUTES = %w[closed_range_mode closed_range_days week_start].freeze
+    COPIED_ATTRIBUTES = %w[closed_range_mode closed_range_days week_start show_root_issue].freeze
 
     module_function
 

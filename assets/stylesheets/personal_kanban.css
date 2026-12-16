@@ -25,6 +25,11 @@
    カードの項目は自分で色を持つので、白文字にそろえて読めるようにする */
 .personal-kanban-card.context-menu-selection .personal-kanban-card-field,
 .personal-kanban-card.context-menu-selection .personal-kanban-card-field .label { color: inherit; }
+/* ROOT のチケット（最上位の親）。件名の上に小さく1行で出し、はみ出す分は省く（全体は title で見る） */
+.personal-kanban-card-root { margin-top: 0.2em; font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.personal-kanban-card-root a { color: #666; }
+.personal-kanban-card.context-menu-selection .personal-kanban-card-root a,
+.personal-kanban-card.context-menu-selection .personal-kanban-card-root a:hover { color: inherit; }
 .personal-kanban-card .subject { margin: 0.2em 0; overflow-wrap: anywhere; }
 .personal-kanban-card-field { color: #555; font-size: 0.9em; }
 .personal-kanban-card-field .label { color: #888; }

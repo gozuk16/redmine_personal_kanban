@@ -781,4 +781,108 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_select '.personal-kanban-default-query', 0
     assert_select '.personal-kanban-default-query-unusable'
   end
+
+  # --- ROOT のチケット（設計メモ 4.13） ---
+
+  # root > child > grandchild（どれも project 1）
+  def issue_tree(**root_attrs)
+    root = Issue.generate!({ project_id: 1, subject: '最上位の親', assigned_to_id: 2 }.merge(root_attrs))
+    child = Issue.generate!(project_id: 1, subject: '子', assigned_to_id: 2, parent_issue_id: root.id)
+    grandchild = Issue.generate!(project_id: 1, subject: '孫', assigned_to_id: 2, parent_issue_id: child.id)
+    [root, child, grandchild]
+  end
+
+  def root_link_selector(issue)
+    ".personal-kanban-card[data-issue-id='#{issue.id}'] .personal-kanban-card-root"
+  end
+
+  def test_card_of_child_and_grandchild_shows_root_issue
+    root, child, grandchild = issue_tree
+    create_board
+
+    show
+
+    assert_response :success
+    [child, grandchild].each do |issue|
+      assert_select root_link_selector(issue), 1 do
+        assert_select 'a[href=?]', "/issues/#{root.id}", text: "##{root.id} 最上位の親"
+      end
+    end
+    assert_select root_link_selector(root), 0
+    assert_select root_link_selector(Issue.find(2)), 0 # 親のないチケット
+  end
+
+  def test_root_issue_is_above_subject
+    _, child, = issue_tree
+    create_board
+
+    show
+
+    card = css_select(".personal-kanban-card[data-issue-id='#{child.id}']").first
+    classes = card.css('.personal-kanban-card-root, .subject').map { |node| node['class'] }
+    assert_equal %w[personal-kanban-card-root subject], classes
+  end
+
+  # 見えない ROOT は番号も出さない（決定 9）。dlopper は project 1 の Developer で、非公開のチケットは
+  # 自分が作成者か担当者のものしか見られない。
+  def test_invisible_root_issue_is_not_shown
+    root, child, = issue_tree(is_private: true, assigned_to_id: nil)
+    child.reload.update!(assigned_to_id: 3) # 孫の作成で lock_version が進んでいる
+    create_board
+    Role.find(2).add_permission!(:view_personal_kanban)
+    @request.session[:user_id] = 3
+
+    assert_not root.reload.visible?(User.find(3)) # 前提
+
+    show
+
+    assert_response :success
+    assert_select ".personal-kanban-card[data-issue-id='#{child.id}']"
+    assert_select ".personal-kanban-card[data-issue-id='#{root.id}']", 0
+    assert_select '.personal-kanban-card-root', 0
+    assert_no_match(/##{root.id}\b/, response.body)
+    assert_not_includes response.body, '最上位の親'
+  end
+
+  def test_root_issue_can_be_hidden_by_board_setting
+    issue_tree
+    create_board(show_root_issue: false)
+
+    show
+
+    assert_response :success
+    assert_select '.personal-kanban-card-root', 0
+  end
+
+  # ボード画面を開いたときに、チケットのテーブルを読んだ回数。識別子の引用符は DB ごとに違うので問わない。
+  def issue_select_count(&)
+    count = 0
+    counter = lambda do |*, payload|
+      count += 1 if payload[:sql].match?(/\ASELECT .*FROM [`"]?issues[`"]?\s/m) && payload[:name] != 'SCHEMA'
+    end
+    ActiveSupport::Notifications.subscribed(counter, 'sql.active_record', &)
+    count
+  end
+
+  def root_shown_card_ids
+    css_select('.personal-kanban-card').select { |card| card.at_css('.personal-kanban-card-root') }
+                                       .map { |card| card['data-issue-id'].to_i }
+  end
+
+  # ROOT はカードごとに読まず、まとめて 1 回で読む
+  def test_root_issues_are_loaded_at_once
+    board = create_board
+    trees = [issue_tree]
+    show # 初回だけのクエリを測定から外す
+    few = issue_select_count { show }
+    2.times { trees << issue_tree }
+    many = issue_select_count { show }
+    assert_equal trees.flat_map { |_, child, grandchild| [child.id, grandchild.id] }.sort, root_shown_card_ids.sort
+    board.update!(show_root_issue: false)
+    without_root = issue_select_count { show }
+
+    assert_operator few, :>, 0
+    assert_equal few, many
+    assert_equal 1, many - without_root
+  end
 end

@@ -509,4 +509,45 @@ class PersonalKanbanBoardTest < ActiveSupport::TestCase
     assert_not target.default_query_selectable?
     assert create_board(5).default_query_selectable? # 設定なし
   end
+
+  # --- ROOT のチケット（設計メモ 4.13） ---
+
+  def test_show_root_issue_defaults_to_true
+    assert board.show_root_issue
+    assert PersonalKanbanBoard.build_for(Project.find(1)).show_root_issue # テンプレートから作るとき
+  end
+
+  def test_build_for_copies_show_root_issue
+    create_board(1, show_root_issue: false)
+
+    assert_not PersonalKanbanBoard.build_for(Project.find(5)).show_root_issue
+  end
+
+  def test_apply_form_sets_show_root_issue
+    target = two_column_board
+
+    target.apply_form(form(show_root_issue: '0'))
+    assert_not target.show_root_issue
+
+    target.apply_form(form(show_root_issue: '1'))
+    assert target.show_root_issue
+  end
+
+  # 作り込んだリクエストで空が送られても、保存で例外にせず検証で無効にする
+  def test_show_root_issue_must_be_true_or_false
+    invalid = board(show_root_issue: '')
+
+    assert_not invalid.valid?
+    assert invalid.errors.of_kind?(:show_root_issue, :inclusion)
+  end
+
+  # 送られなければ今の値を残す
+  def test_apply_form_without_show_root_issue_keeps_value
+    target = two_column_board
+    target.show_root_issue = false
+
+    target.apply_form(form)
+
+    assert_not target.show_root_issue
+  end
 end
