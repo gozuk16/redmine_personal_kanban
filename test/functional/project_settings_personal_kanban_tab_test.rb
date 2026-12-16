@@ -169,4 +169,24 @@ class ProjectSettingsPersonalKanbanTabTest < Redmine::ControllerTest
     assert_select '.personal-kanban-default-query-unselectable'
     assert_select 'select[name=?] option[selected]', 'board[default_query_id]', 0
   end
+
+  # --- ROOT のチケット（設計メモ 4.13） ---
+
+  def test_tab_shows_show_root_issue_checked_by_default
+    show_tab
+
+    assert_select 'input[type=hidden][name=?][value="0"]', 'board[show_root_issue]'
+    assert_select 'input[type=checkbox][name=?][value="1"][checked]', 'board[show_root_issue]'
+  end
+
+  def test_tab_shows_show_root_issue_unchecked
+    PersonalKanbanBoard.create!(project_id: 1, columns_count: 1, week_start: 1, default_lane_key: 'aaaaaaa1',
+                                show_root_issue: false,
+                                lanes: [{ 'key' => 'aaaaaaa1', 'name' => 'a' }, { 'key' => 'aaaaaaa2', 'name' => 'b' }])
+
+    show_tab
+
+    assert_select 'input[type=checkbox][name=?]', 'board[show_root_issue]'
+    assert_select 'input[type=checkbox][name=?][checked]', 'board[show_root_issue]', 0
+  end
 end

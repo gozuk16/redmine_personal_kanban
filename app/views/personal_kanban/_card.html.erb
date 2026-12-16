@@ -12,6 +12,11 @@
     </span>
   </div>
   <%= check_box_tag 'ids[]', issue.id, false, style: 'display:none;', id: nil %>
+  <% if (root = personal_kanban_root_issue(issue)) %>
+    <div class="personal-kanban-card-root">
+      <%= link_to "##{root.id} #{root.subject}", issue_path(root), title: "##{root.id} #{root.subject}" %>
+    </div>
+  <% end %>
   <div class="subject"><%= link_to issue.subject, issue_path(issue) %></div>
   <% columns.each do |column| %>
     <% content = column_content(column, issue) %>

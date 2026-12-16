@@ -20,6 +20,7 @@ class PersonalKanbanBoard < (defined?(ApplicationRecord) ? ApplicationRecord : A
   validates :closed_range_days, numericality: { only_integer: true, greater_than_or_equal_to: 1,
                                                 less_than_or_equal_to: CLOSED_RANGE_DAYS_MAX }
   validates :week_start, inclusion: { in: 1..7 }
+  validates :show_root_issue, inclusion: { in: [true, false] }
   validate :validate_lanes, :validate_lane_references, :validate_default_query
 
   # 自分自身または最も近い祖先のボード。

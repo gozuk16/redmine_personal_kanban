@@ -74,13 +74,26 @@ class PersonalKanbanController < ApplicationController
   end
 
   def build_board_view
+    issues = board_issues
+    @root_issues = @board.show_root_issue ? root_issues_of(issues) : {}
+    positions = PersonalKanbanPosition.where(board_project_id: @board.project_id, issue_id: issues.map(&:id))
+    RedminePersonalKanban::BoardView.new(board: @board, issues: issues, row_field: @row_field,
+                                         positions: positions.to_a, current_user: User.current)
+  end
+
+  # 上限を超えたら @over_limit を立て、上限までを返す。
+  def board_issues
     limit = self.class.issue_limit
     issues = @query.issues(limit: limit + 1, conditions: @closed_filter.conditions(@board, User.current),
                            include: @row_field == 'assigned_to' ? [] : %i[custom_values tracker])
     @over_limit = issues.size > limit
-    issues = issues.first(limit)
-    positions = PersonalKanbanPosition.where(board_project_id: @board.project_id, issue_id: issues.map(&:id))
-    RedminePersonalKanban::BoardView.new(board: @board, issues: issues, row_field: @row_field,
-                                         positions: positions.to_a, current_user: User.current)
+    issues.first(limit)
+  end
+
+  # カードに出す ROOT のチケット（設計メモ 4.13）。{root_id => Issue}。
+  # 見る人が見られない ROOT は入れない。カードごとに読まず、まとめて読む。
+  def root_issues_of(issues)
+    ids = issues.filter_map { |issue| issue.root_id if issue.root_id && issue.root_id != issue.id }.uniq
+    ids.empty? ? {} : Issue.visible.where(id: ids).index_by(&:id)
   end
 end

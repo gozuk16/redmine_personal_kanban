@@ -171,4 +171,17 @@ class PersonalKanbanBoardsControllerTest < Redmine::ControllerTest
     assert_select '#errorExplanation'
     assert_not PersonalKanbanBoard.exists?(project_id: 1)
   end
+
+  # --- ROOT のチケット（設計メモ 4.13） ---
+
+  def test_update_saves_show_root_issue
+    patch :update, params: { project_id: @project.identifier, board: board_params(show_root_issue: '0') }
+
+    assert_redirected_to '/projects/ecookbook/settings/personal_kanban'
+    assert_not PersonalKanbanBoard.find_by!(project_id: 1).show_root_issue
+
+    patch :update, params: { project_id: @project.identifier, board: board_params(show_root_issue: '1') }
+
+    assert PersonalKanbanBoard.find_by!(project_id: 1).show_root_issue
+  end
 end

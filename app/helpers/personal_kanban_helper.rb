@@ -15,6 +15,12 @@ module PersonalKanbanHelper
     RedminePersonalKanban::ClosedFilter::OPTIONS.map { |option| [option.label(board), option.key] }
   end
 
+  # カードに出す ROOT のチケット。ROOT 自身のカード、見えない ROOT、設定で表示しないときは nil。
+  # ROOT 自身の判定は省けない。子のカードがあれば ROOT も @root_issues に入るため。
+  def personal_kanban_root_issue(issue)
+    @root_issues[issue.root_id] unless issue.root_id == issue.id
+  end
+
   # 全体設定のステータスの色は、サーバー側で検証していない。この形の値だけを CSS に渡す。
   STATUS_COLOR_FORMAT = /\A#\h{6}\z/
 
