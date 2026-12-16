@@ -13,7 +13,7 @@ Redmine::Plugin.register :redmine_personal_kanban do
            partial: 'settings/personal_kanban_settings'
 
   project_module :personal_kanban do
-    permission :view_personal_kanban, { personal_kanban: [:show] }, read: true
+    permission :view_personal_kanban, { personal_kanban: [:show], personal_kanban_notes: [:show] }, read: true
     # どちらも並べ替え API を呼べる。行が自分（または自分が属するグループ）以外なら others が要る（コントローラで判定）。
     permission :manage_own_personal_kanban, { personal_kanban_positions: [:update] }, require: :loggedin
     permission :manage_others_personal_kanban, { personal_kanban_positions: [:update] }, require: :loggedin

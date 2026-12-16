@@ -114,7 +114,69 @@
     });
   }
 
+  // コメントのサイドバー（設計メモ 4.12）。1枚だけ選んでいればそのチケットのコメントを読み込み、
+  // 複数なら案内を出し、選択がなければ欄を隠す。選択は本体の context_menu.js が document の click で変えるので、
+  // その処理が済んでから（setTimeout）数える。右クリックと「…」ボタンでも選択が変わる。
+  function enableNotes($section) {
+    var $multiple = $section.find('.personal-kanban-notes-multiple');
+    var $body = $section.find('.personal-kanban-notes-body');
+    var shownKey = '';
+    var request = null;
+
+    function cancelRequest() {
+      var old = request;
+      request = null; // abort の fail で、古い応答と見分けられるよう先に外す
+      if (old) old.abort();
+    }
+
+    function load(issueId) {
+      var current = request = $.ajax({
+        url: $section.attr('data-url').replace('__ISSUE_ID__', encodeURIComponent(issueId)),
+        dataType: 'html'
+      });
+      current
+        .done(function (html) {
+          if (request === current) $body.html(html);
+        })
+        .fail(function () {
+          if (request !== current) return; // 別のカードを選んで捨てた応答
+          // 読めなかったとき（権限の変更、チケットの移動など）は欄を隠し、次の選択で読み直す
+          shownKey = '';
+          $section.prop('hidden', true);
+        })
+        .always(function () {
+          if (request === current) request = null;
+        });
+    }
+
+    function refresh() {
+      var ids = $('.personal-kanban-card.context-menu-selection').map(function () {
+        return $(this).attr('data-issue-id');
+      }).get();
+      var key = ids.join(',');
+      if (key === shownKey) return;
+      shownKey = key;
+      cancelRequest();
+      $body.empty();
+      $section.prop('hidden', ids.length === 0);
+      $multiple.prop('hidden', ids.length < 2);
+      if (ids.length === 1) load(ids[0]);
+    }
+
+    $(document).on('click contextmenu', function () {
+      setTimeout(refresh, 0);
+    });
+    // 欄の中のクリック（本文の範囲選択を含む）は、本体の選択の解除に届かせない。届くと欄が消えるため。
+    // リンクはそのまま開く。
+    $section.on('click', function (event) {
+      event.stopPropagation();
+    });
+  }
+
   $(function () {
+    var $notes = $('#personal-kanban-notes');
+    if ($notes.length) enableNotes($notes);
+
     var $board = $('.personal-kanban-board');
     if (!$board.length || !$.fn.sortable) return;
 

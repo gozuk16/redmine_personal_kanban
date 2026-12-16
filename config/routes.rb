@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 get 'projects/:project_id/personal_kanban', to: 'personal_kanban#show', as: 'project_personal_kanban'
+get 'projects/:project_id/personal_kanban/issues/:issue_id/notes',
+    to: 'personal_kanban_notes#show', as: 'project_personal_kanban_issue_notes'
 patch 'projects/:project_id/personal_kanban/positions',
       to: 'personal_kanban_positions#update', as: 'project_personal_kanban_positions'
 

@@ -41,3 +41,14 @@
 .personal-kanban-card.ui-sortable-helper { cursor: grabbing; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }
 .personal-kanban-card-placeholder { border: 1px dashed #999; border-radius: 3px; background: #fff; }
 .personal-kanban-row.personal-kanban-dragging .personal-kanban-lane { background: #e8f1fa; border-color: #9fc3e6; }
+
+/* コメントのサイドバー（設計メモ 4.12）。カスタムクエリの一覧の上に、選んだカードのコメントを3件まで出す */
+#personal-kanban-notes { margin-bottom: 1.5em; }
+.personal-kanban-notes-list { list-style: none; margin: 0; padding: 0; }
+.personal-kanban-note { margin: 0 0 0.8em; padding-bottom: 0.6em; border-bottom: 1px solid #e4e4e4; }
+.personal-kanban-note-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.5em; font-size: 0.9em; }
+.personal-kanban-note-time { color: #888; }
+.personal-kanban-note .wiki { margin-top: 0.3em; overflow-wrap: anywhere; }
+.personal-kanban-note .wiki p:first-child { margin-top: 0; }
+.personal-kanban-note .wiki p:last-child { margin-bottom: 0; }
+.personal-kanban-notes-all { margin: 0; text-align: right; }
