@@ -5,6 +5,8 @@ module RedminePersonalKanban
   module BoardBuilder
     # 新しいボードの週の始まり。Redmine の設定や言語に関係なく月曜（ISO の 1。ユーザー決定 2026-12-12）。
     DEFAULT_WEEK_START = 1
+    # 祖先のボードからそのまま複写する設定。
+    COPIED_ATTRIBUTES = %w[closed_range_mode closed_range_days week_start].freeze
 
     module_function
 
@@ -21,9 +23,17 @@ module RedminePersonalKanban
       PersonalKanbanBoard.new(
         project: project, columns_count: source.columns_count, lanes: lanes,
         default_lane_key: key_map[source.default_lane_key], closed_lane_key: key_map[source.closed_lane_key],
-        closed_range_mode: source.closed_range_mode, closed_range_days: source.closed_range_days,
-        week_start: source.week_start
+        default_query_id: copyable_query_id(source), **source.attributes.slice(*COPIED_ATTRIBUTES)
       )
+    end
+
+    # 複写元の既定のクエリは、公開の全体のクエリのときだけ引き継ぐ。
+    # 祖先のプロジェクトのクエリは、子のボードでは選べないので空にする（設計メモ 4.11）。
+    def copyable_query_id(source)
+      return if source.default_query_id.blank?
+
+      global = IssueQuery.where(visibility: IssueQuery::VISIBILITY_PUBLIC, project_id: nil)
+      source.default_query_id if global.exists?(id: source.default_query_id)
     end
 
     def from_template(project)

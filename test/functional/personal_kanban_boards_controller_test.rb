@@ -150,4 +150,25 @@ class PersonalKanbanBoardsControllerTest < Redmine::ControllerTest
     assert_response :forbidden
     assert PersonalKanbanBoard.exists?(project_id: 1)
   end
+
+  # --- 既定のクエリ（設計メモ 4.11） ---
+
+  def test_update_saves_default_query
+    query = IssueQuery.create!(name: '全体', project_id: nil, visibility: IssueQuery::VISIBILITY_PUBLIC, user_id: 2)
+
+    patch :update, params: { project_id: @project.identifier, board: board_params(default_query_id: query.id.to_s) }
+
+    assert_redirected_to '/projects/ecookbook/settings/personal_kanban'
+    assert_equal query.id, PersonalKanbanBoard.find_by!(project_id: 1).default_query_id
+  end
+
+  def test_update_rejects_query_that_cannot_be_selected
+    query = IssueQuery.create!(name: 'ほか', project_id: 2, visibility: IssueQuery::VISIBILITY_PUBLIC, user_id: 2)
+
+    patch :update, params: { project_id: @project.identifier, board: board_params(default_query_id: query.id.to_s) }
+
+    assert_response :unprocessable_entity
+    assert_select '#errorExplanation'
+    assert_not PersonalKanbanBoard.exists?(project_id: 1)
+  end
 end
