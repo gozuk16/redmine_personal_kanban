@@ -176,7 +176,10 @@ class ProjectSettingsPersonalKanbanTabTest < Redmine::ControllerTest
     show_tab
 
     assert_select 'input[type=hidden][name=?][value="0"]', 'board[show_root_issue]'
-    assert_select 'input[type=checkbox][name=?][value="1"][checked]', 'board[show_root_issue]'
+    assert_select 'label[for=board_show_root_issue]', text: ::I18n.t(:field_show_root_issue)
+    assert_select 'label.inline', text: ::I18n.t(:label_personal_kanban_show_root_issue) do
+      assert_select 'input[type=checkbox][name=?][value="1"][checked]', 'board[show_root_issue]'
+    end
   end
 
   def test_tab_shows_show_root_issue_unchecked

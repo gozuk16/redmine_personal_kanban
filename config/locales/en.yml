@@ -32,7 +32,7 @@ en:
   field_closed_range_days: Days
   field_week_start: First day of week
   field_default_query_id: Default query
-  field_show_root_issue: Show root issue
+  field_show_root_issue: Root issue
   label_personal_kanban_new_lane: New lane
   label_personal_kanban_top_row: Top row
   label_personal_kanban_bottom_row: Bottom row
@@ -51,6 +51,7 @@ en:
   label_personal_kanban_default_query: "Default query: %{name}"
   text_personal_kanban_default_query_unusable: "The default query of the board settings cannot be used. It may have been deleted, its visibility may have changed, or you may not have permission to see it."
   text_personal_kanban_default_query_unselectable: "The selected default query can no longer be selected because it was deleted or its visibility changed. If you save the settings as they are, the default query will be cleared."
+  label_personal_kanban_show_root_issue: Show
   text_personal_kanban_show_root_issue_hint: "Shows the number and subject of the top-level parent issue above the subject of subtask cards. Parent issues you cannot see are not shown."
   text_personal_kanban_inherited: "This project uses the board settings of %{project}. If you save here, this project and its subprojects use their own board. The initial values are a copy of those settings."
   text_personal_kanban_not_configured: No board is configured yet. The initial values come from the default lane template.
