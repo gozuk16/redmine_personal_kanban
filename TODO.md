@@ -251,7 +251,24 @@
 - [x] `init.rb` の version を 0.1.0 にし、CHANGELOG に 0.1.0 を立てる（それまでの Unreleased の記録は「0.1.0 までの開発の記録」として残した）
 - [x] make test（5.1・6.x 各 300 件）と make lint を通す
 - [x] ローカルのコミットまで（push・PR・タグ付けはユーザーの承認後）
-- [ ] push と PR 作成、タグ v0.1.0（ユーザーの承認待ち）
+- [x] push と PR #15 作成（ユーザー承認 2026-12-16）
+- [x] PR #15 のマージ（マージコミット方式。マージコミット 77d857f）。ブランチ docs/release-0.1.0 をローカルとリモートから削除
+- [x] 注釈付きタグ v0.1.0 をマージコミット 77d857f に付けて push（GitHub の Release は作らない。CHANGELOG の日付は 2026-12-16 のまま）
+
+### 調査: Redmine 5.1.3 + MySQL の本番で起動後のトップページが NoMethodError（'format'）で落ちる
+- [x] 別のプラグイン（redmine_issue_tree が nil に format を呼んだ）が原因で、personal kanban とは関係なかった（ユーザー判断 2026-12-17）。調査はここで終える
+
+### MySQL でのテスト（ブランチ `test/mysql`）
+- [x] main から test/mysql を作り、TODO.md の PR #15 のマージ・タグ v0.1.0 の記録を最初のコミットに含める（ユーザー承認済みの方法）
+- [ ] docker に MySQL 8.0 と Redmine 5.1.3（Ruby 3.0.2）の構成を足す（profile 付き。既存の 5.1・6.x・PostgreSQL のコンテナとデータは壊さない）。余力があれば 6.x も
+- [ ] make test-mysql にまとめる
+- [ ] MySQL でテスト全体を実行する（5.1.3 必須、6.x は余力があれば）
+- [ ] プラグインのマイグレーションのアップとダウン（VERSION=0）を MySQL で確かめる
+- [ ] production で起動し、Playwright でボード画面の表示と D&D の保存を確かめる
+- [ ] 失敗や不具合があれば、直す前にユーザーに報告して止まる
+- [ ] README の「対応する Redmine」を確かめた範囲に合わせて直し、CHANGELOG の Unreleased に書く
+- [ ] /usr/bin/make test と /usr/bin/make lint を通す
+- [ ] ローカルのコミットまで（push・PR はユーザーの承認後）
 
 - [x] ボード設定（プロジェクトごと: 列数・枠名・既定の枠・終了済みの置き場・終了済みの表示範囲・週の始まり）と、最も近い祖先のボードを使う規則
 - [x] 全体設定（ステータス色・既定の枠テンプレート）の画面（色をカードに使うのは Task 7）
