@@ -1,0 +1,11 @@
+# MySQL で確かめる Redmine 6.x（最新）のイメージ。公式イメージに mysql2 と development / test の gem を足す。
+FROM redmine:6
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends build-essential default-libmysqlclient-dev libyaml-dev git \
+ && rm -rf /var/lib/apt/lists/*
+
+# Redmine の Gemfile は config/database.yml を読んで DB アダプタの gem を選ぶ。
+COPY database.yml config/database.yml
+RUN bundle config unset without \
+ && bundle install --jobs 4

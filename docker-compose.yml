@@ -54,5 +54,58 @@ services:
     ports:
       - "127.0.0.1:${PK_PORT_R6:-3061}:3000"
 
+  # MySQL で確かめる構成。profile を付けたので make up では起動しない（make up-mysql・make test-mysql）。
+  mysql:
+    profiles: ["mysql"]
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: mysql
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-pmysql"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  # 利用者の業務環境に近い Redmine 5.1.3（Ruby 3.0.2・Rails 6.1.7.10・unicorn・production）。
+  redmine513-mysql:
+    profiles: ["mysql"]
+    build:
+      context: docker/mysql
+      dockerfile: Dockerfile.r513
+    image: redmine_personal_kanban-redmine513-mysql
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PK_DB_HOST: mysql
+      PK_DB_PREFIX: redmine513
+      RAILS_SERVE_STATIC_FILES: "1"
+    volumes:
+      - .:/usr/src/redmine/plugins/redmine_personal_kanban
+    command: ["pk-start"]
+    ports:
+      - "127.0.0.1:${PK_PORT_R513_MYSQL:-3513}:3000"
+
+  # Redmine 6.x（最新）の MySQL 版。テストだけに使う（サーバーは起動しない）。
+  redmine6-mysql:
+    profiles: ["mysql"]
+    build:
+      context: docker/mysql
+      dockerfile: Dockerfile.r6
+    image: redmine_personal_kanban-redmine6-mysql
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PK_DB_HOST: mysql
+      PK_DB_PREFIX: redmine6
+    volumes:
+      - .:/usr/src/redmine/plugins/redmine_personal_kanban
+    entrypoint: []
+    command: ["true"]
+
 volumes:
   db-data:
+  mysql-data:

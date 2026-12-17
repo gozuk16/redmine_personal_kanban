@@ -4,11 +4,12 @@ SHELL   := /bin/bash
 COMPOSE := $(DOCKER) compose
 PLUGIN  := redmine_personal_kanban
 # テストDBは毎回作り直す。テストの実行でスキーマが読み込み直され、プラグインのマイグレーションの記録が消えるため。
-RUN_TEST = $(COMPOSE) run --rm -e RAILS_ENV=test $(1) bash -c '\
+# 2つ目の引数で compose のコマンドを変えられる（MySQL の構成は profile を付けて呼ぶ）。
+RUN_TEST = $(or $(2),$(COMPOSE)) run --rm -e RAILS_ENV=test $(1) bash -c '\
 	bin/rails db:drop db:create db:migrate redmine:plugins:migrate >/dev/null && \
 	bin/rails redmine:plugins:test NAME=$(PLUGIN)'
 
-.PHONY: help build up down logs ps test test-r5 test-r6 lint console-r5 console-r6 clean-db
+.PHONY: help build up down logs ps test test-r5 test-r6 test-mysql test-r513-mysql test-r6-mysql up-mysql down-mysql logs-mysql lint console-r5 console-r6 clean-db
 
 help: ## コマンドの一覧
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-12s %s\n", $$1, $$2}'
@@ -35,6 +36,28 @@ test-r5: ## Redmine 5.1 でテストを実行する
 
 test-r6: ## Redmine 6.x でテストを実行する
 	$(call RUN_TEST,redmine6)
+
+# MySQL で確かめる構成（docker-compose.yml の profile mysql）。PostgreSQL のコンテナとデータには触れない。
+COMPOSE_MYSQL := $(COMPOSE) --profile mysql
+
+test-mysql: test-r513-mysql test-r6-mysql ## プラグインのテストを MySQL 8.0 で実行する（Redmine 5.1.3 と 6.x）
+
+test-r513-mysql: ## MySQL 8.0 + Redmine 5.1.3（Ruby 3.0.2）でテストを実行する
+	$(COMPOSE_MYSQL) build redmine513-mysql
+	$(call RUN_TEST,redmine513-mysql,$(COMPOSE_MYSQL))
+
+test-r6-mysql: ## MySQL 8.0 + Redmine 6.x でテストを実行する
+	$(COMPOSE_MYSQL) build redmine6-mysql
+	$(call RUN_TEST,redmine6-mysql,$(COMPOSE_MYSQL))
+
+up-mysql: ## MySQL 8.0 + Redmine 5.1.3 を production・unicorn で起動する（http://127.0.0.1:3513）
+	$(COMPOSE_MYSQL) up -d --build mysql redmine513-mysql
+
+down-mysql: ## MySQL の構成を止める（MySQL のデータは残す）
+	$(COMPOSE_MYSQL) stop mysql redmine513-mysql
+
+logs-mysql: ## MySQL の構成の Redmine 5.1.3 のログを表示する
+	$(COMPOSE_MYSQL) logs -f --tail=200 redmine513-mysql
 
 lint: ## RuboCop を実行する（Redmine 6.x のイメージの RuboCop を使う）
 	$(COMPOSE) run --rm --no-deps redmine6 bash -c 'cd plugins/$(PLUGIN) && bundle exec --gemfile=/usr/src/redmine/Gemfile rubocop --ignore-parent-exclusion'

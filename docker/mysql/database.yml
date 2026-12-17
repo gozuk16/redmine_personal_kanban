@@ -1,0 +1,20 @@
+# MySQL 用。development と production は同じ DB を使う（seed_demo.rb を development で入れ、production で開くため）。
+<% prefix = ENV.fetch('PK_DB_PREFIX', 'redmine') %>
+default: &default
+  adapter: mysql2
+  encoding: utf8mb4
+  host: <%= ENV.fetch('PK_DB_HOST', 'mysql') %>
+  username: root
+  password: mysql
+
+development:
+  <<: *default
+  database: <%= prefix %>
+
+production:
+  <<: *default
+  database: <%= prefix %>
+
+test:
+  <<: *default
+  database: <%= prefix %>_test
