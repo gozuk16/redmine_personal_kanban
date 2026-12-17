@@ -260,15 +260,18 @@
 
 ### MySQL でのテスト（ブランチ `test/mysql`）
 - [x] main から test/mysql を作り、TODO.md の PR #15 のマージ・タグ v0.1.0 の記録を最初のコミットに含める（ユーザー承認済みの方法）
-- [ ] docker に MySQL 8.0 と Redmine 5.1.3（Ruby 3.0.2）の構成を足す（profile 付き。既存の 5.1・6.x・PostgreSQL のコンテナとデータは壊さない）。余力があれば 6.x も
-- [ ] make test-mysql にまとめる
-- [ ] MySQL でテスト全体を実行する（5.1.3 必須、6.x は余力があれば）
-- [ ] プラグインのマイグレーションのアップとダウン（VERSION=0）を MySQL で確かめる
-- [ ] production で起動し、Playwright でボード画面の表示と D&D の保存を確かめる
-- [ ] 失敗や不具合があれば、直す前にユーザーに報告して止まる
-- [ ] README の「対応する Redmine」を確かめた範囲に合わせて直し、CHANGELOG の Unreleased に書く
-- [ ] /usr/bin/make test と /usr/bin/make lint を通す
-- [ ] ローカルのコミットまで（push・PR はユーザーの承認後）
+- [x] docker に MySQL 8.0 と Redmine 5.1.3（Ruby 3.0.2・Rails 6.1.7.10・unicorn）と 6.x の構成を足す（profile mysql。`docker/mysql/`。5.1.3 は concurrent-ruby を 1.3.5 未満に固定しないと Rails 6.1 が起動しない）
+- [x] make test-mysql（test-r513-mysql・test-r6-mysql）と up-mysql・down-mysql・logs-mysql にまとめる
+- [x] 失敗や不具合があれば、直す前にユーザーに報告して止まる
+  - 不具合: Ruby 3.0 で構文エラー（`app/helpers/personal_kanban_helper.rb:46-47` の無名の `**`、`test/functional/personal_kanban_controller_test.rb:883,888` の無名の `&`）。helper のほうは production の起動（eager_load）で SyntaxError になり Redmine が起動しない。RuboCop の TargetRubyVersion 3.2 が無名の引数を求めたのが元
+  - ユーザー決定（2026-12-18）: 推奨案 A（`**options` と `&block` に直し、TargetRubyVersion を 3.0 にする）。0.1.1 として出す。業務環境の Ruby は 3.0.2 で確定
+- [x] 2か所を直し、TargetRubyVersion を 3.0 にする。init.rb の version を 0.1.1 にする
+- [x] MySQL でテスト全体を実行する: 5.1.3（Ruby 3.0.2・Rails 6.1.7.10）300 件、6.x（6.1.7・Ruby 3.4・Rails 7.2）300 件、すべて通った
+- [x] プラグインのマイグレーションのアップ・ダウン（VERSION=0）・再アップを MySQL（5.1.3・6.x）で確かめる（確認用の DB で。テーブル・記録・列・索引が消えて戻ることを確かめ、DB は消した）
+- [x] 5.1.3 + MySQL を production・unicorn で起動し、Playwright でボード画面の表示と D&D の保存を確かめる（MySQL の新しい DB に seed_demo.rb を development で入れた。枠をまたぐ移動と枠の中の並べ替えが再読み込み後も残り、MySQL の位置レコードにも入った。コンソールのエラーなし）
+- [x] README の「対応する Redmine」（Ruby の下限 3.0、確かめた Ruby・DB の組み合わせ）と開発環境、CHANGELOG の 0.1.1 を書く
+- [x] /usr/bin/make test（5.1・6.x 各 300 件）、/usr/bin/make test-mysql（5.1.3・6.x 各 300 件）、/usr/bin/make lint を通す
+- [x] ローカルのコミットまで（push・PR・タグ v0.1.1 はユーザーの承認後）
 
 - [x] ボード設定（プロジェクトごと: 列数・枠名・既定の枠・終了済みの置き場・終了済みの表示範囲・週の始まり）と、最も近い祖先のボードを使う規則
 - [x] 全体設定（ステータス色・既定の枠テンプレート）の画面（色をカードに使うのは Task 7）

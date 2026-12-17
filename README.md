@@ -42,12 +42,14 @@
 
 ## 対応する Redmine
 
-| Redmine | 動作を確かめた版 |
-|---------|------------------|
-| 5.1 | 5.1.12 |
-| 6.1 | 6.1.7 |
+| Redmine | 動作を確かめた版 | Ruby | データベース |
+|---------|------------------|------|--------------|
+| 5.1 | 5.1.12 | 3.2 | PostgreSQL 16 |
+| 5.1 | 5.1.3 | 3.0.2 | MySQL 8.0 |
+| 6.1 | 6.1.7 | 3.4 | PostgreSQL 16、MySQL 8.0 |
 
-- データベースは PostgreSQL 16 で確かめました。MySQL と SQLite では確かめていません。
+- Ruby は 3.0 以降が必要です。
+- データベースは PostgreSQL 16 と MySQL 8.0 で確かめました。SQLite では確かめていません。
 - 6.0 では動作を確かめていません。
 - 画面の言語は日本語と英語に対応しています。
 
@@ -159,12 +161,15 @@ OrbStack（または Docker）と Docker Compose が必要です。
 ```sh
 make up        # Redmine 5.1 を http://localhost:3051、6.x を http://127.0.0.1:3061 で起動する
 make test      # プラグインのテストを 5.1 と 6.x の両方で実行する（5.1 が失敗しても 6.x を実行するには make -k test）
+make test-mysql  # プラグインのテストを MySQL 8.0 で実行する（Redmine 5.1.3 + Ruby 3.0.2 と 6.x）
+make up-mysql  # Redmine 5.1.3 + MySQL 8.0 を production・unicorn で http://127.0.0.1:3513 に起動する
 make lint      # RuboCop を実行する
 make help      # コマンドの一覧
 ```
 
 - 開発用の管理者は `admin` / `admin1234` です。
 - 2つの版を同じホスト名で開くと、ポートが違ってもセッション Cookie が共有され、片方を開くともう片方のログインが外れます。上の例のように `localhost` と `127.0.0.1` で開き分けてください。
+- MySQL の構成（`docker/mysql/`）は Compose の profile `mysql` に入れてあり、`make up` では起動しません。PostgreSQL の構成とはコンテナもデータも分かれています。
 - 確認用のプロジェクトとチケットは `docker/seed_demo.rb` で作れます（開発環境専用）。
 - 設計の判断は `docs/superpowers/specs/2026-12-09-personal-kanban-design.md` に、更新履歴は `CHANGELOG.md` にあります。
 
