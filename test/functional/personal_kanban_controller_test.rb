@@ -880,12 +880,12 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
   end
 
   # ボード画面を開いたときに、チケットのテーブルを読んだ回数。識別子の引用符は DB ごとに違うので問わない。
-  def issue_select_count(&)
+  def issue_select_count(&block)
     count = 0
     counter = lambda do |*, payload|
       count += 1 if payload[:sql].match?(/\ASELECT .*FROM [`"]?issues[`"]?\s/m) && payload[:name] != 'SCHEMA'
     end
-    ActiveSupport::Notifications.subscribed(counter, 'sql.active_record', &)
+    ActiveSupport::Notifications.subscribed(counter, 'sql.active_record', &block)
     count
   end
 
