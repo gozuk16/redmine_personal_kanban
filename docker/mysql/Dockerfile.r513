@@ -1,0 +1,20 @@
+# MySQL で確かめる Redmine 5.1.3 のイメージ。利用者の業務環境に近い構成にする
+# （Ruby 3.0.2・Rails 6.1.7.10・MySQL・unicorn）。テストを走らせるため、development / test の gem も入れる。
+FROM ruby:3.0.2-bullseye
+
+# bullseye-security の古い版は取れないことがあるので、要る開発用ライブラリだけを入れる。
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends default-libmysqlclient-dev \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /usr/src/redmine
+RUN curl -fsSL https://www.redmine.org/releases/redmine-5.1.3.tar.gz | tar xz --strip-components=1 \
+ && sed -i "s/gem 'rails', '6.1.7.8'/gem 'rails', '6.1.7.10'/" Gemfile \
+ && printf "gem 'unicorn'\n# concurrent-ruby 1.3.5 から logger を読み込まなくなり、Rails 6.1 が起動しないため。\ngem 'concurrent-ruby', '< 1.3.5'\n" > Gemfile.local
+
+# Redmine の Gemfile は config/database.yml を読んで DB アダプタの gem を選ぶ。
+COPY database.yml config/database.yml
+RUN bundle install --jobs 4
+
+COPY start.sh /usr/local/bin/pk-start
+RUN chmod +x /usr/local/bin/pk-start

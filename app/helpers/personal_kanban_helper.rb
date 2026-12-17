@@ -43,7 +43,7 @@ module PersonalKanbanHelper
   end
 
   # 6.x はアイコンを SVG のスプライトで描く。5.1 には sprite_icon がないので文字だけにする。
-  def personal_kanban_icon(icon, label = nil, **)
-    respond_to?(:sprite_icon) ? sprite_icon(icon, label, **) : label.to_s
+  def personal_kanban_icon(icon, label = nil, **options)
+    respond_to?(:sprite_icon) ? sprite_icon(icon, label, **options) : label.to_s
   end
 end

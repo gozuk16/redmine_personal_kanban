@@ -251,7 +251,27 @@
 - [x] `init.rb` の version を 0.1.0 にし、CHANGELOG に 0.1.0 を立てる（それまでの Unreleased の記録は「0.1.0 までの開発の記録」として残した）
 - [x] make test（5.1・6.x 各 300 件）と make lint を通す
 - [x] ローカルのコミットまで（push・PR・タグ付けはユーザーの承認後）
-- [ ] push と PR 作成、タグ v0.1.0（ユーザーの承認待ち）
+- [x] push と PR #15 作成（ユーザー承認 2026-12-16）
+- [x] PR #15 のマージ（マージコミット方式。マージコミット 77d857f）。ブランチ docs/release-0.1.0 をローカルとリモートから削除
+- [x] 注釈付きタグ v0.1.0 をマージコミット 77d857f に付けて push（GitHub の Release は作らない。CHANGELOG の日付は 2026-12-16 のまま）
+
+### 調査: Redmine 5.1.3 + MySQL の本番で起動後のトップページが NoMethodError（'format'）で落ちる
+- [x] 別のプラグイン（redmine_issue_tree が nil に format を呼んだ）が原因で、personal kanban とは関係なかった（ユーザー判断 2026-12-17）。調査はここで終える
+
+### MySQL でのテスト（ブランチ `test/mysql`）
+- [x] main から test/mysql を作り、TODO.md の PR #15 のマージ・タグ v0.1.0 の記録を最初のコミットに含める（ユーザー承認済みの方法）
+- [x] docker に MySQL 8.0 と Redmine 5.1.3（Ruby 3.0.2・Rails 6.1.7.10・unicorn）と 6.x の構成を足す（profile mysql。`docker/mysql/`。5.1.3 は concurrent-ruby を 1.3.5 未満に固定しないと Rails 6.1 が起動しない）
+- [x] make test-mysql（test-r513-mysql・test-r6-mysql）と up-mysql・down-mysql・logs-mysql にまとめる
+- [x] 失敗や不具合があれば、直す前にユーザーに報告して止まる
+  - 不具合: Ruby 3.0 で構文エラー（`app/helpers/personal_kanban_helper.rb:46-47` の無名の `**`、`test/functional/personal_kanban_controller_test.rb:883,888` の無名の `&`）。helper のほうは production の起動（eager_load）で SyntaxError になり Redmine が起動しない。RuboCop の TargetRubyVersion 3.2 が無名の引数を求めたのが元
+  - ユーザー決定（2026-12-18）: 推奨案 A（`**options` と `&block` に直し、TargetRubyVersion を 3.0 にする）。0.1.1 として出す。業務環境の Ruby は 3.0.2 で確定
+- [x] 2か所を直し、TargetRubyVersion を 3.0 にする。init.rb の version を 0.1.1 にする
+- [x] MySQL でテスト全体を実行する: 5.1.3（Ruby 3.0.2・Rails 6.1.7.10）300 件、6.x（6.1.7・Ruby 3.4・Rails 7.2）300 件、すべて通った
+- [x] プラグインのマイグレーションのアップ・ダウン（VERSION=0）・再アップを MySQL（5.1.3・6.x）で確かめる（確認用の DB で。テーブル・記録・列・索引が消えて戻ることを確かめ、DB は消した）
+- [x] 5.1.3 + MySQL を production・unicorn で起動し、Playwright でボード画面の表示と D&D の保存を確かめる（MySQL の新しい DB に seed_demo.rb を development で入れた。枠をまたぐ移動と枠の中の並べ替えが再読み込み後も残り、MySQL の位置レコードにも入った。コンソールのエラーなし）
+- [x] README の「対応する Redmine」（Ruby の下限 3.0、確かめた Ruby・DB の組み合わせ）と開発環境、CHANGELOG の 0.1.1 を書く
+- [x] /usr/bin/make test（5.1・6.x 各 300 件）、/usr/bin/make test-mysql（5.1.3・6.x 各 300 件）、/usr/bin/make lint を通す
+- [x] ローカルのコミットまで（push・PR・タグ v0.1.1 はユーザーの承認後）
 
 - [x] ボード設定（プロジェクトごと: 列数・枠名・既定の枠・終了済みの置き場・終了済みの表示範囲・週の始まり）と、最も近い祖先のボードを使う規則
 - [x] 全体設定（ステータス色・既定の枠テンプレート）の画面（色をカードに使うのは Task 7）

@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-18
+
+Ruby 3.0 で Redmine が起動しない不具合を直した。Redmine 5.1.3（Ruby 3.0.2）と 6.1（6.1.7）で、MySQL 8.0 でも動作を確かめた。
+
+### 修正
+- Ruby 3.0 で、このプラグインを入れた Redmine が production で起動しない不具合を直した。`app/helpers/personal_kanban_helper.rb` が Ruby 3.2 からの書き方（無名の `**` の引き渡し）を使っていて、eager_load で SyntaxError になっていた。`redmine:plugins:migrate` は通るため、起動して初めて分かる。テストの Ruby 3.1 からの書き方（無名の `&` の引き渡し）も直した
+
+### 変更
+- RuboCop の `TargetRubyVersion` を 3.2 から 3.0 にした。Ruby 3.0 で書けない構文を `make lint` が構文エラーとして報告する
+- README の「対応する Redmine」に Ruby の下限（3.0）と、確かめた Ruby・データベースの組み合わせを書いた
+
+### 追加
+- MySQL 8.0 で確かめる開発環境（`docker/mysql/`、Compose の profile `mysql`）。Redmine 5.1.3（Ruby 3.0.2・Rails 6.1.7.10・unicorn）と 6.x
+- `make test-mysql`（`test-r513-mysql`・`test-r6-mysql`）、`make up-mysql`・`down-mysql`・`logs-mysql`
+
 ## [0.1.0] - 2026-12-16
 
 最初の公開版。Redmine 5.1（5.1.12）と 6.1（6.1.7）で動作を確かめた。
