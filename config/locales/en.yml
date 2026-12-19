@@ -90,6 +90,12 @@ en:
   label_personal_kanban_closed_range_this_week: "this week, starting %{day}"
   label_personal_kanban_closed_range_all: All
   text_personal_kanban_select_one_issue: Select one issue to show its comments.
+  text_personal_kanban_start_date_eve: The start date is the next working day
+  text_personal_kanban_start_date_today: The start date is today
+  text_personal_kanban_start_date_past: The start date has passed, but the issue has not been started
+  text_personal_kanban_due_date_eve: The due date is the next working day
+  text_personal_kanban_due_date_today: The due date is today
+  text_personal_kanban_due_date_past: The due date has passed
   label_personal_kanban_private_note: Private
   label_personal_kanban_all_notes: See all
   error_personal_kanban_invalid_move: Could not save the order. Reload the page and move the card again.

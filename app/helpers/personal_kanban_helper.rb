@@ -1,6 +1,19 @@
 # frozen_string_literal: true
 
 module PersonalKanbanHelper
+  # カードの項目の値。開始日・期日は、前日・当日・過ぎたで色の class と説明の title を付ける（設計メモ 4.15）。
+  def personal_kanban_card_value(column, issue, content)
+    state = personal_kanban_date_urgency.state(issue, column.name)
+    return content unless state
+
+    tag.span(content, class: "personal-kanban-date-#{state}", title: l(:"text_personal_kanban_#{column.name}_#{state}"))
+  end
+
+  # 今日（見る人のタイムゾーン）と休業日を、1回の表示で1度だけ読む。
+  def personal_kanban_date_urgency
+    @personal_kanban_date_urgency ||= RedminePersonalKanban::DateUrgency.new(User.current.today)
+  end
+
   # 表示項目（カードの項目の設定。設計メモ 4.14）のうちカードに並べるもの。
   # 常に出す ID・件名・ステータスと、行の見出しと重なる「行にする項目」は出さない。
   def personal_kanban_card_columns(query, row_field)

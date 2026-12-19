@@ -22,7 +22,7 @@
     <% content = column_content(column, issue) %>
     <% next if content.blank? %>
     <div class="personal-kanban-card-field <%= column.css_classes %>">
-      <span class="label"><%= column.caption %>:</span> <%= content %>
+      <span class="label"><%= column.caption %>:</span> <%= personal_kanban_card_value(column, issue, content) %>
     </div>
   <% end %>
 </div>

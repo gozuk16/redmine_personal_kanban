@@ -53,6 +53,11 @@
 .personal-kanban-card-field { display: flow-root; }
 .personal-kanban-card-field table.progress { float: none; display: inline-table; vertical-align: middle; margin: 0 4px 0 0; }
 .personal-kanban-card-field p.percent { display: inline; }
+/* 開始日・期日の色（設計メモ 4.15）。前日=黄土、当日=橙、過ぎた=赤（本体の期限切れと同じ）。選択中のカードでは外す */
+.personal-kanban-date-eve { color: #a07800; }
+.personal-kanban-date-today { color: #d35400; font-weight: bold; }
+.personal-kanban-date-past { color: #c22; font-weight: bold; }
+.personal-kanban-card.context-menu-selection [class^="personal-kanban-date-"] { color: inherit; }
 /* ウォッチャー（6.x）は ul で描かれるので、行頭の点を出さずにラベルの右へ「、」区切りで並べる */
 .personal-kanban-card-field ul { display: inline; margin: 0; padding: 0; list-style: none; }
 .personal-kanban-card-field li { display: inline; }
