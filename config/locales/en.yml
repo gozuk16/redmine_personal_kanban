@@ -61,7 +61,7 @@ en:
   label_personal_kanban_lane_position: "%{row}, column %{column}"
   text_personal_kanban_delete_confirmation: Deleting the board settings discards the card order of this board. Are you sure?
   text_personal_kanban_template_hint: Initial values for new board settings. Changing the number of columns adds or removes lanes at the right end of each row when you apply.
-  text_personal_kanban_status_color_hint: "Use the #rrggbb format. Leave blank to use the default color (gray for open issues, green for closed issues)."
+  text_personal_kanban_status_color_hint: "Use the #rrggbb format. Leave blank to use the default color shown in the field. Default colors follow the order of statuses, separately for open and closed statuses."
   notice_personal_kanban_board_created_concurrently: Another user created the board settings at the same time. Check the settings and save again.
   label_personal_kanban_unassigned: Unassigned
   label_personal_kanban_collapse_lane: Collapse

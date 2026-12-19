@@ -24,16 +24,17 @@ module PersonalKanbanHelper
     @root_issues[issue.root_id] unless issue.root_id == issue.id
   end
 
-  # 全体設定のステータスの色は、サーバー側で検証していない。この形の値だけを CSS に渡す。
-  STATUS_COLOR_FORMAT = /\A#\h{6}\z/
+  # ステータス ID → カードの左端の色（RedminePersonalKanban::StatusColors）。全体設定の画面でも使う。
+  def personal_kanban_status_colors
+    @personal_kanban_status_colors ||=
+      RedminePersonalKanban::StatusColors.resolve(IssueStatus.sorted.to_a,
+                                                  Setting.plugin_redmine_personal_kanban['status_colors'])
+  end
 
-  # カードの style。色が設定されていなければ nil（CSS の既定の色になる）。
+  # カードの style。ステータスが見つからなければ nil（CSS の既定の色になる）。
   def personal_kanban_status_color_style(issue)
-    @personal_kanban_status_colors ||= Setting.plugin_redmine_personal_kanban['status_colors']
-    return unless @personal_kanban_status_colors.is_a?(Hash)
-
-    color = @personal_kanban_status_colors[issue.status_id.to_s]
-    "--pk-status-color: #{color}" if color.is_a?(String) && color.match?(STATUS_COLOR_FORMAT)
+    color = personal_kanban_status_colors[issue.status_id]
+    "--pk-status-color: #{color}" if color
   end
 
   # ドラッグで並べ替えられる行か。未割り当て行と、並べ替えの権限のない行は動かせない。

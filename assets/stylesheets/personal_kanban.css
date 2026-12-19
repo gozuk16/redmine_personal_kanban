@@ -4,6 +4,8 @@
 .personal-kanban-lane-grid > label { float: left; width: 175px; margin-left: -180px; text-align: right; font-weight: bold; }
 .personal-kanban-lane-grid th { text-align: right; padding-right: 0.5em; font-weight: normal; white-space: nowrap; }
 .personal-kanban-board-source { margin: 0.5em 0; }
+/* 全体設定のステータスの色の見本（カードの左端の色） */
+.personal-kanban-status-color-sample { display: inline-block; width: 4px; height: 1.6em; margin-left: 0.5em; vertical-align: middle; border-radius: 1px; }
 
 /* ボード: 行ごとに、N 列 × 2 段の枠を並べる */
 .personal-kanban-row { margin: 1em 0 1.5em; }
@@ -28,7 +30,8 @@
   box-shadow: 0 3px 0 -1px #fff, 0 3px 0 0 #d7d7d7, 0 6px 0 -1px #fff, 0 6px 0 0 #d7d7d7; }
 .personal-kanban-lane-more:hover, .personal-kanban-lane-more:focus-visible { background: #f0f5fa; }
 .personal-kanban-cards { flex: 1; display: flex; flex-direction: column; gap: 0.4em; min-height: 2em; }
-/* ステータスの色は全体設定の値をカードの --pk-status-color で受け取る。未設定なら未完了はグレー、終了は緑 */
+/* ステータスの色はカードの --pk-status-color で受け取る（RedminePersonalKanban::StatusColors）。
+   下の色は、ステータスが見つからないときだけ使う */
 .personal-kanban-card { background: #fff; border: 1px solid #d7d7d7; border-left: 4px solid var(--pk-status-color, #a0a0a0); border-radius: 3px; padding: 0.3em 0.5em; font-size: 0.9em; }
 .personal-kanban-card.closed { border-left-color: var(--pk-status-color, #6cb36c); }
 .personal-kanban-card-header { display: flex; justify-content: space-between; gap: 0.5em; }

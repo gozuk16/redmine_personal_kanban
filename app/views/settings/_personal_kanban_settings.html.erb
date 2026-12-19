@@ -54,12 +54,18 @@
 <fieldset class="box">
   <legend><%= l(:label_personal_kanban_status_colors) %></legend>
   <p><em class="info"><%= l(:text_personal_kanban_status_color_hint) %></em></p>
-  <% IssueStatus.sorted.each do |status| %>
+  <%# 空欄なら使う既定の色を、欄の薄い文字で見せる。色見本は、いまカードに使う色（保存した値か既定の色） %>
+  <% statuses = IssueStatus.sorted.to_a %>
+  <% defaults = RedminePersonalKanban::StatusColors.defaults(statuses) %>
+  <% colors = RedminePersonalKanban::StatusColors.resolve(statuses, settings['status_colors']) %>
+  <% statuses.each do |status| %>
     <p>
       <label for="settings_status_colors_<%= status.id %>"><%= status.name %></label>
-      <%= text_field_tag "settings[status_colors][#{status.id}]", (settings['status_colors'] || {})[status.id.to_s],
-                         size: 8, placeholder: '#rrggbb', pattern: '#[0-9a-fA-F]{6}',
-                         id: "settings_status_colors_#{status.id}" %>
+      <%= text_field_tag "settings[status_colors][#{status.id}]",
+                         (settings['status_colors'].is_a?(Hash) ? settings['status_colors'] : {})[status.id.to_s],
+                         size: 8, placeholder: defaults[status.id], pattern: '#[0-9a-fA-F]{6}',
+                         id: "settings_status_colors_#{status.id}" %><span
+        class="personal-kanban-status-color-sample" style="background-color: <%= colors[status.id] %>"></span>
     </p>
   <% end %>
 </fieldset>
