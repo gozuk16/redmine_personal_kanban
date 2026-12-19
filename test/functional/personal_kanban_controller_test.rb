@@ -505,6 +505,37 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_select "#{date_value(3, 'due_date')} [class^=personal-kanban-date-]", 0
   end
 
+  # 色が付いた期日だけ、日付の後ろに時計のアイコンを出す（6.x は本体の time、5.1 は同梱の SVG）
+  def test_colored_due_date_has_clock_icon_but_start_date_does_not
+    set_card_columns(1, %w[start_date due_date])
+    create_board
+    Issue.find(2).update_columns(start_date: Date.new(2026, 12, 9), due_date: Date.new(2026, 12, 1))
+
+    travel_to(WEDNESDAY) { show }
+
+    assert_select "#{date_value(2, 'due_date')} span.personal-kanban-date-past" do
+      assert_select 'svg.personal-kanban-clock[aria-hidden=true]', 1
+      if Redmine::VERSION::MAJOR >= 6
+        assert_select 'svg.personal-kanban-clock use[href$=?]', '#icon--time'
+      else
+        assert_select 'svg.personal-kanban-clock path', 2
+      end
+    end
+    assert_select "#{date_value(2, 'start_date')} span.personal-kanban-date-today"
+    assert_select "#{date_value(2, 'start_date')} svg", 0
+  end
+
+  def test_uncolored_due_date_has_no_clock_icon
+    set_card_columns(1, %w[due_date])
+    create_board
+    Issue.find(2).update_columns(due_date: Date.new(2026, 12, 25))
+
+    travel_to(WEDNESDAY) { show }
+
+    assert_select date_value(2, 'due_date')
+    assert_select "#{date_value(2, 'due_date')} svg", 0
+  end
+
   def test_dates_far_ahead_are_not_colored
     set_card_columns(1, %w[due_date])
     create_board

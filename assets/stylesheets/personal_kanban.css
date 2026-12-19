@@ -58,6 +58,13 @@
 .personal-kanban-date-today { color: #d35400; font-weight: bold; }
 .personal-kanban-date-past { color: #c22; font-weight: bold; }
 .personal-kanban-card.context-menu-selection [class^="personal-kanban-date-"] { color: inherit; }
+/* 色の付いた期日の後ろの時計。6.x の本体の svg.icon-svg の灰の線を、日付の文字と同じ色にする */
+.personal-kanban-card-field svg.personal-kanban-clock {
+  width: 14px; height: 14px; margin-left: 3px; vertical-align: -2px;
+  fill: none; stroke: currentColor; stroke-width: 2;
+}
+/* 6.x の本体は選択中の行の svg.icon-svg を !important で白にするので、選択中も日付の文字と同じ色に戻す */
+.personal-kanban-card.context-menu-selection svg.personal-kanban-clock { stroke: currentColor !important; }
 /* ウォッチャー（6.x）は ul で描かれるので、行頭の点を出さずにラベルの右へ「、」区切りで並べる */
 .personal-kanban-card-field ul { display: inline; margin: 0; padding: 0; list-style: none; }
 .personal-kanban-card-field li { display: inline; }
