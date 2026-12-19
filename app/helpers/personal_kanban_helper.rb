@@ -10,6 +10,9 @@ module PersonalKanbanHelper
     query.inline_columns.reject { |column| hidden.include?(column.name) }
   end
 
+  # 折りたたんだ枠で見せるカードの数。これより多い枠にだけ折りたたみのボタンを出す（personal_kanban.js）。
+  LANE_COLLAPSED_VISIBLE_CARDS = 3
+
   # 「終了済みのチケット」の選択肢（RedminePersonalKanban::ClosedFilter）。
   def personal_kanban_closed_filter_options(board)
     RedminePersonalKanban::ClosedFilter::OPTIONS.map { |option| [option.label(board), option.key] }

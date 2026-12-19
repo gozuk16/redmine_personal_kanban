@@ -47,7 +47,13 @@
         <%# ドラッグで並べ替えたときに呼ぶ API と、送る値（personal_kanban.js） %>
         <%= tag.div class: 'personal-kanban-board',
                     data: { positions_url: project_personal_kanban_positions_path(@project), row_field: @row_field,
-                            error_message: l(:error_personal_kanban_invalid_move) } do %>
+                            error_message: l(:error_personal_kanban_invalid_move),
+                            # 枠の折りたたみ。折りたたんだ枠はこのブラウザに、プロジェクトごとに覚える
+                            collapse_storage_key: "redmine_personal_kanban.collapsed_lanes.#{@project.id}",
+                            collapsed_visible_cards: PersonalKanbanHelper::LANE_COLLAPSED_VISIBLE_CARDS,
+                            collapse_label: l(:label_personal_kanban_collapse_lane),
+                            expand_label: l(:label_personal_kanban_expand_lane),
+                            more_cards_label: l(:label_personal_kanban_more_cards) } do %>
           <%= render partial: 'personal_kanban/row', collection: @board_view.rows,
                      locals: { columns: personal_kanban_card_columns(@query, @row_field) } %>
         <% end %>
