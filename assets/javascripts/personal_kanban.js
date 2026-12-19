@@ -105,8 +105,12 @@
     var stacked = collapsed ? Math.max($cards.length - visible, 0) : 0;
     var label = $board.attr(collapsed ? 'data-expand-label' : 'data-collapse-label');
 
+    // 隠したカードは右クリックのメニューの対象から外す。本体の context_menu.js は Shift クリックの範囲選択で
+    // .hascontextmenu を DOM の順に全部たどるので、外さないと見えないチケットまで一括操作に入るため
     $cards.each(function (index) {
-      $(this).toggleClass('personal-kanban-card-stacked', collapsed && index >= visible);
+      var stackedCard = collapsed && index >= visible;
+      $(this).toggleClass('personal-kanban-card-stacked', stackedCard).toggleClass('hascontextmenu', !stackedCard);
+      if (stackedCard) $(this).removeClass('context-menu-selection').find('input[name="ids[]"]').prop('checked', false);
     });
     $lane.find('.personal-kanban-lane-toggle')
       .prop('hidden', $cards.length <= visible)
@@ -133,6 +137,8 @@
       $lane.toggleClass('personal-kanban-lane-collapsed', collapsed);
       store.save(collapseId($lane), collapsed);
       renderCollapse($board, $lane);
+      // 帯から広げると帯が消えるので、キーボードの操作が続けられるようボタンへ移す
+      if (!collapsed) $lane.find('.personal-kanban-lane-toggle').trigger('focus');
     });
   }
 
