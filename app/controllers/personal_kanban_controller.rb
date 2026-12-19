@@ -3,8 +3,8 @@
 # ボードの表示（設計メモ 4.5・4.6）。チケットの絞り込みは本体の IssueQuery をそのまま使う。
 class PersonalKanbanController < ApplicationController
   ISSUE_LIMIT = 500
-  # ボード画面だけの選択。URL の条件には数えない（設計メモ 4.11）。
-  BOARD_OPTION_PARAMS = %w[row_field closed_range].freeze
+  # URL の条件に数えないパラメータ（設計メモ 4.11・4.14）。ボード画面だけの選択と、ボードでは効かない表示項目（c）。
+  NON_CONDITION_PARAMS = %w[row_field closed_range c].freeze
 
   menu_item :personal_kanban
   before_action :find_project_by_project_id, :authorize
@@ -25,6 +25,7 @@ class PersonalKanbanController < ApplicationController
 
     retrieve_board_query
     apply_board_scope
+    apply_card_columns
     read_view_options
     @board_view = build_board_view if @query.valid?
   end
@@ -57,7 +58,7 @@ class PersonalKanbanController < ApplicationController
   end
 
   def url_conditions?
-    (request.query_parameters.keys - BOARD_OPTION_PARAMS).any?
+    (request.query_parameters.keys - NON_CONDITION_PARAMS).any?
   end
 
   # 保存済みのクエリを使わず、URL でステータスも指定せずに開いたとき（「クリア」を含む）はステータスを「すべて」にし、
@@ -66,6 +67,14 @@ class PersonalKanbanController < ApplicationController
   def apply_board_scope
     @query.add_filter('status_id', '*', ['']) if @query.new_record? && !status_in_url?
     @query.add_filter('subproject_id', '*', ['']) unless @query.has_filter?('subproject_id')
+  end
+
+  # カードの項目は、クエリの表示項目ではなくプロジェクトごとの設定で決める（設計メモ 4.14）。
+  # 表示項目に入れておくと、本体の IssueQuery#issues が作業時間などをまとめて読む。保存はしない。
+  # 項目なし（空の配列）は、本体が「既定の表示項目」と扱わないよう、常に出す ID だけにする。
+  def apply_card_columns
+    names = RedminePersonalKanban::CardColumns.resolve(@project).names
+    @query.column_names = names && (names.presence || %w[id])
   end
 
   # f・fields で送られたフィルター、または本体の短縮形（?status_id=o）のステータス。

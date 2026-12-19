@@ -51,6 +51,29 @@
   </p>
 </fieldset>
 
+<%# カードの項目の全体の初期値（設計メモ 4.14）。プロジェクトとその親に設定がないときに使う %>
+<% card_columns_custom = settings['card_columns_mode'] == RedminePersonalKanban::CardColumns::GLOBAL_CUSTOM %>
+<% card_columns = RedminePersonalKanban::CardColumns.resolve_global %>
+<fieldset class="box">
+  <legend><%= l(:label_personal_kanban_card_columns) %></legend>
+  <p><em class="info"><%= l(:text_personal_kanban_global_card_columns_hint) %></em></p>
+  <p>
+    <label class="block">
+      <%= radio_button_tag 'settings[card_columns_mode]', 'default', !card_columns_custom %>
+      <%= l(:label_personal_kanban_card_columns_use_core) %>
+    </label>
+    <label class="block">
+      <%= radio_button_tag 'settings[card_columns_mode]', RedminePersonalKanban::CardColumns::GLOBAL_CUSTOM,
+                           card_columns_custom %>
+      <%= l(:label_personal_kanban_card_columns_set_here) %>
+    </label>
+  </p>
+  <div class="personal-kanban-card-columns-selection">
+    <%= render_query_columns_selection(RedminePersonalKanban::CardColumns.selection_query(nil, card_columns.names),
+                                       name: 'settings[card_columns]') %>
+  </div>
+</fieldset>
+
 <fieldset class="box">
   <legend><%= l(:label_personal_kanban_status_colors) %></legend>
   <p><em class="info"><%= l(:text_personal_kanban_status_color_hint) %></em></p>

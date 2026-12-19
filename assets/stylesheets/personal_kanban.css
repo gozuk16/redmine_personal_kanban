@@ -48,6 +48,15 @@
 .personal-kanban-card .subject { margin: 0.2em 0; overflow-wrap: anywhere; }
 .personal-kanban-card-field { color: #555; font-size: 0.9em; }
 .personal-kanban-card-field .label { color: #888; }
+/* 項目の値は本体の column_content で描く。進捗率のプログレスバー（table.progress）は本体の CSS で左に浮くので、
+   ラベルの右に並べて次の項目が回り込まないようにする。flow-root は、ほかの浮く要素も項目の中に収める */
+.personal-kanban-card-field { display: flow-root; }
+.personal-kanban-card-field table.progress { float: none; display: inline-table; vertical-align: middle; margin: 0 4px 0 0; }
+.personal-kanban-card-field p.percent { display: inline; }
+/* ウォッチャー（6.x）は ul で描かれるので、行頭の点を出さずにラベルの右へ「、」区切りで並べる */
+.personal-kanban-card-field ul { display: inline; margin: 0; padding: 0; list-style: none; }
+.personal-kanban-card-field li { display: inline; }
+.personal-kanban-card-field li + li::before { content: ", "; }
 .personal-kanban-view-options { margin: 0.5em 0; }
 .personal-kanban-view-options select + label { margin-left: 1.5em; }
 
@@ -67,3 +76,37 @@
 .personal-kanban-note .wiki p:first-child { margin-top: 0; }
 .personal-kanban-note .wiki p:last-child { margin-bottom: 0; }
 .personal-kanban-notes-all { margin: 0; text-align: right; }
+
+/* カードの項目の選択（設計メモ 4.14）。本体の表示項目選択を、6.x の #list-definition と同じく横に並べる */
+.personal-kanban-card-columns-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  margin: 6px 0;
+}
+
+.personal-kanban-card-columns-selection div.buttons button {
+  display: block;
+  width: 35px;
+}
+
+/* 全体設定の画面（.tabular）では、項目名の欄を左に寄せる本体の label の配置を外し、選択肢の行に揃える */
+.tabular .personal-kanban-card-columns-selection {
+  padding-left: 180px;
+}
+
+.tabular .personal-kanban-card-columns-selection label {
+  float: none;
+  position: static;
+  width: auto;
+  margin: 0;
+  text-align: left;
+  font-weight: normal;
+}
+
+.personal-kanban-card-columns-source {
+  display: block;
+  margin: 0 0 0.5em 1.8em;
+  color: #666;
+}

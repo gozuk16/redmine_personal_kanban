@@ -301,25 +301,135 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     end
   end
 
-  def test_card_shows_columns_selected_with_c
-    create_board
+  # --- カードの項目（設計メモ 4.14） ---
 
-    show(set_filter: 1, f: ['status_id'], op: { 'status_id' => '*' }, c: %w[priority tracker])
+  def set_card_columns(project_id, names)
+    PersonalKanbanProjectSetting.create!(project_id: project_id, card_columns: names)
+  end
 
-    assert_select ".personal-kanban-card[data-issue-id='2']" do
-      assert_select '.priority', text: /Normal/
-      assert_select '.tracker', text: /Feature request/
-      assert_select '.assigned_to', 0
+  # カードの項目の名前（画面の順）。行の見出しやフィルターの部品は含めない。
+  def card_field_classes(issue_id)
+    css_select(".personal-kanban-card[data-issue-id='#{issue_id}'] .personal-kanban-card-field").map do |field|
+      (field['class'].split - ['personal-kanban-card-field']).first
     end
   end
 
-  def test_card_does_not_repeat_row_field
+  def test_card_shows_columns_of_project_setting_in_order
+    set_card_columns(1, %w[tracker priority])
     create_board
 
-    show(set_filter: 1, f: ['status_id'], op: { 'status_id' => '*' }, c: %w[assigned_to priority])
+    show
+
+    assert_equal %w[tracker priority], card_field_classes(2)
+    assert_select ".personal-kanban-card[data-issue-id='2'] .priority", text: /Normal/
+  end
+
+  # 保存済みクエリに切り替えても、カードの項目は変わらない（ユーザー決定 2026-12-19）
+  def test_card_columns_do_not_change_with_saved_query_or_c
+    set_card_columns(1, %w[priority])
+    create_board
+    query = public_query('表示項目つき', column_names: %i[subject tracker due_date])
+
+    show(query_id: query.id)
+    assert_equal %w[priority], card_field_classes(2)
+
+    show(set_filter: 1, f: ['status_id'], op: { 'status_id' => '*' }, c: %w[tracker due_date])
+    assert_equal %w[priority], card_field_classes(2)
+  end
+
+  def test_card_does_not_repeat_row_field
+    set_card_columns(1, %w[assigned_to priority])
+    create_board
+
+    show
 
     assert_select ".personal-kanban-card[data-issue-id='2'] .priority"
     assert_select '.personal-kanban-card .assigned_to', 0
+  end
+
+  def test_child_project_uses_nearest_card_columns_setting
+    set_card_columns(1, %w[tracker])
+    create_board
+    child = Project.find(3)
+    child.enable_module!(:personal_kanban)
+    @request.session[:user_id] = 1 # admin
+
+    show(child)
+    assert_equal %w[tracker], card_field_classes(5)
+
+    set_card_columns(3, %w[priority])
+    show(child)
+    assert_equal %w[priority], card_field_classes(5)
+  end
+
+  def test_empty_card_columns_show_only_fixed_fields
+    set_card_columns(1, [])
+    create_board
+
+    show
+
+    assert_empty card_field_classes(2)
+    assert_select ".personal-kanban-card[data-issue-id='2'] .subject"
+  end
+
+  def test_global_card_columns_are_used_without_project_setting
+    create_board
+
+    global = { 'card_columns_mode' => 'custom', 'card_columns' => %w[due_date tracker] }
+    with_settings plugin_redmine_personal_kanban: global do
+      show
+    end
+
+    assert_equal %w[due_date tracker], card_field_classes(1)
+  ensure
+    Setting.clear_cache
+  end
+
+  # どこにも設定がなければ、本体の「チケットの一覧で表示する項目」（クエリの表示項目ではない）
+  def test_core_default_columns_are_used_without_any_setting
+    create_board
+    query = public_query('表示項目つき', column_names: %i[subject due_date])
+
+    with_settings issue_list_default_columns: %w[tracker status subject priority] do
+      show(query_id: query.id)
+    end
+
+    assert_equal %w[tracker priority], card_field_classes(2)
+  end
+
+  # 親の設定に、子で使えないカスタムフィールドがあれば黙って飛ばす
+  def test_custom_field_unavailable_in_child_is_skipped
+    field = IssueCustomField.create!(name: '親だけ', field_format: 'string', is_for_all: false,
+                                     projects: [@project], trackers: Tracker.all)
+    set_card_columns(1, ["cf_#{field.id}", 'priority'])
+    create_board
+    child = Project.find(3)
+    child.enable_module!(:personal_kanban)
+    @request.session[:user_id] = 1 # admin
+
+    show(child)
+
+    assert_response :success
+    assert_equal %w[priority], card_field_classes(5)
+  end
+
+  # 作業時間のように、本体がまとめて読む項目もカードの項目に合わせて読む
+  def test_spent_hours_in_card_columns_are_preloaded
+    set_card_columns(1, %w[spent_hours])
+    create_board
+
+    show
+
+    assert_select ".personal-kanban-card[data-issue-id='1'] .spent_hours"
+  end
+
+  def test_board_has_no_columns_selection
+    create_board
+
+    show
+
+    assert_select '#query_form select[name=?]', 'c[]', 0
+    assert_select '#query_form #options', 0
   end
 
   def test_saved_query_can_be_used
@@ -755,10 +865,6 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
 
     assert_response :success
     assert_equal [2], card_ids
-    assert_select ".personal-kanban-card[data-issue-id='2']" do
-      assert_select '.priority'
-      assert_select '.tracker', 0
-    end
     assert_select '.personal-kanban-default-query', text: /機能だけ/
     assert_select '#sidebar a.query.selected', text: '機能だけ'
     assert_select '.personal-kanban-default-query-unusable', 0
@@ -813,7 +919,7 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     create_board(default_query_id: feature_query.id)
 
     [{ f: ['status_id'], op: { status_id: 'o' } }, { fields: ['status_id'], operators: { status_id: 'o' } },
-     { status_id: 'o' }, { tracker_id: '1' }, { c: %w[subject tracker] }, { without_default: '1' }].each do |conditions|
+     { status_id: 'o' }, { tracker_id: '1' }, { without_default: '1' }].each do |conditions|
       show(**conditions)
 
       assert_response :success
@@ -830,6 +936,27 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
 
     assert_select '.personal-kanban-default-query', text: /機能だけ/
     assert_equal [2], card_ids
+  end
+
+  # 表示項目（c[]）はボードでは効かないので、条件に数えない（設計メモ 4.14）
+  def test_default_query_is_used_with_only_columns_in_url
+    create_board(default_query_id: feature_query.id)
+
+    show(c: %w[subject tracker])
+
+    assert_select '.personal-kanban-default-query', text: /機能だけ/
+    assert_equal [2], card_ids
+  end
+
+  # 既定のクエリはフィルターだけに使い、表示項目はカードの項目の設定で決める（ユーザー決定 2026-12-19）
+  def test_default_query_does_not_decide_card_columns
+    set_card_columns(1, %w[tracker])
+    create_board(default_query_id: feature_query.id)
+
+    show
+
+    assert_equal [2], card_ids
+    assert_equal %w[tracker], card_field_classes(2)
   end
 
   # 本体の短縮形でステータスを指定したら、ステータスを「すべて」にする既定を足さない

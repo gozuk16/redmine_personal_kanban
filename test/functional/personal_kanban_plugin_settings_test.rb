@@ -6,7 +6,8 @@ require File.expand_path('../test_helper', __dir__)
 class PersonalKanbanPluginSettingsTest < Redmine::ControllerTest
   tests SettingsController
 
-  fixtures :users, :email_addresses, :issue_statuses
+  fixtures :users, :email_addresses, :issue_statuses, :projects, :trackers, :projects_trackers,
+           :custom_fields, :custom_fields_projects, :custom_fields_trackers
 
   def setup
     @request.session[:user_id] = 1 # admin
@@ -56,5 +57,34 @@ class PersonalKanbanPluginSettingsTest < Redmine::ControllerTest
     assert_select 'input[name=?][value=?]', 'settings[status_colors][1]', '#123456'
     assert_select '#settings_status_colors_1 + .personal-kanban-status-color-sample[style=?]',
                   'background-color: #123456'
+  end
+
+  # --- カードの項目（設計メモ 4.14） ---
+
+  def test_settings_page_uses_core_default_card_columns_by_default
+    with_settings issue_list_default_columns: %w[tracker priority] do
+      get :plugin, params: { id: 'redmine_personal_kanban' }
+    end
+
+    assert_select 'input[type=radio][name=?][value=default][checked]', 'settings[card_columns_mode]'
+    assert_select 'input[type=radio][name=?][value=custom]:not([checked])', 'settings[card_columns_mode]'
+    assert_select 'select#available_settings_card_columns option[value=due_date]'
+    assert_select 'select#available_settings_card_columns option[value=subject]', 0
+    # ボードには常にプロジェクトがあるので、本体の既定に「プロジェクト」を足さない
+    assert_select 'select#selected_settings_card_columns[name=?]', 'settings[card_columns][]' do
+      assert_select 'option', 2
+      assert_select 'option[value=tracker] + option[value=priority]'
+    end
+  end
+
+  def test_saved_card_columns_are_shown
+    post :plugin, params: { id: 'redmine_personal_kanban', settings: {
+      card_columns_mode: 'custom', card_columns: %w[due_date tracker]
+    } }
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+
+    assert_select 'input[type=radio][name=?][value=custom][checked]', 'settings[card_columns_mode]'
+    assert_select 'select#selected_settings_card_columns option[value=due_date] + option[value=tracker]'
+    assert_equal %w[due_date tracker], RedminePersonalKanban::CardColumns.resolve(Project.find(1)).names
   end
 end

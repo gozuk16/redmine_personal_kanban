@@ -1,12 +1,10 @@
 # frozen_string_literal: true
 
 module PersonalKanbanHelper
-  # カードに常に出す項目。表示項目で選ばれていても、ほかの項目と並べて出さない。
-  CARD_FIXED_COLUMNS = %i[id subject status].freeze
-
-  # 表示項目のうちカードに並べるもの。行にしている項目は行の見出しと重なるので出さない。
+  # 表示項目（カードの項目の設定。設計メモ 4.14）のうちカードに並べるもの。
+  # 常に出す ID・件名・ステータスと、行の見出しと重なる「行にする項目」は出さない。
   def personal_kanban_card_columns(query, row_field)
-    hidden = CARD_FIXED_COLUMNS + [row_field.to_sym]
+    hidden = RedminePersonalKanban::CardColumns::FIXED + [row_field.to_sym]
     query.inline_columns.reject { |column| hidden.include?(column.name) }
   end
 

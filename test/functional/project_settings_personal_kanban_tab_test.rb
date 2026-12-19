@@ -192,4 +192,97 @@ class ProjectSettingsPersonalKanbanTabTest < Redmine::ControllerTest
     assert_select 'input[type=checkbox][name=?]', 'board[show_root_issue]'
     assert_select 'input[type=checkbox][name=?][checked]', 'board[show_root_issue]', 0
   end
+
+  # --- カードの項目（設計メモ 4.14） ---
+
+  def assert_source_text(text)
+    assert_select '.personal-kanban-card-columns-source', text: /#{Regexp.escape(text)}/
+  end
+
+  def card_columns_form(&block)
+    assert_select 'form#personal-kanban-card-columns-form[action=?]',
+                  '/projects/ecookbook/personal_kanban/card_columns', &block
+  end
+
+  def test_tab_has_card_columns_form_separate_from_board_form
+    show_tab
+
+    assert_select '#personal-kanban-board-form select[name=?]', 'card_columns[]', 0
+    card_columns_form do
+      assert_select 'input[type=hidden][name=_method][value=patch]'
+      assert_select 'input[type=radio][name=card_columns_mode][value=inherit][checked]'
+      assert_select 'input[type=radio][name=card_columns_mode][value=custom]:not([checked])'
+      assert_select 'select#available_card_columns option[value=due_date]'
+      assert_select 'select#available_card_columns option[value=subject]', 0
+      assert_select 'select#available_card_columns option[value=status]', 0
+      assert_select 'select#selected_card_columns[name=?]', 'card_columns[]'
+      assert_select 'input[type=submit]'
+    end
+  end
+
+  # 設定がどこにもなければ、本体の「チケットの一覧で表示する項目」を使うと書き、右の一覧に入れておく
+  def test_tab_describes_core_default_columns
+    with_settings issue_list_default_columns: %w[tracker status subject priority] do
+      show_tab
+    end
+
+    assert_source_text(::I18n.t(:field_priority))
+    assert_source_text(::I18n.t(:label_personal_kanban_card_columns_core))
+    assert_select 'select#selected_card_columns option', 2
+    assert_select 'select#selected_card_columns option[value=tracker] + option[value=priority]'
+  end
+
+  def test_tab_describes_inherited_parent_columns
+    PersonalKanbanProjectSetting.create!(project_id: 1, card_columns: %w[due_date])
+
+    show_tab('private-child')
+
+    assert_select 'input[type=radio][name=card_columns_mode][value=inherit][checked]'
+    assert_select '.personal-kanban-card-columns-source', text: /eCookbook/
+    assert_source_text(::I18n.t(:field_due_date))
+    assert_select 'select#selected_card_columns option[value=due_date]'
+  end
+
+  def test_tab_shows_own_columns_checked_custom
+    PersonalKanbanProjectSetting.create!(project_id: 1, card_columns: %w[due_date tracker])
+
+    show_tab
+
+    assert_select 'input[type=radio][name=card_columns_mode][value=custom][checked]'
+    assert_select 'select#selected_card_columns option[value=due_date] + option[value=tracker]'
+    assert_select 'select#available_card_columns option[value=due_date]', 0
+  end
+
+  def test_tab_shows_own_empty_columns_as_custom
+    PersonalKanbanProjectSetting.create!(project_id: 1, card_columns: [])
+
+    show_tab
+
+    assert_select 'input[type=radio][name=card_columns_mode][value=custom][checked]'
+    assert_select 'select#selected_card_columns option', 0
+  end
+
+  def test_tab_describes_global_columns_for_root_project
+    with_settings plugin_redmine_personal_kanban: { 'card_columns_mode' => 'custom', 'card_columns' => %w[priority] } do
+      show_tab
+    end
+
+    assert_source_text(::I18n.t(:label_personal_kanban_card_columns_global))
+    assert_select 'select#selected_card_columns option[value=priority]'
+  ensure
+    Setting.clear_cache
+  end
+
+  def test_tab_does_not_show_name_of_hidden_ancestor_for_columns
+    parent = Project.generate!(name: 'Secret parent', is_public: false)
+    child = Project.generate_with_parent!(parent, is_public: true)
+    child.enable_module!(:personal_kanban)
+    Member.create!(principal: User.find(2), project: child, role_ids: [1])
+    PersonalKanbanProjectSetting.create!(project_id: parent.id, card_columns: %w[tracker])
+
+    show_tab(child.identifier)
+
+    assert_select '.personal-kanban-card-columns-source', text: /Secret parent/, count: 0
+    assert_source_text(::I18n.t(:label_personal_kanban_hidden_ancestor))
+  end
 end
