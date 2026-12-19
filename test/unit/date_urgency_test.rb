@@ -66,7 +66,25 @@ class DateUrgencyTest < ActiveSupport::TestCase
     end
   end
 
+  # 今日が休業日（土曜）なら、日・月が「前日」で、火は付かない
+  def test_eve_when_today_is_non_working_day
+    saturday = FRIDAY + 1
+    with_settings non_working_week_days: %w[6 7] do
+      assert_equal :today, state(issue(due_date: saturday), :due_date, today: saturday)
+      assert_equal :eve, state(issue(due_date: saturday + 1), :due_date, today: saturday)
+      assert_equal :eve, state(issue(due_date: saturday + 2), :due_date, today: saturday)
+      assert_nil state(issue(due_date: saturday + 3), :due_date, today: saturday)
+    end
+  end
+
+  # 日付型のカスタムフィールド（cf_N）など、開始日・期日以外には付けない
   def test_other_columns_have_no_state
     assert_nil state(issue(due_date: WEDNESDAY), :updated_on)
+    field_id = 1
+    assert_nil state(issue(due_date: WEDNESDAY), :"cf_#{field_id}")
+  end
+
+  def test_passed_start_date_without_tracker_is_not_colored
+    assert_nil state(Issue.new(status: IssueStatus.find(1), start_date: WEDNESDAY - 1), :start_date)
   end
 end

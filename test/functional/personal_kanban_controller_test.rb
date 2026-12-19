@@ -492,6 +492,19 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
                   ::I18n.t(:text_personal_kanban_start_date_past)
   end
 
+  # 金曜に見ると、土・日・月の期日が「前日」（本体の休業日の既定は土日）
+  def test_eve_reaches_next_working_day_when_viewed_on_friday
+    set_card_columns(1, %w[due_date])
+    create_board
+    Issue.find(2).update_columns(due_date: Date.new(2026, 12, 14)) # 月
+    Issue.find(3).update_columns(due_date: Date.new(2026, 12, 15)) # 火
+
+    with_settings(non_working_week_days: %w[6 7]) { travel_to(WEDNESDAY + 2.days) { show } }
+
+    assert_select "#{date_value(2, 'due_date')} span.personal-kanban-date-eve"
+    assert_select "#{date_value(3, 'due_date')} [class^=personal-kanban-date-]", 0
+  end
+
   def test_dates_far_ahead_are_not_colored
     set_card_columns(1, %w[due_date])
     create_board
