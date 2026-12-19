@@ -1,5 +1,5 @@
-# MySQL で確かめる Redmine 6.x（最新）のイメージ。公式イメージに mysql2 と development / test の gem を足す。
-FROM redmine:6
+# MySQL で確かめる Redmine 6.1.7 のイメージ。公式イメージに mysql2 と development / test の gem を足す。
+FROM redmine:6.1.7
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends build-essential default-libmysqlclient-dev libyaml-dev git \

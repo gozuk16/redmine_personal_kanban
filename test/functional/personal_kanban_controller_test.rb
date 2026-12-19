@@ -254,6 +254,53 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_empty lane_card_ids(3, 'next')
   end
 
+  # --- 枠の折りたたみ（personal_kanban.js が折りたたむ。サーバーはボタンと設定を出す） ---
+
+  def lane_toggle_selector(user_id, lane_key)
+    "[data-row-user-id='#{user_id}'] [data-lane-key='#{lane_key}'] " \
+      'header button.personal-kanban-lane-toggle[type=button]'
+  end
+
+  # 折りたたんでも隠れるカードがない枠（3件以下）では、ボタンを隠す
+  def test_lane_toggle_is_hidden_when_lane_has_three_cards_or_less
+    board = create_board
+    place(board, 3, 1, 'next', 3)
+    Issue.find(1).update_columns(assigned_to_id: 3)
+
+    show
+
+    assert_equal 3, lane_card_ids(3, 'next').size
+    assert_select "#{lane_toggle_selector(3, 'next')}[hidden]", 1
+    assert_select "#{lane_toggle_selector(3, 'wip')}[hidden]", 1
+  end
+
+  def test_lane_toggle_is_shown_when_lane_has_four_cards_or_more
+    board = create_board
+    Issue.where(id: [1, 7]).update_all(assigned_to_id: 3)
+    [2, 3, 1, 7].each.with_index(1) { |issue_id, position| place(board, 3, issue_id, 'next', position) }
+
+    show
+
+    assert_equal [2, 3, 1, 7], lane_card_ids(3, 'next')
+    assert_select "#{lane_toggle_selector(3, 'next')}:not([hidden])[aria-expanded=true]", 1
+    assert_select "#{lane_toggle_selector(3, 'next')}[title=?]", 'Collapse'
+  end
+
+  def test_board_tells_script_how_to_collapse_lanes
+    create_board
+
+    show
+
+    assert_select '.personal-kanban-board', 1 do |boards|
+      board = boards.first
+      assert_equal "redmine_personal_kanban.collapsed_lanes.#{@project.id}", board['data-collapse-storage-key']
+      assert_equal '3', board['data-collapsed-visible-cards']
+      assert_equal 'Collapse', board['data-collapse-label']
+      assert_equal 'Expand', board['data-expand-label']
+      assert_match(/\A%\{count\} more\z/, board['data-more-cards-label']) # JS が %{count} を件数に置き換える
+    end
+  end
+
   def test_card_shows_columns_selected_with_c
     create_board
 

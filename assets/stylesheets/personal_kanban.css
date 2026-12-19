@@ -17,6 +17,18 @@
 .personal-kanban-lane { box-sizing: content-box; display: flex; flex-direction: column; background: #f6f7f8; border: 1px solid #e4e4e4; border-radius: 4px; padding: 0.4em; min-height: 4em; }
 .personal-kanban-lane > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.4em; }
 .personal-kanban-lane-name { margin: 0; padding: 0; border: none; font-size: 0.95em; }
+/* 枠の折りたたみ（personal_kanban.js）。ボタンは件数の右に出す山形で、折りたたむと下向きになる */
+.personal-kanban-lane-tools { display: inline-flex; align-items: center; gap: 0.2em; }
+.personal-kanban-lane-toggle { display: inline-flex; align-items: center; justify-content: center; width: 1.5em; height: 1.5em; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 3px; background: transparent; color: #666; cursor: pointer; }
+.personal-kanban-lane-toggle:hover, .personal-kanban-lane-toggle:focus-visible { background: #e4e4e4; border-color: #ccc; }
+.personal-kanban-lane-toggle::before { content: ''; width: 0.4em; height: 0.4em; border: solid currentColor; border-width: 2px 2px 0 0; transform: translateY(0.12em) rotate(-45deg); }
+.personal-kanban-lane-collapsed .personal-kanban-lane-toggle::before { transform: translateY(-0.12em) rotate(135deg); }
+.personal-kanban-card.personal-kanban-card-stacked,
+.personal-kanban-lane-toggle[hidden], .personal-kanban-lane-more[hidden] { display: none; }
+/* 隠したカードの帯。紙が重なったように下に2枚の縁を見せる */
+.personal-kanban-lane-more { display: block; width: 100%; margin: 0 0 6px; padding: 0.3em 0.5em; background: #fff; border: 1px solid #d7d7d7; border-radius: 3px; color: #555; font-size: 0.85em; text-align: left; cursor: pointer;
+  box-shadow: 0 3px 0 -1px #fff, 0 3px 0 0 #d7d7d7, 0 6px 0 -1px #fff, 0 6px 0 0 #d7d7d7; }
+.personal-kanban-lane-more:hover, .personal-kanban-lane-more:focus-visible { background: #f0f5fa; }
 .personal-kanban-cards { flex: 1; display: flex; flex-direction: column; gap: 0.4em; min-height: 2em; }
 /* ステータスの色はカードの --pk-status-color で受け取る（RedminePersonalKanban::StatusColors）。
    下の色は、ステータスが見つからないときだけ使う */

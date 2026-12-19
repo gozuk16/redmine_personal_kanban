@@ -12,7 +12,7 @@ RUN_TEST = $(or $(2),$(COMPOSE)) run --rm -e RAILS_ENV=test $(1) bash -c '\
 .PHONY: help build up down logs ps test test-r5 test-r6 test-mysql test-r513-mysql test-r6-mysql up-mysql down-mysql logs-mysql lint console-r5 console-r6 clean-db
 
 help: ## コマンドの一覧
-	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-12s %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-16s %s\n", $$1, $$2}'
 
 build: ## 開発用イメージを作る（Redmine 5.1 と 6.x）
 	$(COMPOSE) build
@@ -53,7 +53,7 @@ test-r6-mysql: ## MySQL 8.0 + Redmine 6.x でテストを実行する
 up-mysql: ## MySQL 8.0 + Redmine 5.1.3 を production・unicorn で起動する（http://127.0.0.1:3513）
 	$(COMPOSE_MYSQL) up -d --build mysql redmine513-mysql
 
-down-mysql: ## MySQL の構成を止める（MySQL のデータは残す）
+down-mysql: ## MySQL の構成のコンテナを止める（コンテナは削除せず、MySQL のデータも残す）
 	$(COMPOSE_MYSQL) stop mysql redmine513-mysql
 
 logs-mysql: ## MySQL の構成の Redmine 5.1.3 のログを表示する

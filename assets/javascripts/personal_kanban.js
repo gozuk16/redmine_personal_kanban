@@ -19,9 +19,11 @@
     }).get().join('|');
   }
 
-  function updateCounts($row) {
+  // 件数と、件数で変わる折りたたみの見せ方を直す
+  function updateCounts($board, $row) {
     $row.find('.personal-kanban-lane').each(function () {
       $(this).find('.personal-kanban-lane-count').text($(this).find('.personal-kanban-card').length);
+      renderCollapse($board, $(this));
     });
   }
 
@@ -63,6 +65,83 @@
     $('.personal-kanban-error').remove();
   }
 
+  // 枠の折りたたみ（ユーザー決定 2026-12-19）。折りたたんだ枠は上から data-collapsed-visible-cards 件だけを見せ、
+  // 残りは隠して「ほか N 件」の帯にまとめる。帯を押すと広がる。隠したカードは DOM に残すので、
+  // 並べ替えの保存（visible_issue_ids）には隠したカードも並び順どおりに入る。
+  // 折りたたんだ枠は、行（担当者）と枠ごとにこのブラウザの localStorage に覚える。件数が減っても忘れない。
+  function collapseId($lane) {
+    var userId = $lane.closest('.personal-kanban-row').attr('data-row-user-id') || 'unassigned';
+    return userId + ':' + $lane.attr('data-lane-key');
+  }
+
+  // localStorage が使えないとき（ブラウザの設定など）は覚えないだけで、折りたたみは使える
+  function collapseStore($board) {
+    var key = $board.attr('data-collapse-storage-key');
+    function read() {
+      try {
+        var ids = JSON.parse(window.localStorage.getItem(key));
+        return Array.isArray(ids) ? ids : [];
+      } catch (e) {
+        return [];
+      }
+    }
+    return {
+      collapsed: read(),
+      save: function (id, collapsed) {
+        var ids = read().filter(function (other) { return other !== id; });
+        if (collapsed) ids.push(id);
+        try {
+          window.localStorage.setItem(key, JSON.stringify(ids));
+        } catch (e) { /* 覚えられないだけ */ }
+      }
+    };
+  }
+
+  function renderCollapse($board, $lane) {
+    var visible = Number($board.attr('data-collapsed-visible-cards'));
+    var collapsed = $lane.hasClass('personal-kanban-lane-collapsed');
+    var $list = $lane.children('.personal-kanban-cards');
+    var $cards = $list.children('.personal-kanban-card');
+    var stacked = collapsed ? Math.max($cards.length - visible, 0) : 0;
+    var label = $board.attr(collapsed ? 'data-expand-label' : 'data-collapse-label');
+
+    // 隠したカードは右クリックのメニューの対象から外す。本体の context_menu.js は Shift クリックの範囲選択で
+    // .hascontextmenu を DOM の順に全部たどるので、外さないと見えないチケットまで一括操作に入るため
+    $cards.each(function (index) {
+      var stackedCard = collapsed && index >= visible;
+      $(this).toggleClass('personal-kanban-card-stacked', stackedCard).toggleClass('hascontextmenu', !stackedCard);
+      if (stackedCard) $(this).removeClass('context-menu-selection').find('input[name="ids[]"]').prop('checked', false);
+    });
+    $lane.find('.personal-kanban-lane-toggle')
+      .prop('hidden', $cards.length <= visible)
+      .attr({ 'aria-expanded': String(!collapsed), 'aria-label': label, title: label });
+    var $more = $list.children('.personal-kanban-lane-more');
+    if (!$more.length) $more = $('<button type="button" class="personal-kanban-lane-more"></button>');
+    // 帯はいつもカードの後ろに置く。ドラッグで空の枠に落ちたカードは、帯の後ろに入るため
+    $more.text($board.attr('data-more-cards-label').replace('%{count}', stacked))
+      .prop('hidden', stacked === 0)
+      .appendTo($list);
+  }
+
+  function enableCollapse($board) {
+    var store = collapseStore($board);
+    var $lanes = $board.find('.personal-kanban-lane');
+    $lanes.each(function () {
+      var $lane = $(this);
+      $lane.toggleClass('personal-kanban-lane-collapsed', store.collapsed.indexOf(collapseId($lane)) >= 0);
+      renderCollapse($board, $lane);
+    });
+    $board.on('click', '.personal-kanban-lane-toggle, .personal-kanban-lane-more', function () {
+      var $lane = $(this).closest('.personal-kanban-lane');
+      var collapsed = $(this).hasClass('personal-kanban-lane-toggle') && !$lane.hasClass('personal-kanban-lane-collapsed');
+      $lane.toggleClass('personal-kanban-lane-collapsed', collapsed);
+      store.save(collapseId($lane), collapsed);
+      renderCollapse($board, $lane);
+      // 帯から広げると帯が消えるので、キーボードの操作が続けられるようボタンへ移す
+      if (!collapsed) $lane.find('.personal-kanban-lane-toggle').trigger('focus');
+    });
+  }
+
   function inside($element, event) {
     var offset = $element.offset();
     return event.pageX >= offset.left && event.pageX <= offset.left + $element.outerWidth() &&
@@ -74,7 +153,8 @@
     var before;
     $lists.sortable({
       connectWith: $lists,
-      items: '> .personal-kanban-card',
+      // 折りたたんで隠したカードはつかめず、その間にも落とせない。落とせるのは見えているカードの間と、その直後
+      items: '> .personal-kanban-card:not(.personal-kanban-card-stacked)',
       placeholder: 'personal-kanban-card-placeholder',
       forcePlaceholderSize: true,
       tolerance: 'pointer',
@@ -98,13 +178,13 @@
         if (!released) $origin.sortable('cancel');
         if (rowOrder($row) === before) return;
 
-        updateCounts($row);
+        updateCounts($board, $row);
         // 応答を待つ間は動かせない。続けて動かすと、失敗したときに戻す位置がずれるため。
         $lists.sortable('disable');
         save($board, ui.item)
           .fail(function (xhr) {
             $origin.sortable('cancel');
-            updateCounts($row);
+            updateCounts($board, $row);
             showError(errorMessage($board, xhr));
           })
           .always(function () {
@@ -178,7 +258,9 @@
     if ($notes.length) enableNotes($notes);
 
     var $board = $('.personal-kanban-board');
-    if (!$board.length || !$.fn.sortable) return;
+    if (!$board.length) return;
+    enableCollapse($board);
+    if (!$.fn.sortable) return;
 
     $board.find('.personal-kanban-row.movable').each(function () {
       enableRow($board, $(this));

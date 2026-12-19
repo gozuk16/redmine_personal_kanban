@@ -9,7 +9,14 @@
       <section class="personal-kanban-lane" data-lane-key="<%= lane['key'] %>">
         <header>
           <h4 class="personal-kanban-lane-name"><%= lane['name'] %></h4>
-          <span class="personal-kanban-lane-count badge"><%= issues.size %></span>
+          <span class="personal-kanban-lane-tools">
+            <span class="personal-kanban-lane-count badge"><%= issues.size %></span>
+            <%# 折りたたみ。見せ方とボタンの出し入れは personal_kanban.js が、ドラッグで件数が変わるたびに直す %>
+            <%= tag.button type: 'button', class: 'personal-kanban-lane-toggle',
+                           hidden: issues.size <= PersonalKanbanHelper::LANE_COLLAPSED_VISIBLE_CARDS,
+                           title: l(:label_personal_kanban_collapse_lane),
+                           aria: { expanded: true, label: l(:label_personal_kanban_collapse_lane) } %>
+          </span>
         </header>
         <div class="personal-kanban-cards">
           <%= render partial: 'personal_kanban/card', collection: issues, as: :issue, locals: { columns: columns } %>
