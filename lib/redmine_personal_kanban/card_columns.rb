@@ -91,13 +91,14 @@ module RedminePersonalKanban
       Array(names).map(&:to_s).uniq & allowed
     end
 
+    # 形の壊れた値（検証を通らずに入ったもの）は、設定がないものとして飛ばし、さらに上をたどる。
     def from_projects(scope)
-      setting = PersonalKanbanProjectSetting.joins(:project)
+      setting = PersonalKanbanProjectSetting.joins(:project).includes(:project)
                                             .where(project_id: scope.select(:id))
                                             .where.not(card_columns: nil)
                                             .order('projects.lft DESC')
-                                            .first
-      Resolution.new(setting.card_columns, :project, setting.project) if setting&.card_columns
+                                            .to_a.find(&:card_columns)
+      Resolution.new(setting.card_columns, :project, setting.project) if setting
     end
     private_class_method :from_projects
   end

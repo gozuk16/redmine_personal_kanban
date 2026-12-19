@@ -88,6 +88,16 @@ class CardColumnsTest < ActiveSupport::TestCase
     assert_equal Project.find(5), resolution.project
   end
 
+  # 検証を通らずに入った壊れた値は、設定がないものとして飛ばし、さらに上をたどる
+  def test_broken_setting_is_skipped_and_ancestor_is_used
+    set_columns(1, %w[tracker])
+    PersonalKanbanProjectSetting.new(project_id: 5).tap { |s| s[:card_columns] = '"tracker"' }.save!(validate: false)
+
+    resolution = CardColumns.resolve(Project.find(6))
+
+    assert_equal [%w[tracker], Project.find(1)], [resolution.names, resolution.project]
+  end
+
   def test_sibling_and_descendant_settings_are_ignored
     set_columns(3, %w[tracker])
     set_columns(6, %w[priority])

@@ -23,12 +23,17 @@ class PersonalKanbanCardColumnsController < ApplicationController
 
   private
 
-  # ほかのユーザーが同時に作成して一意制約に当たったら、作成されたものを読み直して上書きする。
+  # ほかのユーザーが同時に作成して一意の検証か一意制約に当たったら、1回だけ読み直して上書きする。
   def save_columns(names)
-    setting = PersonalKanbanProjectSetting.find_or_initialize_by(project_id: @project.id)
-    setting.card_columns = names
-    setting.save!
-  rescue ActiveRecord::RecordNotUnique
-    retry
+    attempts = 0
+    begin
+      setting = PersonalKanbanProjectSetting.find_or_initialize_by(project_id: @project.id)
+      setting.card_columns = names
+      setting.save!
+    rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
+      attempts += 1
+      retry if attempts < 2
+      raise
+    end
   end
 end

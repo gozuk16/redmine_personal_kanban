@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require File.expand_path('../test_helper', __dir__)
+require 'minitest/mock'
 
 # プロジェクト設定の「パーソナルカンバン」タブから、カードの項目を保存する（設計メモ 4.14）。
 class PersonalKanbanCardColumnsControllerTest < Redmine::ControllerTest
@@ -74,6 +75,23 @@ class PersonalKanbanCardColumnsControllerTest < Redmine::ControllerTest
 
     assert_equal %w[tracker], saved_columns(5)
     assert_not PersonalKanbanBoard.exists?(project_id: 5)
+  end
+
+  # ほかのユーザーが同時に作成していたら、読み直して上書きする
+  def test_concurrently_created_setting_is_overwritten
+    PersonalKanbanProjectSetting.create!(project_id: 1, card_columns: %w[tracker])
+    calls = 0
+    original = PersonalKanbanProjectSetting.method(:find_or_initialize_by)
+    stale = lambda do |attrs|
+      calls += 1
+      calls == 1 ? PersonalKanbanProjectSetting.new(attrs) : original.call(attrs)
+    end
+
+    PersonalKanbanProjectSetting.stub(:find_or_initialize_by, stale) { save('custom', %w[priority]) }
+
+    assert_equal 2, calls
+    assert_equal %w[priority], saved_columns
+    assert_equal 1, PersonalKanbanProjectSetting.where(project_id: 1).count
   end
 
   def test_unknown_mode_is_rejected_without_changes
