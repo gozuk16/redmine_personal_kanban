@@ -64,6 +64,9 @@ ja:
   text_personal_kanban_status_color_hint: "#rrggbb の形式で指定します。空欄なら既定の色（未完了はグレー系、終了は緑系）を使います。"
   notice_personal_kanban_board_created_concurrently: ほかのユーザーが同時にボード設定を作成しました。内容を確かめてから、もう一度保存してください。
   label_personal_kanban_unassigned: 未割り当て
+  label_personal_kanban_collapse_lane: 折りたたむ
+  label_personal_kanban_expand_lane: 広げる
+  label_personal_kanban_more_cards: "ほか %{count} 件"
   label_personal_kanban_row_field: 行にする項目
   label_personal_kanban_configure_board: ボードを設定する
   text_personal_kanban_board_not_configured: ボードはまだ設定されていません。
