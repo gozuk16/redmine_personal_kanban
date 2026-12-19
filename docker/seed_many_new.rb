@@ -1,11 +1,12 @@
 # frozen_string_literal: true
 
-# 状態が「新規」のチケットを 26 件足す（開発環境専用）。新規のチケットが多いときのボードの見え方を確かめるため。
+# 状態が「新規」のチケットを足し、担当者（田中・鈴木・admin・グループ「カンバン班」）ごとに 10 件以上にする（開発環境専用）。
+# 新規のチケットが多いときのボードの見え方を確かめるため。担当者なしも数件入れる。
 #   docker compose exec -T redmine5 bin/rails runner plugins/redmine_personal_kanban/docker/seed_many_new.rb
 #   docker compose exec -T redmine6 bin/rails runner plugins/redmine_personal_kanban/docker/seed_many_new.rb
 #
 # - 先に seed_demo.rb で pk-demo・pk-demo-child と田中・鈴木・グループ「カンバン班」を作っておく
-# - 既存のチケットは変えず、消さない。同じプロジェクトに同じ題名のチケットがあれば足さないので、何度実行しても 26 件のまま
+# - 既存のチケットは変えず、消さない。同じプロジェクトに同じ題名のチケットがあれば足さないので、何度実行しても同じ件数のまま
 #   （seed_demo.rb を実行し直すと、確認用プロジェクトのチケットごと消えるので、そのあとで実行し直す）
 
 abort '開発環境（RAILS_ENV=development）でだけ実行できます' unless Rails.env.development?
@@ -46,7 +47,19 @@ rows = [
   [child, group, '子: 問い合わせの分類の一覧を作る'],
   [child, nil, '子: 担当者が決まっていない作業をまとめる'],
   [child, nil, '子: 古い連絡先の整理'],
-  [child, tanaka, '子: 帳票の余白を直す']
+  [child, tanaka, '子: 帳票の余白を直す'],
+  # admin とグループを 10 件以上にする分
+  [parent, admin, 'サーバーの証明書の期限を確認する'],
+  [parent, admin, '権限ロールの見直しを進める'],
+  [child, admin, '子: 管理画面の文言をそろえる'],
+  [child, admin, '子: 監査ログの出力項目を決める'],
+  [parent, group, '一次対応の振り分けルールを書く'],
+  [parent, group, '休日の問い合わせの当番表を作る'],
+  [parent, group, 'よくある質問の一覧を更新する'],
+  [child, group, '子: 問い合わせの集計を月次にする'],
+  [child, group, '子: 回答の文例を整理する'],
+  [child, group, '子: 対応状況の共有会の議題を決める'],
+  [parent, nil, '担当が決まっていない古い依頼を棚卸しする']
 ]
 
 created = 0
@@ -63,5 +76,7 @@ end
 # 状態を指定しないので、トラッカーの既定のステータス（「新規」）になる
 new_ids = trackers.map { |tracker| tracker.default_status.id }.uniq
 scope = Issue.where(project_id: [parent.id, child.id], status_id: new_ids)
+per = scope.group_by { |issue| issue.assigned_to&.name || '(担当者なし)' }.transform_values(&:size)
+puts "担当者ごとの新規: #{per.inspect}"
 puts "足したチケット: #{created} 件 / 既定のステータス #{IssueStatus.where(id: new_ids).pluck(:name).join('・')} のチケット" \
      "（pk-demo・pk-demo-child）: #{scope.count} 件"

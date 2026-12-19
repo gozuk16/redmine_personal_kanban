@@ -173,7 +173,7 @@ make help      # コマンドの一覧
 - 2つの版を同じホスト名で開くと、ポートが違ってもセッション Cookie が共有され、片方を開くともう片方のログインが外れます。上の例のように `localhost` と `127.0.0.1` で開き分けてください。
 - MySQL の構成（`docker/mysql/`）は Compose の profile `mysql` に入れてあり、`make up` では起動しません。PostgreSQL の構成とはコンテナもデータも分かれています。
 - 確認用のプロジェクトとチケットは `docker/seed_demo.rb` で作れます（開発環境専用）。
-- 状態が「新規」のチケットを 26 件足すには、`seed_demo.rb` のあとに `docker/seed_many_new.rb` を実行します（実行方法はファイルの冒頭。既存のチケットは変えず、何度実行しても 26 件のままです）。
+- 状態が「新規」のチケットを足して担当者ごとに 10 件以上にするには、`seed_demo.rb` のあとに `docker/seed_many_new.rb` を実行します（実行方法はファイルの冒頭。既存のチケットは変えず、何度実行しても同じ件数のままです）。
 - 設計の判断は `docs/superpowers/specs/2026-12-09-personal-kanban-design.md` に、更新履歴は `CHANGELOG.md` にあります。
 
 ## ライセンス

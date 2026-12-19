@@ -287,7 +287,7 @@
 ### 新規のチケットが多いときの確認用データ（ブランチ `feature/seed-many-new-issues`）
 - [x] 停止していた開発用コンテナ（redmine5・redmine6・db）の原因を docker logs で調べる（SIGTERM による通常の停止。クラッシュではない）
 - [x] make up で起動する（データ・ボリュームは消していない）
-- [x] `docker/seed_many_new.rb` を足す（pk-demo・pk-demo-child に「新規」26 件。同じ題名があれば足さないので再実行できる）
+- [x] `docker/seed_many_new.rb` を足す（pk-demo・pk-demo-child に「新規」を担当者ごとに 10 件以上（当初は26件だったが、ユーザーの指示で変更）。同じ題名があれば足さないので再実行できる）
 - [x] 5.1（3051）・6.x（3061）の両方に実行し、再実行で 0 件になることを確かめる
 - [x] README・CHANGELOG に書き、make lint を通す
 - [x] ローカルのコミットまで（push・PR は承認後）
