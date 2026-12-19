@@ -48,6 +48,15 @@
 .personal-kanban-card .subject { margin: 0.2em 0; overflow-wrap: anywhere; }
 .personal-kanban-card-field { color: #555; font-size: 0.9em; }
 .personal-kanban-card-field .label { color: #888; }
+/* 項目の値は本体の column_content で描く。進捗率のプログレスバー（table.progress）は本体の CSS で左に浮くので、
+   ラベルの右に並べて次の項目が回り込まないようにする。flow-root は、ほかの浮く要素も項目の中に収める */
+.personal-kanban-card-field { display: flow-root; }
+.personal-kanban-card-field table.progress { float: none; display: inline-table; vertical-align: middle; margin: 0 4px 0 0; }
+.personal-kanban-card-field p.percent { display: inline; }
+/* ウォッチャー（6.x）は ul で描かれるので、行頭の点を出さずにラベルの右へ「、」区切りで並べる */
+.personal-kanban-card-field ul { display: inline; margin: 0; padding: 0; list-style: none; }
+.personal-kanban-card-field li { display: inline; }
+.personal-kanban-card-field li + li::before { content: ", "; }
 .personal-kanban-view-options { margin: 0.5em 0; }
 .personal-kanban-view-options select + label { margin-left: 1.5em; }
 
