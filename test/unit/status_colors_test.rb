@@ -30,14 +30,22 @@ class StatusColorsTest < ActiveSupport::TestCase
     assert_equal({ 1 => OPEN[0], 5 => CLOSED[0], 2 => OPEN[1], 6 => CLOSED[1], 3 => OPEN[2] }, resolve(statuses))
   end
 
-  def test_defaults_repeat_when_statuses_outnumber_colors
-    statuses = (1..(OPEN.size + 1)).map { |id| Status.new(id, false) } +
-               (101..(100 + CLOSED.size + 1)).map { |id| Status.new(id, true) }
+  # 未完了の灰は先頭（多くの環境で「新規」）だけに使い、繰り返すときは2色目から（ユーザー決定 2026-12-19）
+  def test_open_colors_repeat_from_second_color_and_gray_is_used_only_once
+    statuses = (1..((OPEN.size * 2) + 1)).map { |id| Status.new(id, false) }
 
     colors = resolve(statuses)
 
-    assert_equal OPEN[0], colors[OPEN.size + 1]
-    assert_equal CLOSED[0], colors[100 + CLOSED.size + 1]
+    assert_equal [1], colors.select { |_, color| color == OPEN[0] }.keys
+    assert_equal OPEN[1], colors[OPEN.size + 1]
+    assert_equal OPEN[2], colors[OPEN.size + 2]
+    assert_equal OPEN[1], colors[(OPEN.size * 2)]
+  end
+
+  def test_closed_colors_repeat_from_first_color
+    statuses = (101..(100 + CLOSED.size + 1)).map { |id| Status.new(id, true) }
+
+    assert_equal CLOSED[0], resolve(statuses)[100 + CLOSED.size + 1]
   end
 
   def test_default_colors_are_distinct_and_well_formed
