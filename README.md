@@ -166,14 +166,17 @@ make up        # Redmine 5.1 を http://localhost:3051、6.x を http://127.0.0.
 make test      # プラグインのテストを 5.1 と 6.x の両方で実行する（5.1 が失敗しても 6.x を実行するには make -k test）
 make test-mysql  # プラグインのテストを MySQL 8.0 で実行する（Redmine 5.1.3 + Ruby 3.0.2 と 6.x）
 make up-mysql  # Redmine 5.1.3 + MySQL 8.0 を production・unicorn で http://127.0.0.1:3513 に起動する
+make down-mysql  # 上の2つのコンテナを止める（コンテナは削除せず、MySQL のデータも残す）
 make lint      # RuboCop を実行する
 make help      # コマンドの一覧
 ```
 
+- 開発用の Redmine 6 は 6.1.7 に固定しています（`docker-compose.yml` の `REDMINE_TAG` と `docker/mysql/Dockerfile.r6`）。6.x の新しい版で確かめるときは、この2か所を変えてください。
 - 開発用の管理者は `admin` / `admin1234` です。
 - 2つの版を同じホスト名で開くと、ポートが違ってもセッション Cookie が共有され、片方を開くともう片方のログインが外れます。上の例のように `localhost` と `127.0.0.1` で開き分けてください。
 - MySQL の構成（`docker/mysql/`）は Compose の profile `mysql` に入れてあり、`make up` では起動しません。PostgreSQL の構成とはコンテナもデータも分かれています。
 - 確認用のプロジェクトとチケットは `docker/seed_demo.rb` で作れます（開発環境専用）。
+- 状態が「新規」のチケットを足して担当者ごとに 10 件以上にするには、`seed_demo.rb` のあとに `docker/seed_many_new.rb` を実行します（実行方法はファイルの冒頭。既存のチケットは変えず、何度実行しても同じ件数のままです）。
 - 設計の判断は `docs/superpowers/specs/2026-12-09-personal-kanban-design.md` に、更新履歴は `CHANGELOG.md` にあります。
 
 ## ライセンス

@@ -1,4 +1,4 @@
-# 開発・テスト環境。Redmine 5.1 と 6.x（最新）を同時に起動し、同じ PostgreSQL の別データベースを使う。
+# 開発・テスト環境。Redmine 5.1 と 6.1.7 を同時に起動し、同じ PostgreSQL の別データベースを使う。
 name: redmine_personal_kanban
 
 # environment はサービスごとに丸ごと書く（アンカーとマージすると片方の値が消えるため）。
@@ -45,7 +45,7 @@ services:
     build:
       context: docker
       args:
-        REDMINE_TAG: "6"
+        REDMINE_TAG: "6.1.7"
     image: redmine_personal_kanban-redmine6
     environment:
       RAILS_ENV: development
@@ -88,7 +88,7 @@ services:
     ports:
       - "127.0.0.1:${PK_PORT_R513_MYSQL:-3513}:3000"
 
-  # Redmine 6.x（最新）の MySQL 版。テストだけに使う（サーバーは起動しない）。
+  # Redmine 6.1.7 の MySQL 版。テストだけに使う（サーバーは起動しない）。
   redmine6-mysql:
     profiles: ["mysql"]
     build:

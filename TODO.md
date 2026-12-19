@@ -272,6 +272,25 @@
 - [x] README の「対応する Redmine」（Ruby の下限 3.0、確かめた Ruby・DB の組み合わせ）と開発環境、CHANGELOG の 0.1.1 を書く
 - [x] /usr/bin/make test（5.1・6.x 各 300 件）、/usr/bin/make test-mysql（5.1.3・6.x 各 300 件）、/usr/bin/make lint を通す
 - [x] ローカルのコミットまで（push・PR・タグ v0.1.1 はユーザーの承認後）
+- [x] push と PR #16 作成（ユーザー承認 2026-12-18）
+- [x] PR #16 のマージ（マージコミット方式。マージコミット 997bbfb）。ブランチ test/mysql をローカルとリモートから削除
+- [x] 注釈付きタグ v0.1.1 をマージコミット 997bbfb に付けて push（GitHub の Release は作らない。CHANGELOG の日付は 2026-12-18 のまま）
+- [x] make down-mysql で MySQL の構成のコンテナを止める（データは残す）
+
+### 開発環境の指摘3件（ブランチ `chore/dev-tooling-fixes`）
+- [x] make help の列が崩れる（`%-12s` より長いターゲット名がある）
+- [x] Dockerfile.r6・docker/Dockerfile・compose の Redmine 6 が `redmine:6`（浮動）のまま。README の「6.1.7 で確かめた」と合うよう 6.1.7 に固定する（ユーザーの指示で、迷う場合は推奨案つきで質問する）
+- [x] down-mysql は `stop` でコンテナを消さない。make help と README の説明を実際の動作に合わせる
+- [x] make test（5.1・6.x 各 300 件）・make lint・make test-r6-mysql（300 件）を通した
+- [x] ローカルのコミットまで（push・PR は承認後）
+
+### 新規のチケットが多いときの確認用データ（ブランチ `feature/seed-many-new-issues`）
+- [x] 停止していた開発用コンテナ（redmine5・redmine6・db）の原因を docker logs で調べる（SIGTERM による通常の停止。クラッシュではない）
+- [x] make up で起動する（データ・ボリュームは消していない）
+- [x] `docker/seed_many_new.rb` を足す（pk-demo・pk-demo-child に「新規」を担当者ごとに 10 件以上（当初は26件だったが、ユーザーの指示で変更）。同じ題名があれば足さないので再実行できる）
+- [x] 5.1（3051）・6.x（3061）の両方に実行し、再実行で 0 件になることを確かめる
+- [x] README・CHANGELOG に書き、make lint を通す
+- [x] ローカルのコミットまで（push・PR は承認後）
 
 - [x] ボード設定（プロジェクトごと: 列数・枠名・既定の枠・終了済みの置き場・終了済みの表示範囲・週の始まり）と、最も近い祖先のボードを使う規則
 - [x] 全体設定（ステータス色・既定の枠テンプレート）の画面（色をカードに使うのは Task 7）
