@@ -1,4 +1,5 @@
-<%# 本体の queries/_query_form から、ボードで使う部分（フィルター、表示項目）だけを取り出したもの %>
+<%# 本体の queries/_query_form から、ボードで使う部分（フィルター）だけを取り出したもの。
+    カードの項目はプロジェクトごとの設定で決めるので、表示項目の選択は置かない（設計メモ 4.14） %>
 <%= hidden_field_tag 'set_filter', '1' %>
 <%= hidden_field_tag 'type', @query.type, disabled: true, id: 'query_type' %>
 
@@ -11,17 +12,6 @@
       </legend>
       <div>
         <%= render partial: 'queries/filters', locals: { query: @query } %>
-      </div>
-    </fieldset>
-
-    <fieldset id="options" class="collapsible collapsed">
-      <legend onclick="toggleFieldset(this);" class="icon icon-collapsed">
-        <%= personal_kanban_icon('angle-right', rtl: true) %>
-        <%= l(:label_options) %>
-      </legend>
-      <div class="hidden">
-        <div class="field"><%= l(:field_column_names) %></div>
-        <%= render_query_columns_selection(@query) %>
       </div>
     </fieldset>
   </div>

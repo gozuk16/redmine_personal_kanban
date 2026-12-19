@@ -67,3 +67,37 @@
 .personal-kanban-note .wiki p:first-child { margin-top: 0; }
 .personal-kanban-note .wiki p:last-child { margin-bottom: 0; }
 .personal-kanban-notes-all { margin: 0; text-align: right; }
+
+/* カードの項目の選択（設計メモ 4.14）。本体の表示項目選択を、6.x の #list-definition と同じく横に並べる */
+.personal-kanban-card-columns-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  margin: 6px 0;
+}
+
+.personal-kanban-card-columns-selection div.buttons button {
+  display: block;
+  width: 35px;
+}
+
+/* 全体設定の画面（.tabular）では、項目名の欄を左に寄せる本体の label の配置を外し、選択肢の行に揃える */
+.tabular .personal-kanban-card-columns-selection {
+  padding-left: 180px;
+}
+
+.tabular .personal-kanban-card-columns-selection label {
+  float: none;
+  position: static;
+  width: auto;
+  margin: 0;
+  text-align: left;
+  font-weight: normal;
+}
+
+.personal-kanban-card-columns-source {
+  display: block;
+  margin: 0 0 0.5em 1.8em;
+  color: #666;
+}

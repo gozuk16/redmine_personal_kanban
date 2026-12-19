@@ -33,6 +33,18 @@ ja:
   field_week_start: 週の始まり
   field_default_query_id: 既定のクエリ
   field_show_root_issue: ROOT のチケット
+  label_personal_kanban_card_columns: カードの項目
+  label_personal_kanban_card_columns_inherit: 親の設定を使う（親に設定がなければ全体の設定）
+  label_personal_kanban_card_columns_custom: このプロジェクトで設定する
+  label_personal_kanban_card_columns_global: 全体設定（管理 → プラグイン）の「カードの項目」
+  label_personal_kanban_card_columns_core: Redmine の「チケットの一覧で表示する項目」
+  label_personal_kanban_card_columns_use_core: Redmine の「チケットの一覧で表示する項目」を使う
+  label_personal_kanban_card_columns_set_here: ここで設定する
+  label_personal_kanban_list_separator: "、"
+  text_personal_kanban_card_columns_from_project: "いまは%{project}の設定です: %{columns}"
+  text_personal_kanban_card_columns_from_source: "いまは%{source}です: %{columns}"
+  text_personal_kanban_card_columns_hint: カードに出す項目です。ID・件名・ステータスは常に出します。保存済みクエリを切り替えても、カードの項目は変わりません。「このプロジェクトで設定する」で何も選ばずに保存すると、項目なしになります。
+  text_personal_kanban_global_card_columns_hint: プロジェクトとその親に「カードの項目」の設定がないときに使います。ID・件名・ステータスは常に出します。「ここで設定する」で何も選ばずに保存すると、項目なしになります。
   label_personal_kanban_new_lane: 新しい枠
   label_personal_kanban_top_row: 上段
   label_personal_kanban_bottom_row: 下段
@@ -47,7 +59,7 @@ ja:
   text_personal_kanban_default_lane_hint: 並べていないチケットを置く枠です。
   text_personal_kanban_closed_lane_hint: 並べていない終了済みのチケットを置く枠です。
   text_personal_kanban_closed_range_hint: 終了済みのチケットを、チケットの終了日で絞り込みます。「直近 N 日」は今日を含む過去 N 日、「今週」は「週の始まり」の曜日から今日までです。週が変わると、先週に終了したチケットは表示されなくなります。
-  text_personal_kanban_default_query_hint: ボードを条件なしで開いたときに、このクエリのフィルターと表示項目を使います。選べるのは、公開範囲が「すべてのユーザー」のクエリで、全体のものかこのプロジェクトのものです。
+  text_personal_kanban_default_query_hint: ボードを条件なしで開いたときに、このクエリのフィルターを使います。カードの項目は、このページの「カードの項目」で決めます。選べるのは、公開範囲が「すべてのユーザー」のクエリで、全体のものかこのプロジェクトのものです。
   label_personal_kanban_default_query: "既定のクエリ: %{name}"
   text_personal_kanban_default_query_unusable: ボード設定の既定のクエリを使えません。削除された、公開範囲が変わった、またはこのクエリを見る権限がない可能性があります。
   text_personal_kanban_default_query_unselectable: 選んでいた既定のクエリは、削除されたか公開範囲が変わったため、選べなくなりました。このまま保存すると、既定のクエリは空になります。

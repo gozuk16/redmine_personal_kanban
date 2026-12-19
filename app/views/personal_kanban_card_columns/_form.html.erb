@@ -1,0 +1,28 @@
+<%# カードの項目（設計メモ 4.14）。ボード設定とは別のフォームで保存する。親のボードを借りている子でも、ボード設定を作らずに変えられる %>
+<% own = PersonalKanbanProjectSetting.find_by(project_id: @project.id)&.card_columns %>
+<% inherited = RedminePersonalKanban::CardColumns.resolve_parent(@project) %>
+<h3><%= l(:label_personal_kanban_card_columns) %></h3>
+<%= form_tag project_personal_kanban_card_columns_path(@project), method: :patch,
+             id: 'personal-kanban-card-columns-form' do %>
+  <div class="box">
+    <p><em class="info"><%= l(:text_personal_kanban_card_columns_hint) %></em></p>
+    <p>
+      <label class="block">
+        <%= radio_button_tag 'card_columns_mode', 'inherit', own.nil? %>
+        <%= l(:label_personal_kanban_card_columns_inherit) %>
+      </label>
+      <span class="personal-kanban-card-columns-source"><%= RedminePersonalKanban::CardColumns.source_text(@project, inherited) %></span>
+      <label class="block">
+        <%= radio_button_tag 'card_columns_mode', 'custom', !own.nil? %>
+        <%= l(:label_personal_kanban_card_columns_custom) %>
+      </label>
+    </p>
+    <%# 親の設定を使っているときも、右の一覧には今の項目を入れておく（自分で設定するときの出発点） %>
+    <div class="personal-kanban-card-columns-selection">
+      <%= render_query_columns_selection(
+            RedminePersonalKanban::CardColumns.selection_query(@project, own || inherited.names), name: 'card_columns'
+          ) %>
+    </div>
+  </div>
+  <%= submit_tag l(:button_save) %>
+<% end %>

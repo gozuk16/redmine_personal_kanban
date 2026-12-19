@@ -9,7 +9,9 @@ Redmine::Plugin.register :redmine_personal_kanban do
   requires_redmine version_or_higher: '5.1.0'
 
   # default_template が nil なら、ロケールの既定のテンプレートを使う（RedminePersonalKanban::Template）。
-  settings default: { 'status_colors' => {}, 'default_template' => nil },
+  # card_columns_mode が custom なら card_columns（カードの項目の名前の配列）を使う（RedminePersonalKanban::CardColumns）。
+  settings default: { 'status_colors' => {}, 'default_template' => nil,
+                      'card_columns_mode' => nil, 'card_columns' => nil },
            partial: 'settings/personal_kanban_settings'
 
   project_module :personal_kanban do
@@ -17,7 +19,8 @@ Redmine::Plugin.register :redmine_personal_kanban do
     # どちらも並べ替え API を呼べる。行が自分（または自分が属するグループ）以外なら others が要る（コントローラで判定）。
     permission :manage_own_personal_kanban, { personal_kanban_positions: [:update] }, require: :loggedin
     permission :manage_others_personal_kanban, { personal_kanban_positions: [:update] }, require: :loggedin
-    permission :configure_personal_kanban, { projects: :settings, personal_kanban_boards: %i[update destroy] },
+    permission :configure_personal_kanban, { projects: :settings, personal_kanban_boards: %i[update destroy],
+                                             personal_kanban_card_columns: [:update] },
                require: :member
   end
 
