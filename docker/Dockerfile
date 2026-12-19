@@ -1,5 +1,5 @@
 # 開発・テスト用の Redmine イメージ。公式イメージに development / test グループの gem を足す。
-ARG REDMINE_TAG=6
+ARG REDMINE_TAG=6.1.7
 FROM redmine:${REDMINE_TAG}
 
 RUN apt-get update \
