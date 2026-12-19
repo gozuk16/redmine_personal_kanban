@@ -622,6 +622,10 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_empty movable_row_ids
   end
 
+  def card_color_style(status_id)
+    "--pk-status-color: #{RedminePersonalKanban::StatusColors.defaults(IssueStatus.sorted.to_a)[status_id]}"
+  end
+
   def test_card_has_status_color_from_settings
     Issue.find(2).update_columns(status_id: 2)
     Issue.find(3).update_columns(status_id: 1)
@@ -632,7 +636,20 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     end
 
     assert_select ".personal-kanban-card[data-issue-id='2'][style=?]", '--pk-status-color: #3366Cc'
-    assert_select ".personal-kanban-card[data-issue-id='3'][style]", 0
+    assert_select ".personal-kanban-card[data-issue-id='3'][style=?]", card_color_style(1)
+  end
+
+  # 設定がなくても、ステータスごとに違う色になる（新規と進行中を見分けられる）
+  def test_card_has_default_status_color_without_settings
+    Issue.find(2).update_columns(status_id: 2)
+    Issue.find(3).update_columns(status_id: 1)
+    create_board
+
+    show
+
+    assert_select ".personal-kanban-card[data-issue-id='2'][style=?]", card_color_style(2)
+    assert_select ".personal-kanban-card[data-issue-id='3'][style=?]", card_color_style(1)
+    assert_not_equal card_color_style(1), card_color_style(2)
   end
 
   def test_card_ignores_malformed_status_color
@@ -644,11 +661,13 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
         show
       end
 
-      assert_select ".personal-kanban-card[data-issue-id='2'][style]", 0, "color: #{color.inspect}"
+      assert_select ".personal-kanban-card[data-issue-id='2'][style='#{card_color_style(2)}']", 1,
+                    "color: #{color.inspect}"
     end
   end
 
   def test_card_ignores_status_colors_that_are_not_a_hash
+    Issue.find(2).update_columns(status_id: 2)
     create_board
 
     with_settings plugin_redmine_personal_kanban: { 'status_colors' => ['#3366cc'] } do
@@ -656,7 +675,7 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     end
 
     assert_response :success
-    assert_select '.personal-kanban-card[style]', 0
+    assert_select ".personal-kanban-card[data-issue-id='2'][style=?]", card_color_style(2)
   end
 
   def test_no_row_is_movable_in_closed_project

@@ -61,7 +61,7 @@ ja:
   label_personal_kanban_lane_position: "%{row} %{column}列目"
   text_personal_kanban_delete_confirmation: ボード設定を削除すると、このボードの並び順がすべて失われます。よろしいですか？
   text_personal_kanban_template_hint: 新しいボード設定の初期値です。列数を変えると、保存したときに各段の右端で枠が増減します。
-  text_personal_kanban_status_color_hint: "#rrggbb の形式で指定します。空欄なら既定の色（未完了はグレー系、終了は緑系）を使います。"
+  text_personal_kanban_status_color_hint: "#rrggbb の形式で指定します。空欄なら欄に薄く出ている既定の色を使います。既定の色はステータスの並び順で、未完了と終了ごとに決まります。"
   notice_personal_kanban_board_created_concurrently: ほかのユーザーが同時にボード設定を作成しました。内容を確かめてから、もう一度保存してください。
   label_personal_kanban_unassigned: 未割り当て
   label_personal_kanban_row_field: 行にする項目

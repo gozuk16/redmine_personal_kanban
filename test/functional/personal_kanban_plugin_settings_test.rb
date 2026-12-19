@@ -31,6 +31,19 @@ class PersonalKanbanPluginSettingsTest < Redmine::ControllerTest
     assert_select 'input[name=?]', 'settings[status_colors][1]'
   end
 
+  # 空欄のときに使う既定の色を、欄の薄い文字と色見本で見せる
+  def test_settings_page_shows_default_status_colors
+    defaults = RedminePersonalKanban::StatusColors.defaults(IssueStatus.sorted.to_a)
+
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+
+    IssueStatus.sorted.each do |status|
+      assert_select 'input[name=?][placeholder=?]', "settings[status_colors][#{status.id}]", defaults[status.id]
+      assert_select "#settings_status_colors_#{status.id} + .personal-kanban-status-color-sample[style=?]",
+                    "background-color: #{defaults[status.id]}"
+    end
+  end
+
   def test_saved_template_is_used_by_settings_page
     post :plugin, params: { id: 'redmine_personal_kanban', settings: {
       default_template: { columns_count: '1', lanes: %w[やる 済み], default_lane_index: '1', closed_lane_index: '1' },
@@ -41,5 +54,7 @@ class PersonalKanbanPluginSettingsTest < Redmine::ControllerTest
     assert_select 'input[name=?][value=?]', 'settings[default_template][lanes][]', '済み'
     assert_select 'select[name=?] option[selected]', 'settings[default_template][default_lane_index]', text: '済み'
     assert_select 'input[name=?][value=?]', 'settings[status_colors][1]', '#123456'
+    assert_select '#settings_status_colors_1 + .personal-kanban-status-color-sample[style=?]',
+                  'background-color: #123456'
   end
 end
