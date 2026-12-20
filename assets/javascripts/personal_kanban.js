@@ -68,33 +68,20 @@
   // 枠の折りたたみ（ユーザー決定 2026-12-19）。折りたたんだ枠は上から data-collapsed-visible-cards 件だけを見せ、
   // 残りは隠して「ほか N 件」の帯にまとめる。帯を押すと広がる。隠したカードは DOM に残すので、
   // 並べ替えの保存（visible_issue_ids）には隠したカードも並び順どおりに入る。
-  // 折りたたんだ枠は、行（担当者）と枠ごとにこのブラウザの localStorage に覚える。件数が減っても忘れない。
+  // 開閉は行（担当者）と枠ごとに、このブラウザの localStorage に覚える（personal_kanban_lane_states.js。設計メモ 4.19）。
+  // 記録のない枠は、カードが見せる枚数を超えていれば折りたたんで開く。
   function collapseId($lane) {
     var userId = $lane.closest('.personal-kanban-row').attr('data-row-user-id') || 'unassigned';
     return userId + ':' + $lane.attr('data-lane-key');
   }
 
-  // localStorage が使えないとき（ブラウザの設定など）は覚えないだけで、折りたたみは使える
-  function collapseStore($board) {
-    var key = $board.attr('data-collapse-storage-key');
-    function read() {
-      try {
-        var ids = JSON.parse(window.localStorage.getItem(key));
-        return Array.isArray(ids) ? ids : [];
-      } catch (e) {
-        return [];
-      }
+  // localStorage そのものに触れるだけで例外になるブラウザの設定があるので、取り出しも守る
+  function laneStorage() {
+    try {
+      return window.localStorage;
+    } catch (e) {
+      return null;
     }
-    return {
-      collapsed: read(),
-      save: function (id, collapsed) {
-        var ids = read().filter(function (other) { return other !== id; });
-        if (collapsed) ids.push(id);
-        try {
-          window.localStorage.setItem(key, JSON.stringify(ids));
-        } catch (e) { /* 覚えられないだけ */ }
-      }
-    };
   }
 
   function renderCollapse($board, $lane) {
@@ -123,19 +110,29 @@
       .appendTo($list);
   }
 
+  // 開くか閉じるかは、画面を開いたときだけ決める。ドラッグで 4 枚目を落としても、その場では折りたたまない
+  // （落としたカードが隠れてしまうため）。
   function enableCollapse($board) {
-    var store = collapseStore($board);
+    var LaneStates = window.PersonalKanbanLaneStates;
+    // 部品を読めなかったとき（配信の失敗など）は、折りたたまずに出すだけにして、ドラッグなどは止めない
+    if (!LaneStates) return;
+    var storage = laneStorage(); // null でも、部品が例外を受け止めて「記録なし」として動く
+    var key = $board.attr('data-lane-states-storage-key');
+    var states = LaneStates.load(storage, key, $board.attr('data-legacy-collapse-storage-key'));
+    var visible = Number($board.attr('data-collapsed-visible-cards'));
     var $lanes = $board.find('.personal-kanban-lane');
+    var laneKeys = $lanes.map(function () { return $(this).attr('data-lane-key'); }).get();
     $lanes.each(function () {
       var $lane = $(this);
-      $lane.toggleClass('personal-kanban-lane-collapsed', store.collapsed.indexOf(collapseId($lane)) >= 0);
+      var cardCount = $lane.find('.personal-kanban-card').length;
+      $lane.toggleClass('personal-kanban-lane-collapsed', LaneStates.collapsed(states, collapseId($lane), cardCount, visible));
       renderCollapse($board, $lane);
     });
     $board.on('click', '.personal-kanban-lane-toggle, .personal-kanban-lane-more', function () {
       var $lane = $(this).closest('.personal-kanban-lane');
       var collapsed = $(this).hasClass('personal-kanban-lane-toggle') && !$lane.hasClass('personal-kanban-lane-collapsed');
       $lane.toggleClass('personal-kanban-lane-collapsed', collapsed);
-      store.save(collapseId($lane), collapsed);
+      states = LaneStates.remember(storage, key, states, collapseId($lane), collapsed, laneKeys);
       renderCollapse($board, $lane);
       // 帯から広げると帯が消えるので、キーボードの操作が続けられるようボタンへ移す
       if (!collapsed) $lane.find('.personal-kanban-lane-toggle').trigger('focus');
