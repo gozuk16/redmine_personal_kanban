@@ -148,30 +148,6 @@ class InProgressLaneDefaultTest < ActiveSupport::TestCase
     assert_equal 'broken', saved_template
   end
 
-  # down は、進行中の枠が名前の一致するただ 1 つの枠なら空に戻す
-  def test_down_clears_matching_in_progress_lane
-    board = create_board(1, JA, in_progress_index: 1)
-    other = create_board(2, JA, in_progress_index: 5)
-    save_template(EN, in_progress: '1')
-
-    migrate(:down)
-
-    assert_nil board.reload.in_progress_lane_key
-    assert_equal 5, in_progress_index(other)
-    assert_equal '', saved_template['in_progress_lane_index']
-  end
-
-  def test_up_then_down_is_round_trip
-    board = create_board(1, JA)
-    save_template(JA)
-
-    migrate(:up)
-    migrate(:down)
-
-    assert_nil board.reload.in_progress_lane_key
-    assert saved_template['in_progress_lane_index'].blank?
-  end
-
   # テンプレートの in_progress_lane_index は、生の lanes の添字。列数を変えて保存したテンプレートも、
   # 使うときに列数に合わせて写す（Template.normalize）
   def test_up_uses_raw_index_of_template_with_changed_columns_count
@@ -215,14 +191,21 @@ class InProgressLaneDefaultTest < ActiveSupport::TestCase
     assert board.valid?
   end
 
-  def test_down_keeps_boards_and_template_without_exactly_one_match
-    two = %w[いまやってる（WIP） 完了 バックログ 次にやる]
-    board = create_board(1, two + ['Doing (WIP)', 'a', 'b', 'c'], in_progress_index: 0)
-    save_template(two + ['Doing (WIP)', 'a', 'b', 'c'], in_progress: '0')
+  # down は何もしない（Q9-5 の A）。書き換えたかを記録しないので、利用者が選んだ進行中の枠を消さないため
+  def test_down_changes_nothing
+    migrated = create_board(1, JA)
+    chosen = create_board(2, JA, in_progress_index: 5)
+    empty = create_board(3, %w[次にやる いまやってる 完了 バックログ])
+    save_template(EN)
+    migrate(:up)
+    boards = [migrated, chosen, empty].map { |board| board.reload.attributes }
+    template = saved_template
 
     migrate(:down)
 
-    assert_equal 0, in_progress_index(board)
-    assert_equal '0', saved_template['in_progress_lane_index']
+    assert_equal(boards, [migrated, chosen, empty].map { |board| board.reload.attributes })
+    assert_equal 1, in_progress_index(migrated)
+    assert_equal template, saved_template
+    assert_equal '1', saved_template['in_progress_lane_index']
   end
 end
