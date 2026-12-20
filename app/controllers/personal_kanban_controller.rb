@@ -15,6 +15,7 @@ class PersonalKanbanController < ApplicationController
   helper :custom_fields
   helper :personal_kanban
   helper :personal_kanban_card_fields
+  helper :personal_kanban_footer
 
   def self.issue_limit
     ISSUE_LIMIT
@@ -86,6 +87,7 @@ class PersonalKanbanController < ApplicationController
   def build_board_view
     issues = board_issues
     @root_issues = @board.show_root_issue ? root_issues_of(issues) : {}
+    @card_assignees = card_assignees(issues)
     positions = PersonalKanbanPosition.where(board_project_id: @board.project_id, issue_id: issues.map(&:id))
     RedminePersonalKanban::BoardView.new(board: @board, issues: issues, row_field: @row_field,
                                          positions: positions.to_a, current_user: User.current)
@@ -94,10 +96,22 @@ class PersonalKanbanController < ApplicationController
   # 上限を超えたら @over_limit を立て、上限までを返す。
   def board_issues
     limit = self.class.issue_limit
+    # トラッカーはカードのフッター（設計メモ 4.18）と、行にするカスタムフィールドを見られるかの判定に使う
     issues = @query.issues(limit: limit + 1, conditions: @closed_filter.conditions(@board, User.current),
-                           include: @row_field == 'assigned_to' ? [] : %i[custom_values tracker])
+                           include: @row_field == 'assigned_to' ? %i[tracker] : %i[custom_values tracker])
     @over_limit = issues.size > limit
     issues.first(limit)
+  end
+
+  # カードのフッターの担当者（設計メモ 4.18）。{principal_id => User か Group}。カードごとに読まず、まとめて読む。
+  # Gravatar が ON なら、アバターに使うメールアドレスも一緒に読む。
+  def card_assignees(issues)
+    ids = issues.filter_map(&:assigned_to_id).uniq
+    return {} if ids.empty?
+
+    users = User.where(id: ids)
+    users = users.preload(:email_address) if Setting.gravatar_enabled?
+    (users.to_a + Group.where(id: ids).to_a).index_by(&:id)
   end
 
   # カードに出す ROOT のチケット（設計メモ 4.13）。{root_id => Issue}。

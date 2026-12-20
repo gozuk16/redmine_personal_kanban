@@ -315,51 +315,51 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
   end
 
   def test_card_shows_columns_of_project_setting_in_order
-    set_card_columns(1, %w[tracker priority])
+    set_card_columns(1, %w[author category])
     create_board
 
     show
 
-    assert_equal %w[tracker priority], card_field_classes(2)
-    assert_select ".personal-kanban-card[data-issue-id='2'] .priority", text: /Normal/
+    assert_equal %w[author], card_field_classes(2) # category は空なので出さない
+    assert_select ".personal-kanban-card[data-issue-id='2'] .personal-kanban-card-field.author", text: /John Smith/
   end
 
   # 保存済みクエリに切り替えても、カードの項目は変わらない（ユーザー決定 2026-12-19）
   def test_card_columns_do_not_change_with_saved_query_or_c
-    set_card_columns(1, %w[priority])
+    set_card_columns(1, %w[created_on])
     create_board
-    query = public_query('表示項目つき', column_names: %i[subject tracker due_date])
+    query = public_query('表示項目つき', column_names: %i[subject author due_date])
 
     show(query_id: query.id)
-    assert_equal %w[priority], card_field_classes(2)
+    assert_equal %w[created_on], card_field_classes(2)
 
     show(set_filter: 1, f: ['status_id'], op: { 'status_id' => '*' }, c: %w[tracker due_date])
-    assert_equal %w[priority], card_field_classes(2)
+    assert_equal %w[created_on], card_field_classes(2)
   end
 
   def test_card_does_not_repeat_row_field
-    set_card_columns(1, %w[assigned_to priority])
+    set_card_columns(1, %w[assigned_to created_on])
     create_board
 
     show
 
-    assert_select ".personal-kanban-card[data-issue-id='2'] .priority"
+    assert_select ".personal-kanban-card[data-issue-id='2'] .created_on"
     assert_select '.personal-kanban-card .assigned_to', 0
   end
 
   def test_child_project_uses_nearest_card_columns_setting
-    set_card_columns(1, %w[tracker])
+    set_card_columns(1, %w[author])
     create_board
     child = Project.find(3)
     child.enable_module!(:personal_kanban)
     @request.session[:user_id] = 1 # admin
 
     show(child)
-    assert_equal %w[tracker], card_field_classes(5)
+    assert_equal %w[author], card_field_classes(5)
 
-    set_card_columns(3, %w[priority])
+    set_card_columns(3, %w[created_on])
     show(child)
-    assert_equal %w[priority], card_field_classes(5)
+    assert_equal %w[created_on], card_field_classes(5)
   end
 
   def test_empty_card_columns_show_only_fixed_fields
@@ -375,12 +375,12 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
   def test_global_card_columns_are_used_without_project_setting
     create_board
 
-    global = { 'card_columns_mode' => 'custom', 'card_columns' => %w[due_date tracker] }
+    global = { 'card_columns_mode' => 'custom', 'card_columns' => %w[due_date author] }
     with_settings plugin_redmine_personal_kanban: global do
       show
     end
 
-    assert_equal %w[due_date tracker], card_field_classes(1)
+    assert_equal %w[due_date author], card_field_classes(1)
   ensure
     Setting.clear_cache
   end
@@ -390,18 +390,18 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     create_board
     query = public_query('表示項目つき', column_names: %i[subject due_date])
 
-    with_settings issue_list_default_columns: %w[tracker status subject priority] do
+    with_settings issue_list_default_columns: %w[author status subject created_on] do
       show(query_id: query.id)
     end
 
-    assert_equal %w[tracker priority], card_field_classes(2)
+    assert_equal %w[author created_on], card_field_classes(2)
   end
 
   # 親の設定に、子で使えないカスタムフィールドがあれば黙って飛ばす
   def test_custom_field_unavailable_in_child_is_skipped
     field = IssueCustomField.create!(name: '親だけ', field_format: 'string', is_for_all: false,
                                      projects: [@project], trackers: Tracker.all)
-    set_card_columns(1, ["cf_#{field.id}", 'priority'])
+    set_card_columns(1, ["cf_#{field.id}", 'created_on'])
     create_board
     child = Project.find(3)
     child.enable_module!(:personal_kanban)
@@ -410,7 +410,7 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     show(child)
 
     assert_response :success
-    assert_equal %w[priority], card_field_classes(5)
+    assert_equal %w[created_on], card_field_classes(5)
   end
 
   # 作業時間のように、本体がまとめて読む項目もカードの項目に合わせて読む
@@ -446,6 +446,172 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
 
     assert_select '#query_form select[name=?]', 'c[]', 0
     assert_select '#query_form #options', 0
+  end
+
+  # --- カードのフッター（設計メモ 4.18） ---
+
+  def footer(issue_id)
+    ".personal-kanban-card[data-issue-id='#{issue_id}'] .personal-kanban-card-footer"
+  end
+
+  def test_footer_shows_project_and_tracker_on_the_left
+    create_board
+
+    show
+
+    assert_select "#{footer(2)} .personal-kanban-card-source" do
+      assert_select '.project', text: 'eCookbook'
+      assert_select '.tracker', text: 'Feature request'
+    end
+  end
+
+  # プロジェクト・トラッカー・優先度・担当者は、カードの項目に入っていても項目の行には出さない
+  def test_footer_fields_are_not_repeated_in_card_fields
+    set_card_columns(1, %w[project tracker priority assigned_to author])
+    create_board
+    field = IssueCustomField.create!(name: 'レビュアー', field_format: 'user', is_for_all: true, trackers: Tracker.all)
+
+    show(row_field: "cf_#{field.id}") # 行が担当者でなくても、担当者は項目の行に出さない
+
+    assert_equal %w[author], card_field_classes(2)
+    assert_select "#{footer(2)} .personal-kanban-assignee"
+  end
+
+  # 優先度のアイコン: 低い=下向き、通常=なし、高い=上向き、最高=二重の上向き。title は優先度の名前
+  def test_footer_shows_priority_icon_by_position_name
+    create_board
+    { 1 => 4, 2 => 5, 3 => 6, 7 => 8 }.each do |issue_id, priority_id| # Low, Normal（既定）, High, Immediate
+      Issue.find(issue_id).update_columns(priority_id: priority_id)
+    end
+
+    show
+
+    assert_select "#{footer(1)} .personal-kanban-priority.personal-kanban-priority-low[title=?]", 'Low' do
+      assert_select 'svg[aria-hidden=true] path', 3
+    end
+    assert_select "#{footer(2)} .personal-kanban-priority", 0
+    assert_select "#{footer(3)} .personal-kanban-priority.personal-kanban-priority-high[title=?]", 'High'
+    assert_select "#{footer(7)} .personal-kanban-priority.personal-kanban-priority-highest[title=?]", 'Immediate' do
+      assert_select 'svg path', 2
+    end
+  end
+
+  # 無効にした優先度（古い名前が残る）と、名前のない優先度にはアイコンを出さない
+  def test_footer_has_no_priority_icon_for_inactive_or_unnamed_priority
+    create_board
+    IssuePriority.find(8).update_column(:active, false) # 名前は highest のまま
+    IssuePriority.find(6).update_column(:position_name, nil)
+    Issue.find(3).update_columns(priority_id: 8)
+    Issue.find(7).update_columns(priority_id: 6)
+
+    show
+
+    assert_response :success
+    assert_select "#{footer(3)} .personal-kanban-priority", 0
+    assert_select "#{footer(7)} .personal-kanban-priority", 0
+  end
+
+  # 担当者が見つからない（削除されたなど）ときは、未割り当てと同じく何も出さない
+  def test_footer_shows_nothing_for_missing_assignee
+    create_board
+    Issue.find(2).update_columns(assigned_to_id: 99_999)
+
+    show
+
+    assert_response :success
+    assert_select "#{footer(2)} .personal-kanban-assignee", 0
+  end
+
+  # トラッカーで並べ替えても、トラッカーの先読みとぶつからない
+  def test_board_can_be_sorted_by_tracker
+    create_board
+
+    show(sort: 'tracker,id', row_field: 'assigned_to')
+
+    assert_response :success
+    assert_select "#{footer(2)} .tracker", text: 'Feature request'
+  end
+
+  # Gravatar が OFF ならログイン名を文字で出し、マウスオーバーで名前を出す
+  def test_footer_shows_login_of_assignee_without_gravatar
+    create_board
+
+    with_settings(gravatar_enabled: '0') { show }
+
+    assert_select "#{footer(2)} .personal-kanban-assignee[title=?]", 'Dave Lopper', text: 'dlopper'
+    assert_select "#{footer(2)} img", 0
+  end
+
+  # マウスオーバーの名前は「ユーザ名の表示形式」に従う
+  def test_footer_assignee_title_follows_user_format
+    create_board
+
+    with_settings(gravatar_enabled: '0', user_format: 'lastname_comma_firstname') { show }
+
+    assert_select "#{footer(2)} .personal-kanban-assignee[title=?]", 'Lopper, Dave'
+  end
+
+  # Gravatar が ON なら本体のアバター。メールのない利用者はログイン名にする
+  def test_footer_shows_avatar_of_assignee_with_gravatar
+    create_board
+    Issue.find(3).update_columns(assigned_to_id: 2)
+    EmailAddress.where(user_id: 2).delete_all
+
+    with_settings(gravatar_enabled: '1') { show }
+
+    assert_select "#{footer(2)} .personal-kanban-assignee[title=?]", 'Dave Lopper' do
+      assert_select 'img.gravatar'
+    end
+    assert_select "#{footer(3)} .personal-kanban-assignee[title=?]", 'John Smith', text: 'jsmith'
+    assert_select "#{footer(3)} img", 0
+  end
+
+  # グループはグループ名を文字で出し、未割り当てなら何も出さない（Gravatar が ON でも）
+  def test_footer_shows_group_name_and_nothing_for_unassigned
+    create_board
+    Issue.find(3).update_columns(assigned_to_id: 10) # A Team
+    Issue.find(1).update_columns(assigned_to_id: nil)
+
+    with_settings(gravatar_enabled: '1', issue_group_assignment: '1') { show }
+
+    assert_select "#{footer(3)} .personal-kanban-assignee[title=?]", 'A Team', text: 'A Team'
+    assert_select "#{footer(3)} img", 0
+    assert_select "#{footer(1)} .personal-kanban-assignee", 0
+  end
+
+  # 行にする項目が担当者でも、フッターに担当者を出す
+  def test_footer_shows_assignee_even_when_rows_are_assignees
+    create_board
+
+    show(row_field: 'assigned_to')
+
+    assert_select "#{footer(2)} .personal-kanban-assignee", text: 'dlopper'
+  end
+
+  # SQL のうち、トラッカー・利用者・メールアドレス・優先度・プロジェクトを読むものの数
+  def count_footer_queries(&block)
+    count = 0
+    pattern = /FROM\W+(trackers|users|email_addresses|enumerations|projects)\W/i
+    callback = ->(*, payload) { count += 1 if payload[:sql].match?(pattern) && payload[:name] != 'SCHEMA' }
+    ActiveSupport::Notifications.subscribed(callback, 'sql.active_record', &block)
+    count
+  end
+
+  # カードが増えても、フッターのためにトラッカー・担当者・メールアドレス・優先度・プロジェクトを読む回数は増えない
+  def test_footer_does_not_query_per_card
+    create_board
+    with_settings(gravatar_enabled: '1') do
+      show # 本体の「プロジェクトへ移動」は、2回目から最近使ったプロジェクトを読むので、数える前に1回開く
+      before = count_footer_queries { show }
+      cards = card_ids.size
+      [[2, 2, 6], [3, 3, 8], [2, 1, 4]].each do |assignee_id, tracker_id, priority_id|
+        Issue.generate!(project_id: 1, assigned_to_id: assignee_id, tracker_id: tracker_id, priority_id: priority_id)
+      end
+      after = count_footer_queries { show }
+
+      assert_equal cards + 3, card_ids.size # 足したチケットがボードに出ている
+      assert_equal before, after
+    end
   end
 
   # --- 開始日・期日、工数の1行化（設計メモ 4.17） ---
@@ -502,13 +668,13 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
 
   # まとめた行は、2つのうち先に来るほうの位置に出す（項目の並びが期日、開始日の順でも「開始日〜期日」）
   def test_combined_field_takes_position_of_first_column
-    set_card_columns(1, %w[tracker due_date priority start_date estimated_hours spent_hours])
+    set_card_columns(1, %w[author due_date created_on start_date estimated_hours spent_hours])
     create_board
     Issue.find(2).update_columns(start_date: Date.new(2026, 12, 9), due_date: Date.new(2026, 12, 25))
 
     travel_to(WEDNESDAY) { show }
 
-    assert_equal %w[tracker due_date priority estimated_hours], card_field_classes(2)
+    assert_equal %w[author due_date created_on estimated_hours], card_field_classes(2)
     assert_select card_field(2, '.due_date.start_date') do |field|
       assert_includes field.text, "12/09/2026#{::I18n.t(:label_personal_kanban_period_separator)}12/25/2026"
     end
@@ -1273,13 +1439,13 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
 
   # 既定のクエリはフィルターだけに使い、表示項目はカードの項目の設定で決める（ユーザー決定 2026-12-19）
   def test_default_query_does_not_decide_card_columns
-    set_card_columns(1, %w[tracker])
+    set_card_columns(1, %w[author])
     create_board(default_query_id: feature_query.id)
 
     show
 
     assert_equal [2], card_ids
-    assert_equal %w[tracker], card_field_classes(2)
+    assert_equal %w[author], card_field_classes(2)
   end
 
   # 本体の短縮形でステータスを指定したら、ステータスを「すべて」にする既定を足さない

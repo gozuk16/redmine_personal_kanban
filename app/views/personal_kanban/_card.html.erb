@@ -23,4 +23,13 @@
       <span class="label"><%= field.caption %>:</span> <%= field.value %>
     </div>
   <% end %>
+  <%# フッター（設計メモ 4.18）。左にプロジェクトとトラッカー、右に優先度のアイコンと担当者 %>
+  <div class="personal-kanban-card-footer">
+    <span class="personal-kanban-card-source" title="<%= "#{issue.project.name} / #{issue.tracker.name}" %>">
+      <span class="project"><%= issue.project.name %></span><span class="tracker"><%= issue.tracker.name %></span>
+    </span>
+    <span class="personal-kanban-card-people">
+      <%= personal_kanban_priority_icon(issue.priority) %><%= personal_kanban_card_assignee(issue) %>
+    </span>
+  </div>
 </div>

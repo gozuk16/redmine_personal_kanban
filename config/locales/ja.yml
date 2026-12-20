@@ -43,8 +43,8 @@ ja:
   label_personal_kanban_list_separator: "、"
   text_personal_kanban_card_columns_from_project: "いまは%{project}の設定です: %{columns}"
   text_personal_kanban_card_columns_from_source: "いまは%{source}です: %{columns}"
-  text_personal_kanban_card_columns_hint: カードに出す項目です。ID・件名・ステータスは常に出します。保存済みクエリを切り替えても、カードの項目は変わりません。「このプロジェクトで設定する」で何も選ばずに保存すると、項目なしになります。
-  text_personal_kanban_global_card_columns_hint: プロジェクトとその親に「カードの項目」の設定がないときに使います。ID・件名・ステータスは常に出します。「ここで設定する」で何も選ばずに保存すると、項目なしになります。
+  text_personal_kanban_card_columns_hint: カードに出す項目です。ID・件名・ステータスは常に出します。プロジェクト・トラッカー・優先度・担当者はカードの下（フッター）に常に出すので、選んでも項目の行には出ません。保存済みクエリを切り替えても、カードの項目は変わりません。「このプロジェクトで設定する」で何も選ばずに保存すると、項目なしになります。
+  text_personal_kanban_global_card_columns_hint: プロジェクトとその親に「カードの項目」の設定がないときに使います。ID・件名・ステータスは常に出します。プロジェクト・トラッカー・優先度・担当者はカードの下（フッター）に常に出すので、選んでも項目の行には出ません。「ここで設定する」で何も選ばずに保存すると、項目なしになります。
   label_personal_kanban_new_lane: 新しい枠
   label_personal_kanban_top_row: 上段
   label_personal_kanban_bottom_row: 下段
