@@ -452,3 +452,8 @@
 - [x] /usr/bin/make test（PostgreSQL で 5.1・6.x 各 595 件、JS 13 件）、/usr/bin/make test-mysql（MySQL 8 で 5.1.13・6.x 各 595 件）、/usr/bin/make lint
 - [x] 開発 DB（redmine5・redmine6）にマイグレーション 010 を適用。既にあるグループ「カンバン班」で、5.1 はプロジェクト設定、6.x は全体設定を画面から保存して、ボード画面・子のプロジェクト・クリア・説明を確かめ、変える前の値に戻した
 - [x] ローカルのコミットまで（push・PR は承認後）
+
+### 0.2.0 のリリース（ブランチ `docs/release-0.2.0`。main の 2cc82d6 から）
+- [x] ユーザー承認済み（2026-12-20。PR の作成・マージ・タグの push まで）。前回（0.1.0・0.1.1）と同じ手順: docs ブランチ → init.rb・CHANGELOG・README → PR・マージコミット方式でマージ → マージコミットに注釈付きタグ → ブランチ削除（GitHub の Release は作らない）
+- [x] init.rb の version を 0.2.0 にする。CHANGELOG の [Unreleased] を [0.2.0] - 2026-12-20 にし、空の [Unreleased] を上に残す（比較リンクは前回もないので足さない）。ほかにバージョン番号を書いた箇所はなかった
+- [x] README の「更新」に、更新のたびにマイグレーションが必要なこと（0.2.0 はマイグレーション 006〜010。`bundle exec rake redmine:plugins:migrate RAILS_ENV=production`）と、既存の全体設定では管理者が「進行中チケットの枠」を選ぶ必要があることを書く（後者はすでにあった。「管理者が」と主語を足した）。CHANGELOG の 0.2.0 の「上げるときの注意」にも書く
