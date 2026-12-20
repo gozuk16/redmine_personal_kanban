@@ -17,8 +17,11 @@
         <%= radio_button_tag 'row_field_mode', 'custom', !own.nil? %>
         <%= l(:label_personal_kanban_card_columns_custom) %>
       </label>
-      <%= select_tag 'row_field', options_for_select(options, current), id: 'row_field_setting',
-                                                                         'aria-label': l(:label_personal_kanban_row_field) %>
+      <%# 選択欄は「このプロジェクトで設定する」の下に、ラジオの文字の位置まで下げて置く %>
+      <span class="personal-kanban-row-field-selection">
+        <%= select_tag 'row_field', options_for_select(options, current), id: 'row_field_setting',
+                                                                           'aria-label': l(:label_personal_kanban_row_field) %>
+      </span>
     </p>
     <% unless options.rassoc(current) %>
       <p class="warning personal-kanban-row-field-unusable">

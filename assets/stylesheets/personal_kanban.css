@@ -138,8 +138,15 @@
   font-weight: normal;
 }
 
-.personal-kanban-card-columns-source {
+.personal-kanban-card-columns-source,
+.personal-kanban-row-field-source {
   display: block;
   margin: 0 0 0.5em 1.8em;
   color: #666;
+}
+
+/* 行にする項目の選択欄（設計メモ 4.23）。「このプロジェクトで設定する」の下に、ラジオの文字の位置まで下げる */
+.personal-kanban-row-field-selection {
+  display: block;
+  margin: 0.2em 0 0 1.8em;
 }

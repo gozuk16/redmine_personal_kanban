@@ -371,6 +371,9 @@ class ProjectSettingsPersonalKanbanTabTest < Redmine::ControllerTest
       assert_select 'select[name=row_field] option', 2
       assert_select "select[name=row_field] option[value='cf_#{field.id}']", text: 'Reviewer'
       assert_select '.personal-kanban-row-field-source', text: /Assignee/
+      # 選択欄は「このプロジェクトで設定する」のすぐ後ろに、字下げの枠に入れて置く
+      assert_select 'label.block:has(input[value=custom]) + .personal-kanban-row-field-selection ' \
+                    '> select[name=row_field]'
     end
   end
 
