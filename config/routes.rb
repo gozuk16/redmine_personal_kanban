@@ -8,7 +8,9 @@ patch 'projects/:project_id/personal_kanban/positions',
 
 resources :projects, only: [] do
   resource :personal_kanban_board, path: 'personal_kanban/board', controller: 'personal_kanban_boards',
-                                   only: %i[update destroy]
+                                   only: %i[update destroy] do
+    post :replace_positions
+  end
   resource :personal_kanban_card_columns, path: 'personal_kanban/card_columns',
                                           controller: 'personal_kanban_card_columns', only: :update
 end

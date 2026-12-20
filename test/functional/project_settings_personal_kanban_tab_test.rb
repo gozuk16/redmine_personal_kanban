@@ -320,4 +320,22 @@ class ProjectSettingsPersonalKanbanTabTest < Redmine::ControllerTest
     assert_select 'input[type=checkbox][name=?][checked]', 'board[in_progress_status_ids][]', 2
     assert_select 'input[type=checkbox][name=?][value="3"][checked]', 'board[in_progress_status_ids][]'
   end
+
+  # --- 規則で置き直す（設計メモ 4.21） ---
+
+  def test_tab_shows_replace_positions_button_with_confirmation_for_own_board
+    PersonalKanbanBoard.create!(project_id: 1, columns_count: 1, week_start: 1, default_lane_key: 'aaaaaaa1',
+                                lanes: [{ 'key' => 'aaaaaaa1', 'name' => 'a' }, { 'key' => 'aaaaaaa2', 'name' => 'b' }])
+
+    show_tab
+
+    assert_select '#tab-content-personal_kanban a[data-method=post][href=?][data-confirm]',
+                  '/projects/ecookbook/personal_kanban/board/replace_positions', text: 'Place cards again by the rules'
+  end
+
+  def test_tab_hides_replace_positions_button_without_own_board
+    show_tab
+
+    assert_select '#tab-content-personal_kanban a[href$=?]', '/replace_positions', 0
+  end
 end

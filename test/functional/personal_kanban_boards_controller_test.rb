@@ -220,4 +220,94 @@ class PersonalKanbanBoardsControllerTest < Redmine::ControllerTest
 
     assert_equal [2], PersonalKanbanBoard.find_by!(project_id: 1).in_progress_status_ids
   end
+
+  # --- ボードを作ったときの配置と、規則で置き直す（設計メモ 4.21） ---
+
+  def positions(project_id = 1)
+    PersonalKanbanPosition.where(board_project_id: project_id).order(:user_id, :lane_key, :position)
+                          .pluck(:user_id, :lane_key, :issue_id)
+  end
+
+  def test_creating_board_writes_initial_positions
+    Issue.where(project_id: 1).update_all(assigned_to_id: nil)
+    Issue.find(7).update_columns(assigned_to_id: 2, status_id: 1, done_ratio: 0)
+    Issue.find(3).update_columns(assigned_to_id: 2, status_id: 1, done_ratio: 40)
+
+    patch :update, params: { project_id: @project.identifier,
+                             board: board_params(lanes: lanes_param([%w[aaaaaaa1 やる], %w[aaaaaaa2 済み]]),
+                                                 in_progress_lane_key: 'aaaaaaa2') }
+
+    assert_redirected_to '/projects/ecookbook/settings/personal_kanban'
+    assert_equal [[2, 'aaaaaaa1', 7], [2, 'aaaaaaa2', 3]], positions
+  end
+
+  def test_saving_existing_board_does_not_rewrite_positions
+    create_board
+    Issue.find(1).update_columns(assigned_to_id: 2, status_id: 1)
+    PersonalKanbanPosition.create!(board_project_id: 1, user_id: 2, issue_id: 1, lane_key: 'aaaaaaa3', position: 1)
+
+    patch :update, params: { project_id: @project.identifier,
+                             board: board_params(columns_count: '2',
+                                                 lanes: lanes_param([%w[aaaaaaa1 a], %w[aaaaaaa2 b], %w[aaaaaaa3 c],
+                                                                     %w[aaaaaaa4 d]])) }
+
+    assert_equal [[2, 'aaaaaaa3', 1]], positions
+  end
+
+  # 位置を書けなければ、ボードも作らない（1 つのトランザクション）
+  def test_board_is_not_created_when_writing_positions_fails
+    failing = ->(*) { raise ActiveRecord::StatementInvalid, 'boom' }
+    RedminePersonalKanban::InitialPlacement.stub(:write!, failing) do
+      assert_raises(ActiveRecord::StatementInvalid) do
+        patch :update, params: { project_id: @project.identifier, board: board_params }
+      end
+    end
+
+    assert_not PersonalKanbanBoard.exists?(project_id: 1)
+  end
+
+  def test_invalid_board_writes_no_positions
+    Issue.find(1).update_columns(assigned_to_id: 2, status_id: 1)
+
+    patch :update, params: { project_id: @project.identifier, board: board_params(columns_count: '9') }
+
+    assert_response :unprocessable_entity
+    assert_empty positions
+  end
+
+  def test_replace_positions_rewrites_positions_by_rule
+    create_board
+    Issue.where(project_id: 1).update_all(assigned_to_id: nil)
+    Issue.find(7).update_columns(assigned_to_id: 2, status_id: 1, done_ratio: 0)
+    PersonalKanbanPosition.create!(board_project_id: 1, user_id: 2, issue_id: 7, lane_key: 'aaaaaaa3', position: 1)
+    PersonalKanbanPosition.create!(board_project_id: 1, user_id: 3, issue_id: 2, lane_key: 'aaaaaaa4', position: 1)
+
+    post :replace_positions, params: { project_id: @project.identifier }
+
+    assert_redirected_to '/projects/ecookbook/settings/personal_kanban'
+    assert_equal ::I18n.t(:notice_personal_kanban_positions_replaced), flash[:notice]
+    assert_equal [[2, 'aaaaaaa1', 7]], positions
+  end
+
+  # 祖先のボードを借りているだけのプロジェクトでは、置き直せない（祖先のボードの位置は消さない）
+  def test_replace_positions_without_own_board_is_not_found
+    create_board(1)
+    PersonalKanbanPosition.create!(board_project_id: 1, user_id: 2, issue_id: 1, lane_key: 'aaaaaaa1', position: 1)
+    Project.find(3).enable_module!(:personal_kanban) # subproject1
+    @request.session[:user_id] = 1 # 管理者（権限の判定を通して、ボードがないことだけを確かめる）
+
+    post :replace_positions, params: { project_id: 'subproject1' }
+
+    assert_response :not_found
+    assert_equal 1, positions.size
+  end
+
+  def test_replace_positions_is_forbidden_without_permission
+    create_board
+    Role.find(1).remove_permission!(:configure_personal_kanban)
+
+    post :replace_positions, params: { project_id: @project.identifier }
+
+    assert_response :forbidden
+  end
 end

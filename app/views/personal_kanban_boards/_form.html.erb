@@ -119,6 +119,13 @@
 <% end %>
 
 <% if board.persisted? %>
+  <%# 規則で置き直す（設計メモ 4.21）。自分のボードだけ（借りている祖先のボードの位置は消さない） %>
+  <p class="personal-kanban-board-replace-positions">
+    <%= link_to l(:label_personal_kanban_replace_positions), replace_positions_project_personal_kanban_board_path(@project),
+                method: :post, class: 'icon icon-reload',
+                data: { confirm: l(:text_personal_kanban_replace_positions_confirmation) } %>
+    <em class="info"><%= l(:text_personal_kanban_replace_positions_hint) %></em>
+  </p>
   <p class="personal-kanban-board-delete">
     <%= link_to l(:label_personal_kanban_delete_board), project_personal_kanban_board_path(@project),
                 method: :delete, class: 'icon icon-del',
