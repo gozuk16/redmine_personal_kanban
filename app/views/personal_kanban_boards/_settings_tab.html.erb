@@ -2,4 +2,5 @@
 <%= render partial: 'personal_kanban_boards/form',
            locals: { board: board, ancestor: PersonalKanbanBoard.ancestor_board_for(@project) } %>
 <%= render partial: 'personal_kanban_row_fields/form' %>
+<%= render partial: 'personal_kanban_row_groups/form' %>
 <%= render partial: 'personal_kanban_card_columns/form' %>

@@ -1763,4 +1763,141 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
 
     assert_select "select#row_field option[value='cf_#{field.id}'][selected]"
   end
+
+  # --- 行のグループ（設計メモ 4.24） ---
+
+  # dlopper（3）だけをメンバーにした選択用のグループ
+  def selection_group
+    Group.create!(lastname: 'Selection').tap { |group| group.users << User.find(3) }
+  end
+
+  def row_ids
+    css_select('.personal-kanban-row').map { |row| row['data-row-user-id'] }
+  end
+
+  def test_row_group_in_url_keeps_member_rows
+    create_board
+    group = selection_group
+
+    show(row_group: group.id.to_s)
+
+    assert_equal ['3'], row_ids
+    assert_select "select#row_group option[value='#{group.id}'][selected]"
+  end
+
+  def test_row_group_select_has_none_and_groups
+    create_board
+    group = selection_group
+
+    show
+
+    assert_select 'select#row_group option[selected][value=none]', text: '(No filter)'
+    assert_select "select#row_group option[value='#{group.id}']", text: 'Selection'
+    assert_select 'select#row_group option[value="12"]', 0
+    assert_includes row_ids, nil, '絞らなければ未割り当ての行も出る'
+  end
+
+  def test_board_uses_row_group_of_project_setting
+    create_board
+    group = selection_group
+    PersonalKanbanProjectSetting.create!(project_id: 1, row_group: group.id.to_s)
+
+    show
+
+    assert_equal ['3'], row_ids
+  end
+
+  def test_none_in_url_wins_over_setting
+    create_board
+    group = selection_group
+    PersonalKanbanProjectSetting.create!(project_id: 1, row_group: group.id.to_s)
+
+    show(row_group: 'none')
+
+    assert_includes row_ids, nil
+    assert_select 'select#row_group option[selected][value=none]'
+  end
+
+  def test_unknown_row_group_in_url_falls_back_to_setting
+    create_board
+    group = selection_group
+    PersonalKanbanProjectSetting.create!(project_id: 1, row_group: group.id.to_s)
+
+    show(row_group: '12')
+
+    assert_equal ['3'], row_ids
+  end
+
+  # 行のグループだけを URL に付けても、既定のクエリは使う（条件ではない）
+  def test_row_group_is_not_a_query_condition
+    query = IssueQuery.create!(name: '既定', project: @project, visibility: IssueQuery::VISIBILITY_PUBLIC,
+                               filters: { 'tracker_id' => { operator: '=', values: ['2'] } })
+    create_board(default_query_id: query.id)
+
+    show(row_group: 'none')
+
+    ids = card_ids.uniq
+    assert_not_empty ids
+    assert_equal [2], Issue.where(id: ids).distinct.pluck(:tracker_id), '既定のクエリ（トラッカー 2）で絞っている'
+  end
+
+  # ユーザーを見られる範囲が限られた人には、見えないグループを出さない（本体の担当者の選択肢と同じ）
+  def test_row_group_hides_groups_invisible_to_viewer
+    create_board
+    group = selection_group
+    PersonalKanbanProjectSetting.create!(project_id: 1, row_group: group.id.to_s)
+    Role.update_all(users_visibility: 'members_of_visible_projects')
+
+    show(row_group: group.id.to_s)
+
+    assert_select "select#row_group option[value='#{group.id}']", 0
+    assert_select 'select#row_group option[selected][value=none]'
+    assert_includes row_ids, nil, '見えないグループの既定値と URL では絞らない'
+  end
+
+  def test_unreadable_row_group_values_in_url_are_ignored
+    create_board
+    [[''], { 'a' => '1' }, '', 'abc', '99999999999999999999'].each do |value|
+      show(row_group: value)
+
+      assert_response :success, value.inspect
+      assert_includes row_ids, nil, value.inspect
+    end
+  end
+
+  # 保存済みクエリに切り替えたときは、行のグループを既定値に戻す（Q8-7 の A）
+  def test_switching_saved_query_resets_row_group_to_default
+    create_board
+    group = selection_group
+    PersonalKanbanProjectSetting.create!(project_id: 1, row_group: group.id.to_s)
+    query = IssueQuery.create!(name: '保存', project: @project, visibility: IssueQuery::VISIBILITY_PUBLIC)
+
+    show(query_id: query.id)
+
+    assert_equal ['3'], row_ids
+    assert_select "select#row_group option[value='#{group.id}'][selected]"
+  end
+
+  def test_group_without_members_shows_no_data
+    create_board
+    group = Group.create!(lastname: 'Empty')
+
+    show(row_group: group.id.to_s)
+
+    assert_empty row_ids
+    assert_select '.nodata'
+  end
+
+  # 上限は行のグループで絞る前の件数で数える。絞っているときは注意書きにそう書く
+  def test_over_limit_message_tells_count_is_before_row_group
+    create_board
+    group = selection_group
+    PersonalKanbanController.stubs(:issue_limit).returns(2)
+
+    show(row_group: group.id.to_s)
+    assert_select '.personal-kanban-over-limit', text: /Rows of group/
+
+    show
+    assert_select '.personal-kanban-over-limit', text: /Rows of group/, count: 0
+  end
 end

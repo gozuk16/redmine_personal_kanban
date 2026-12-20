@@ -305,6 +305,16 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     assert_equal [[3, 'wip', 1]], positions(2)
   end
 
+  # 行のグループの既定値に関係なく、並べ替えは今の行の判定のまま（設計メモ 4.24）
+  def test_row_group_setting_does_not_affect_moves
+    PersonalKanbanProjectSetting.create!(project_id: 1, row_group: '10') # jsmith はメンバーでない
+
+    move(lane_key: 'wip', issue_id: 3, visible_issue_ids: [3])
+
+    assert_response :success
+    assert_equal [[3, 'wip', 1]], positions(2)
+  end
+
   def test_rejects_unknown_row_field
     assert_rejected(row_field: 'cf_9999', issue_id: 3, visible_issue_ids: [3])
   end

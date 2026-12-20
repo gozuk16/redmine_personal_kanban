@@ -31,9 +31,9 @@ class BoardViewTest < ActiveSupport::TestCase
                                lane_key: lane_key, position: position)
   end
 
-  def view(issues, positions: [], row_field: 'assigned_to', current_user: @jsmith)
+  def view(issues, positions: [], row_field: 'assigned_to', current_user: @jsmith, row_group: nil)
     RedminePersonalKanban::BoardView.new(board: @board, issues: issues, row_field: row_field,
-                                         positions: positions, current_user: current_user)
+                                         positions: positions, current_user: current_user, row_group: row_group)
   end
 
   # { 行の principal（nil は未割り当て）=> { lane_key => [issue_id, ...] } }。空の枠は省く。
@@ -164,5 +164,42 @@ class BoardViewTest < ActiveSupport::TestCase
     mine = issue(1, assigned_to: @jsmith)
 
     assert_equal({ 'next' => [1] }, layout(view([mine], positions: [position(@dlopper, mine, 'wip', 1)]))[@jsmith])
+  end
+
+  # --- 行のグループ（設計メモ 4.24） ---
+
+  # dlopper（3）と rhill（4）をメンバーにした選択用のグループ
+  def selection_group
+    Group.create!(lastname: '選択用').tap { |group| group.users << [@dlopper, User.find(4)] }
+  end
+
+  def test_row_group_keeps_rows_of_members_and_the_group_itself
+    group = selection_group
+    other_group = Group.find(10)
+    issues = [issue(1, assigned_to: @dlopper), issue(2, assigned_to: @jsmith), issue(3, assigned_to: group),
+              issue(5, assigned_to: other_group), issue(6), issue(7, assigned_to: User.find(4))]
+
+    rows = view(issues, row_group: group).rows.map(&:principal)
+
+    # 自分（jsmith）もメンバーでなければ隠す。ほかのグループと未割り当ての行も隠す（Q8-4・5・6 の A）
+    assert_equal [@dlopper, User.find(4), group].sort_by(&:id), rows.sort_by(&:id)
+  end
+
+  def test_without_row_group_all_rows_are_shown
+    issues = [issue(1, assigned_to: @dlopper), issue(2), issue(3, assigned_to: Group.find(10))]
+
+    assert_equal 3, view(issues).rows.size
+  end
+
+  # 複数の値を持つチケットは、メンバーの行にだけ出る
+  def test_multi_valued_issue_appears_only_in_member_rows
+    group = selection_group
+    field = user_field
+    target = Issue.find(1).tap { |i| i.custom_field_values = { field.id => %w[2 3] } }
+    target.save!
+
+    layout = layout(view([target], row_field: "cf_#{field.id}", current_user: User.find(1), row_group: group))
+
+    assert_equal({ @dlopper => { 'next' => [1] } }, layout)
   end
 end

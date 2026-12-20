@@ -422,4 +422,35 @@ class ProjectSettingsPersonalKanbanTabTest < Redmine::ControllerTest
     assert_select '.personal-kanban-row-field-source', text: /Secret/, count: 0
     assert_select '.personal-kanban-row-field-unusable'
   end
+
+  # --- 行のグループ（設計メモ 4.24） ---
+
+  def test_tab_shows_row_group_form
+    show_tab
+
+    assert_select 'form#personal-kanban-row-group-form[action=?]', '/projects/ecookbook/personal_kanban/row_group' do
+      assert_select 'input[type=radio][name=row_group_mode][value=inherit][checked]'
+      assert_select '.personal-kanban-row-group-source', text: /\(No filter\)/
+      assert_select 'label.block:has(input[value=custom]) + .personal-kanban-row-group-selection ' \
+                    '> select[name=row_group] option', 3
+    end
+  end
+
+  def test_tab_shows_inherited_row_group_of_parent
+    PersonalKanbanProjectSetting.create!(project_id: 1, row_group: '10')
+
+    show_tab(Project.find(5).identifier)
+
+    assert_select '.personal-kanban-row-group-source', text: /eCookbook.*A Team/
+    assert_select 'select[name=row_group] option[selected][value="10"]'
+  end
+
+  def test_tab_warns_when_row_group_was_deleted
+    PersonalKanbanProjectSetting.create!(project_id: 1, row_group: '99999')
+
+    show_tab
+
+    assert_select 'input[type=radio][name=row_group_mode][value=custom][checked]'
+    assert_select '.personal-kanban-row-group-unusable'
+  end
 end

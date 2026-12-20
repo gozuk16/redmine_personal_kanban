@@ -100,6 +100,14 @@ ja:
   label_personal_kanban_row_field_global: 全体設定（管理 → プラグイン）の「行にする項目」
   label_personal_kanban_row_field_default: 既定
   label_personal_kanban_row_field_unusable: （使えない項目）
+  label_personal_kanban_row_group: 行のグループ
+  label_personal_kanban_row_group_none: （絞らない）
+  label_personal_kanban_row_group_unusable: （使えないグループ）
+  label_personal_kanban_row_group_global: 全体設定（管理 → プラグイン）の「行のグループ」
+  label_personal_kanban_row_group_default: 既定
+  text_personal_kanban_row_group_hint: ボード画面を開いたときの「行のグループ」です。選んだグループのメンバーの行と、グループ自身の行だけを出します（ほかのグループ、未割り当て、メンバーでない人の行は出しません）。ボード画面で選び直したときは、そちらを使います。
+  text_personal_kanban_row_group_unusable: いまの設定のグループは消されたか使えないため、ボード画面は絞らずに開きます。「このプロジェクトで設定する」で保存すると、選んだものに置き換わります。
+  text_personal_kanban_global_row_group_hint: プロジェクトとその親に「行のグループ」の設定がないときに使います。選んだグループのメンバーの行と、グループ自身の行だけを出します。
   text_personal_kanban_row_field_from_project: "いまは%{project}の設定です: %{field}"
   text_personal_kanban_row_field_from_source: "いまは%{source}です: %{field}"
   text_personal_kanban_row_field_hint: ボード画面を開いたときの「行にする項目」です。ボード画面で選び直したときは、そちらを使います。選べるのは、担当者と、このプロジェクトで使えて、あなたが見られるユーザー型のカスタムフィールドです。親の設定を使うときに、その項目がこのプロジェクトで使えないか見る人に見えなければ、担当者で開きます。
@@ -108,6 +116,7 @@ ja:
   label_personal_kanban_configure_board: ボードを設定する
   text_personal_kanban_board_not_configured: ボードはまだ設定されていません。
   text_personal_kanban_board_source: "%{project}のボード設定を使っています。"
+  text_personal_kanban_over_limit_row_group: 件数は「行のグループ」で絞る前の数です。
   text_personal_kanban_over_limit: "チケットが %{count} 件を超えたため、%{count} 件だけを表示しています。フィルターで絞り込んでください。"
   label_personal_kanban_closed_issues: 終了済みのチケット
   label_personal_kanban_closed_range_board: "ボード設定の範囲（%{range}）"
