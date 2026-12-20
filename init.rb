@@ -19,7 +19,8 @@ Redmine::Plugin.register :redmine_personal_kanban do
     # どちらも並べ替え API を呼べる。行が自分（または自分が属するグループ）以外なら others が要る（コントローラで判定）。
     permission :manage_own_personal_kanban, { personal_kanban_positions: [:update] }, require: :loggedin
     permission :manage_others_personal_kanban, { personal_kanban_positions: [:update] }, require: :loggedin
-    permission :configure_personal_kanban, { projects: :settings, personal_kanban_boards: %i[update destroy],
+    permission :configure_personal_kanban, { projects: :settings,
+                                             personal_kanban_boards: %i[update destroy replace_positions],
                                              personal_kanban_card_columns: [:update] },
                require: :member
   end

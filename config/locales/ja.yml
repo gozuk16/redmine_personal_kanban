@@ -55,11 +55,15 @@ ja:
   label_personal_kanban_recent_days_after: 日
   label_personal_kanban_this_week: 今週
   label_personal_kanban_delete_board: ボード設定を削除
+  label_personal_kanban_replace_positions: 規則で置き直す
+  text_personal_kanban_replace_positions_hint: このボードの並び順をすべて消し、ボードを作ったときと同じ規則で置き直します。未完了のチケットを、進行中なら進行中チケットの枠に更新日の新しい順で、それ以外は新規チケットの枠に番号順で置きます。
+  text_personal_kanban_replace_positions_confirmation: このボードの並び順（すべての人の行）を消し、規則で置き直します。手で並べた順は戻せません。よろしいですか？
+  notice_personal_kanban_positions_replaced: 規則で置き直しました。
   label_personal_kanban_default_template: 既定の枠テンプレート
   label_personal_kanban_status_colors: ステータスの色
   text_personal_kanban_columns_change: 列数を変えると、保存したときに各段の右端で枠が増減します。新規チケットの枠にしていた枠が消えると先頭の枠に、進行中チケットの枠や完了チケットの枠にしていた枠が消えると「新規チケットの枠と同じ」に戻ります。
   text_personal_kanban_default_lane_hint: 並べていない未完了のチケットを置く枠です。
-  text_personal_kanban_in_progress_lane_hint: ボードを作ったときに、進行中のチケットを置く枠です。その後に並べていないチケットは、進行中でも新規チケットの枠に置きます。
+  text_personal_kanban_in_progress_lane_hint: ボードを作ったときと「規則で置き直す」で、進行中のチケットを置く枠です。その後に並べていないチケットは、進行中でも新規チケットの枠に置きます。
   text_personal_kanban_closed_lane_hint: 並べていない終了済みのチケットを置く枠です。
   text_personal_kanban_in_progress_status_hint: このステータスのほかに、進捗率が 1〜99% のチケットと、作業時間を記録したチケットも進行中とみなします（終了したチケットは除きます）。
   text_personal_kanban_closed_range_hint: 終了済みのチケットを、チケットの終了日で絞り込みます。「直近 N 日」は今日を含む過去 N 日、「今週」は「週の始まり」の曜日から今日までです。週が変わると、先週に終了したチケットは表示されなくなります。

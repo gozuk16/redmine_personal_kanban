@@ -55,11 +55,15 @@ en:
   label_personal_kanban_recent_days_after: days
   label_personal_kanban_this_week: This week
   label_personal_kanban_delete_board: Delete board settings
+  label_personal_kanban_replace_positions: Place cards again by the rules
+  text_personal_kanban_replace_positions_hint: Clears the order on this board and places the cards by the same rules as when the board was created. Open issues in progress go to the lane for in-progress issues, most recently updated first; other open issues go to the lane for new issues in issue number order.
+  text_personal_kanban_replace_positions_confirmation: The order on this board (in every row) will be cleared and the cards will be placed again by the rules. You cannot undo the order you arranged by hand. Are you sure?
+  notice_personal_kanban_positions_replaced: The cards were placed again by the rules.
   label_personal_kanban_default_template: Default lane template
   label_personal_kanban_status_colors: Status colors
   text_personal_kanban_columns_change: Changing the number of columns adds or removes lanes at the right end of each row when you save. If the lane for new issues is removed, it goes back to the first lane. If the lane for in-progress issues or the lane for closed issues is removed, it goes back to "Same as the lane for new issues".
   text_personal_kanban_default_lane_hint: Open issues that you have not placed yet go to this lane.
-  text_personal_kanban_in_progress_lane_hint: In-progress issues go to this lane when the board is created. Issues that you have not placed after that go to the lane for new issues, even if they are in progress.
+  text_personal_kanban_in_progress_lane_hint: In-progress issues go to this lane when the board is created and when you place cards again by the rules. Issues that you have not placed after that go to the lane for new issues, even if they are in progress.
   text_personal_kanban_closed_lane_hint: Closed issues that you have not placed yet go to this lane.
   text_personal_kanban_in_progress_status_hint: Besides these statuses, issues with 1-99% done and issues with logged time are also treated as in progress (closed issues are not).
   text_personal_kanban_closed_range_hint: "Closed issues are filtered by their closed date. \"Last N days\" covers the past N days including today. \"This week\" covers the days from the week start day to today, so issues closed last week are no longer shown once a new week starts."

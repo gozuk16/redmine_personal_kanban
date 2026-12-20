@@ -9,7 +9,7 @@ class PersonalKanbanBoardsController < ApplicationController
     @personal_kanban_board = PersonalKanbanBoard.find_by(project_id: @project.id) ||
                              PersonalKanbanBoard.build_for(@project)
     @personal_kanban_board.apply_form(board_params)
-    if @personal_kanban_board.save
+    if save_board(@personal_kanban_board)
       flash[:notice] = l(:notice_successful_update)
       redirect_to_settings
     else
@@ -21,6 +21,16 @@ class PersonalKanbanBoardsController < ApplicationController
     redirect_to_settings
   end
 
+  # 規則で置き直す（設計メモ 4.21）。このプロジェクト自身のボードの位置をすべて消し、作ったときと同じ配置を書く。
+  def replace_positions
+    board = PersonalKanbanBoard.find_by(project_id: @project.id)
+    return render_404 unless board
+
+    RedminePersonalKanban::InitialPlacement.replace!(board)
+    flash[:notice] = l(:notice_personal_kanban_positions_replaced)
+    redirect_to_settings
+  end
+
   def destroy
     PersonalKanbanBoard.find_by(project_id: @project.id)&.destroy
     flash[:notice] = l(:notice_successful_delete)
@@ -28,6 +38,17 @@ class PersonalKanbanBoardsController < ApplicationController
   end
 
   private
+
+  # ボードを作ったときは、同じトランザクションで作ったときの配置を書く（設計メモ 4.21）。書けなければボードも作らない。
+  def save_board(board)
+    created = board.new_record?
+    PersonalKanbanBoard.transaction do
+      next false unless board.save
+
+      RedminePersonalKanban::InitialPlacement.write!(board) if created
+      true
+    end
+  end
 
   # board がない、または Hash でないときは空として扱い、検証エラーの画面を出す。
   def board_params
