@@ -60,6 +60,17 @@ class CardColumnsTest < ActiveSupport::TestCase
 
   # --- resolve: たどる順 ---
 
+  # 行にする項目だけを持つ行は、カードの項目では「親の設定を使う」（設計メモ 4.23）
+  def test_setting_with_only_row_field_is_skipped
+    set_columns(1, %w[tracker])
+    PersonalKanbanProjectSetting.create!(project_id: 5, row_field: 'assigned_to')
+
+    resolution = CardColumns.resolve(Project.find(5))
+
+    assert_equal %w[tracker], resolution.names
+    assert_equal Project.find(1), resolution.project
+  end
+
   def test_own_setting_is_used
     set_columns(1, %w[tracker])
     set_columns(5, %w[due_date priority])

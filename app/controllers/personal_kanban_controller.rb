@@ -34,11 +34,12 @@ class PersonalKanbanController < ApplicationController
 
   private
 
-  # ボード画面だけの選択（行にする項目、終了済みのチケット）。知らない値なら既定に戻す。
+  # ボード画面だけの選択（行にする項目、終了済みのチケット）。指定がないか知らない値なら既定に戻す。
+  # 行にする項目の既定は、プロジェクトの設定 → 祖先 → 全体設定 → 担当者（設計メモ 4.23）。
   def read_view_options
     @row_field_options = RedminePersonalKanban::RowField.options(@project)
     @row_field = params[:row_field]
-    @row_field = RedminePersonalKanban::RowField::DEFAULT unless @row_field_options.rassoc(@row_field)
+    @row_field = RedminePersonalKanban::RowField.default_for(@project) unless @row_field_options.rassoc(@row_field)
     @closed_filter = RedminePersonalKanban::ClosedFilter.find(params[:closed_range])
   end
 

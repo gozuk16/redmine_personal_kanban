@@ -354,4 +354,72 @@ class ProjectSettingsPersonalKanbanTabTest < Redmine::ControllerTest
                     "Sort order of the Lane for #{kind} issues"
     end
   end
+
+  # --- 行にする項目の既定値（設計メモ 4.23） ---
+
+  def user_field(name = 'Reviewer', **attrs)
+    IssueCustomField.create!({ name: name, field_format: 'user', is_for_all: true, trackers: Tracker.all }.merge(attrs))
+  end
+
+  def test_tab_shows_row_field_form_using_default
+    field = user_field
+
+    show_tab
+
+    assert_select 'form#personal-kanban-row-field-form[action=?]', '/projects/ecookbook/personal_kanban/row_field' do
+      assert_select 'input[type=radio][name=row_field_mode][value=inherit][checked]'
+      assert_select 'select[name=row_field] option', 2
+      assert_select "select[name=row_field] option[value='cf_#{field.id}']", text: 'Reviewer'
+      assert_select '.personal-kanban-row-field-source', text: /Assignee/
+      # 選択欄は「このプロジェクトで設定する」のすぐ後ろに、字下げの枠に入れて置く
+      assert_select 'label.block:has(input[value=custom]) + .personal-kanban-row-field-selection ' \
+                    '> select[name=row_field]'
+    end
+  end
+
+  def test_tab_shows_inherited_row_field_of_parent
+    field = user_field
+    PersonalKanbanProjectSetting.create!(project_id: 1, row_field: "cf_#{field.id}")
+
+    show_tab(Project.find(5).identifier)
+
+    assert_select 'form#personal-kanban-row-field-form' do
+      assert_select 'input[type=radio][name=row_field_mode][value=inherit][checked]'
+      assert_select '.personal-kanban-row-field-source', text: /eCookbook.*Reviewer/
+      assert_select "select[name=row_field] option[value='cf_#{field.id}'][selected]"
+    end
+  end
+
+  def test_tab_shows_own_row_field
+    field = user_field
+    PersonalKanbanProjectSetting.create!(project_id: 1, row_field: "cf_#{field.id}")
+
+    show_tab
+
+    assert_select 'input[type=radio][name=row_field_mode][value=custom][checked]'
+    assert_select "select[name=row_field] option[value='cf_#{field.id}'][selected]"
+    assert_select '.personal-kanban-row-field-unusable', 0
+  end
+
+  def test_tab_warns_when_row_field_is_not_usable
+    field = user_field(is_for_all: false, projects: [Project.find(2)])
+    PersonalKanbanProjectSetting.create!(project_id: 1, row_field: "cf_#{field.id}")
+
+    show_tab
+
+    assert_select '.personal-kanban-row-field-unusable'
+    assert_select '.personal-kanban-row-field-unusable', text: /Reviewer/, count: 0
+  end
+
+  # このプロジェクトで使えない（見えない）親の項目は、名前を出さない
+  def test_tab_hides_name_of_inherited_field_not_usable_here
+    field = user_field('Secret', is_for_all: false, projects: [Project.find(1)])
+    PersonalKanbanProjectSetting.create!(project_id: 1, row_field: "cf_#{field.id}")
+
+    show_tab(Project.find(5).identifier)
+
+    assert_select '.personal-kanban-row-field-source', text: /\(unusable field\)/
+    assert_select '.personal-kanban-row-field-source', text: /Secret/, count: 0
+    assert_select '.personal-kanban-row-field-unusable'
+  end
 end

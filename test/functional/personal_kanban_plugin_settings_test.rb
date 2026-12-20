@@ -150,4 +150,36 @@ class PersonalKanbanPluginSettingsTest < Redmine::ControllerTest
     assert_select 'select[name=?] option[selected]', 'settings[default_template][closed_sort_order]',
                   text: '# ascending'
   end
+
+  # --- 行にする項目の既定値（設計メモ 4.23） ---
+
+  def test_settings_page_shows_row_field_with_global_user_fields
+    for_all = IssueCustomField.create!(name: 'Reviewer', field_format: 'user', is_for_all: true)
+    IssueCustomField.create!(name: 'Partial', field_format: 'user', is_for_all: false)
+
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+
+    assert_select 'select[name=?] option', 'settings[row_field]', 2
+    assert_select 'select[name=?] option[selected][value=assigned_to]', 'settings[row_field]', text: 'Assignee'
+    assert_select 'select[name=?] option[value=?]', 'settings[row_field]', "cf_#{for_all.id}", text: 'Reviewer'
+  end
+
+  def test_saved_row_field_is_shown
+    field = IssueCustomField.create!(name: 'Reviewer', field_format: 'user', is_for_all: true)
+    post :plugin, params: { id: 'redmine_personal_kanban', settings: { row_field: "cf_#{field.id}" } }
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+
+    assert_select 'select[name=?] option[selected][value=?]', 'settings[row_field]', "cf_#{field.id}"
+  end
+
+  # 保存した項目が全体で使えなくなっても、黙って担当者に置き換わらないよう選択肢に残す
+  def test_saved_row_field_not_usable_is_kept_as_option
+    field = IssueCustomField.create!(name: 'Reviewer', field_format: 'user', is_for_all: true)
+    post :plugin, params: { id: 'redmine_personal_kanban', settings: { row_field: "cf_#{field.id}" } }
+    field.update!(is_for_all: false)
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+
+    assert_select 'select[name=?] option[selected][value=?]', 'settings[row_field]', "cf_#{field.id}",
+                  text: '(unusable field)'
+  end
 end

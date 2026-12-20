@@ -1709,4 +1709,58 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_not_empty open_ids
     assert_equal open_ids.sort + closed_ids.sort.reverse, ids
   end
+
+  # --- 行にする項目の既定値（設計メモ 4.23） ---
+
+  def reviewer_field
+    IssueCustomField.create!(name: 'レビュアー', field_format: 'user', multiple: true, is_for_all: true,
+                             trackers: Tracker.all).tap do |field|
+      Issue.find(1).tap { |i| i.custom_field_values = { field.id => %w[2] } }.save!
+    end
+  end
+
+  def test_board_uses_row_field_of_project_setting
+    create_board
+    field = reviewer_field
+    PersonalKanbanProjectSetting.create!(project_id: 1, row_field: "cf_#{field.id}")
+
+    show
+
+    assert_select "select#row_field option[value='cf_#{field.id}'][selected]"
+    assert_equal [1], lane_card_ids(2, 'next')
+    assert_select ".personal-kanban-board[data-row-field='cf_#{field.id}']"
+  end
+
+  def test_row_field_in_url_wins_over_setting
+    create_board
+    field = reviewer_field
+    PersonalKanbanProjectSetting.create!(project_id: 1, row_field: "cf_#{field.id}")
+
+    show(row_field: 'assigned_to')
+
+    assert_select "select#row_field option[value='assigned_to'][selected]"
+    assert_equal [2, 3], lane_card_ids(3, 'next')
+  end
+
+  def test_unknown_row_field_in_url_falls_back_to_setting
+    create_board
+    field = reviewer_field
+    with_settings plugin_redmine_personal_kanban: { 'row_field' => "cf_#{field.id}" } do
+      show(row_field: 'cf_99999')
+    end
+
+    assert_select "select#row_field option[value='cf_#{field.id}'][selected]"
+  end
+
+  def test_child_project_uses_row_field_of_ancestor
+    create_board
+    field = reviewer_field
+    PersonalKanbanProjectSetting.create!(project_id: 1, row_field: "cf_#{field.id}")
+    Project.find(3).enable_module!(:personal_kanban)
+    @request.session[:user_id] = 1
+
+    show(Project.find(3))
+
+    assert_select "select#row_field option[value='cf_#{field.id}'][selected]"
+  end
 end
