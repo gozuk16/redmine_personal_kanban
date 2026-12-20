@@ -4,7 +4,7 @@
 class PersonalKanbanController < ApplicationController
   ISSUE_LIMIT = 500
   # URL の条件に数えないパラメータ（設計メモ 4.11・4.14）。ボード画面だけの選択と、ボードでは効かない表示項目（c）。
-  NON_CONDITION_PARAMS = %w[row_field closed_range c].freeze
+  NON_CONDITION_PARAMS = %w[row_field row_group closed_range c].freeze
 
   menu_item :personal_kanban
   before_action :find_project_by_project_id, :authorize
@@ -40,7 +40,17 @@ class PersonalKanbanController < ApplicationController
     @row_field_options = RedminePersonalKanban::RowField.options(@project)
     @row_field = params[:row_field]
     @row_field = RedminePersonalKanban::RowField.default_for(@project) unless @row_field_options.rassoc(@row_field)
+    read_row_group
     @closed_filter = RedminePersonalKanban::ClosedFilter.find(params[:closed_range])
+  end
+
+  # 行のグループ（設計メモ 4.24）。URL の値が「絞らない」か使えるグループならそれ、なければ既定値。
+  def read_row_group
+    @row_group_options = RedminePersonalKanban::RowGroup.options
+    value = params[:row_group]
+    return @row_group = nil if value == RedminePersonalKanban::RowGroup::NONE
+
+    @row_group = RedminePersonalKanban::RowGroup.find(value) || RedminePersonalKanban::RowGroup.default_for(@project)
   end
 
   # 何も指定せずに開いたときは、ボード設定の既定のクエリを使う（設計メモ 4.11）。
@@ -91,7 +101,7 @@ class PersonalKanbanController < ApplicationController
     @card_assignees = card_assignees(issues)
     positions = PersonalKanbanPosition.where(board_project_id: @board.project_id, issue_id: issues.map(&:id))
     RedminePersonalKanban::BoardView.new(board: @board, issues: issues, row_field: @row_field,
-                                         positions: positions.to_a, current_user: User.current)
+                                         positions: positions.to_a, current_user: User.current, row_group: @row_group)
   end
 
   # 上限を超えたら @over_limit を立て、上限までを返す。

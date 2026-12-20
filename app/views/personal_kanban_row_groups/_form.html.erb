@@ -1,0 +1,29 @@
+<%# 行のグループの既定値（設計メモ 4.24）。行にする項目と同じく、別のフォームで保存する %>
+<% own = PersonalKanbanProjectSetting.find_by(project_id: @project.id)&.row_group %>
+<% inherited = RedminePersonalKanban::RowGroup.resolve_parent(@project) %>
+<% current = own || inherited.value %>
+<h3><%= l(:label_personal_kanban_row_group) %></h3>
+<%= form_tag project_personal_kanban_row_group_path(@project), method: :patch, id: 'personal-kanban-row-group-form' do %>
+  <div class="box">
+    <p><em class="info"><%= l(:text_personal_kanban_row_group_hint) %></em></p>
+    <p>
+      <label class="block">
+        <%= radio_button_tag 'row_group_mode', 'inherit', own.nil? %>
+        <%= l(:label_personal_kanban_card_columns_inherit) %>
+      </label>
+      <span class="personal-kanban-row-group-source"><%= RedminePersonalKanban::RowGroup.source_text(inherited) %></span>
+      <label class="block">
+        <%= radio_button_tag 'row_group_mode', 'custom', !own.nil? %>
+        <%= l(:label_personal_kanban_card_columns_custom) %>
+      </label>
+      <span class="personal-kanban-row-group-selection">
+        <%= select_tag 'row_group', options_for_select(RedminePersonalKanban::RowGroup.options, current),
+                       id: 'row_group_setting', 'aria-label': l(:label_personal_kanban_row_group) %>
+      </span>
+    </p>
+    <% unless RedminePersonalKanban::RowGroup.usable?(current) %>
+      <p class="warning personal-kanban-row-group-unusable"><%= l(:text_personal_kanban_row_group_unusable) %></p>
+    <% end %>
+  </div>
+  <%= submit_tag l(:button_save) %>
+<% end %>

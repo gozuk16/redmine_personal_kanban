@@ -89,6 +89,19 @@
   </p>
 </fieldset>
 
+<%# 行のグループの全体の既定値（設計メモ 4.24）。プロジェクトとその親に設定がないときに使う %>
+<fieldset class="box">
+  <legend><%= l(:label_personal_kanban_row_group) %></legend>
+  <p><em class="info"><%= l(:text_personal_kanban_global_row_group_hint) %></em></p>
+  <p>
+    <label for="settings_row_group"><%= l(:label_personal_kanban_row_group) %></label>
+    <%= select_tag 'settings[row_group]',
+                   options_for_select(RedminePersonalKanban::RowGroup.global_select_options,
+                                      RedminePersonalKanban::RowGroup.resolve_global.value),
+                   id: 'settings_row_group' %>
+  </p>
+</fieldset>
+
 <%# カードの項目の全体の初期値（設計メモ 4.14）。プロジェクトとその親に設定がないときに使う %>
 <% card_columns_custom = settings['card_columns_mode'] == RedminePersonalKanban::CardColumns::GLOBAL_CUSTOM %>
 <% card_columns = RedminePersonalKanban::CardColumns.resolve_global %>

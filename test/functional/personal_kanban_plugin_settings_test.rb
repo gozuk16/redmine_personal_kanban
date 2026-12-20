@@ -182,4 +182,31 @@ class PersonalKanbanPluginSettingsTest < Redmine::ControllerTest
     assert_select 'select[name=?] option[selected][value=?]', 'settings[row_field]', "cf_#{field.id}",
                   text: '(unusable field)'
   end
+
+  # --- 行のグループ（設計メモ 4.24） ---
+
+  def test_settings_page_shows_row_group
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+
+    assert_select 'select[name=?] option', 'settings[row_group]', 3
+    assert_select 'select[name=?] option[selected][value=none]', 'settings[row_group]', text: '(No filter)'
+  end
+
+  def test_saved_row_group_is_shown_and_deleted_one_is_kept_as_option
+    post :plugin, params: { id: 'redmine_personal_kanban', settings: { row_group: '11' } }
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+    assert_select 'select[name=?] option[selected][value="11"]', 'settings[row_group]', text: 'B Team'
+
+    Group.find(11).destroy
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+    assert_select 'select[name=?] option[selected][value="11"]', 'settings[row_group]', text: '(unusable group)'
+  end
+
+  def test_saving_row_group_none_and_group
+    %w[none 10].each do |value|
+      post :plugin, params: { id: 'redmine_personal_kanban', settings: { row_group: value } }
+
+      assert_equal value, Setting.plugin_redmine_personal_kanban['row_group']
+    end
+  end
 end

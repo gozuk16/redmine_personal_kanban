@@ -12,10 +12,12 @@ module RedminePersonalKanban
 
     # row_field は "assigned_to" か "cf_<id>"（ユーザー型のチケットのカスタムフィールド）。
     # positions はこのボードの位置レコード。行と関係ないものが混ざっていてもよい。
-    def initialize(board:, issues:, row_field:, positions:, current_user:)
+    # row_group は行のグループ（設計メモ 4.24）。nil なら絞らない。並べ替え API は渡さない（行の判定は今のまま）。
+    def initialize(board:, issues:, row_field:, positions:, current_user:, row_group: nil)
       @board = board
       @issues = issues
       @row_field = row_field
+      @row_group = row_group
       @positions = positions.index_by { |position| [position.user_id, position.issue_id] }
       @current_user = current_user
     end
@@ -23,11 +25,24 @@ module RedminePersonalKanban
     # 行の並び: ログインユーザー、それ以外の名前順、未割り当て。
     def rows
       @rows ||= issues_by_principal
+                .select { |principal, _| in_row_group?(principal) }
                 .sort_by { |principal, _| row_order(principal) }
                 .map { |principal, issues| Row.new(principal, lanes_for(principal, issues)) }
     end
 
     private
+
+    # 行のグループで絞るときは、メンバーのユーザーとグループ自身の行だけを残す（ほかのグループ・未割り当て・
+    # メンバーでない自分の行は隠す。Q8-4〜6 の A）。
+    def in_row_group?(principal)
+      return true unless @row_group
+
+      principal == @row_group || (principal.is_a?(User) && row_group_member_ids.include?(principal.id))
+    end
+
+    def row_group_member_ids
+      @row_group_member_ids ||= @row_group.user_ids.to_set
+    end
 
     # 行フィールドの値が空か、そのユーザーがいなければ未割り当て（nil）にする。
     def issues_by_principal

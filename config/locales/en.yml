@@ -100,6 +100,14 @@ en:
   label_personal_kanban_row_field_global: "\"Rows by\" in the global settings (Administration → Plugins)"
   label_personal_kanban_row_field_default: the default
   label_personal_kanban_row_field_unusable: (unusable field)
+  label_personal_kanban_row_group: Rows of group
+  label_personal_kanban_row_group_none: (No filter)
+  label_personal_kanban_row_group_unusable: (unusable group)
+  label_personal_kanban_row_group_global: "\"Rows of group\" in the global settings (Administration → Plugins)"
+  label_personal_kanban_row_group_default: the default
+  text_personal_kanban_row_group_hint: The group used when the board is opened. Only the rows of its members and of the group itself are shown (rows of other groups, unassigned issues and non-members are hidden). If you choose another one on the board, that one is used.
+  text_personal_kanban_row_group_unusable: The group in the current setting was deleted or cannot be used, so the board opens without filtering rows. If you save with "Set for this project", it is replaced with your choice.
+  text_personal_kanban_global_row_group_hint: Used when neither the project nor its parents have a setting for "Rows of group". Only the rows of its members and of the group itself are shown.
   text_personal_kanban_row_field_from_project: "Currently the setting of %{project}: %{field}"
   text_personal_kanban_row_field_from_source: "Currently %{source}: %{field}"
   text_personal_kanban_row_field_hint: The field used for rows when the board is opened. If you choose another one on the board, that one is used. You can choose the assignee or a user custom field of issues that is used in this project and that you can see. If the field of the parent setting is not used in this project or not visible to the viewer, the board opens with rows by assignee.
@@ -108,6 +116,7 @@ en:
   label_personal_kanban_configure_board: Configure the board
   text_personal_kanban_board_not_configured: The board is not configured yet.
   text_personal_kanban_board_source: "This project uses the board settings of %{project}."
+  text_personal_kanban_over_limit_row_group: The count is taken before filtering by "Rows of group".
   text_personal_kanban_over_limit: "More than %{count} issues match. Only %{count} issues are shown. Narrow down the issues with filters."
   label_personal_kanban_closed_issues: Closed issues
   label_personal_kanban_closed_range_board: "Board range (%{range})"

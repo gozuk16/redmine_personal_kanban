@@ -11,6 +11,10 @@ Style/Documentation:
 Metrics/MethodLength:
   Max: 20
 
+# キーワード引数は名前で渡すので、並びを取り違えない。位置引数だけを数える。
+Metrics/ParameterLists:
+  CountKeywordArgs: false
+
 Metrics/BlockLength:
   Exclude:
     - 'init.rb'

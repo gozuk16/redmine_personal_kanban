@@ -15,4 +15,6 @@ resources :projects, only: [] do
                                           controller: 'personal_kanban_card_columns', only: :update
   resource :personal_kanban_row_field, path: 'personal_kanban/row_field',
                                        controller: 'personal_kanban_row_fields', only: :update
+  resource :personal_kanban_row_group, path: 'personal_kanban/row_group',
+                                       controller: 'personal_kanban_row_groups', only: :update
 end
