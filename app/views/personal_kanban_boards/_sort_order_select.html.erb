@@ -1,0 +1,6 @@
+<%# 枠の役割の並び順を選ぶ欄（設計メモ 4.22）。locals: name, id, selected, lane_label（隣の枠の欄の項目名） %>
+<%= select_tag name,
+               options_for_select(RedminePersonalKanban::SortOrder::VALUES.map { |value|
+                                    [l(:"label_personal_kanban_sort_order_#{value}"), value]
+                                  }, selected),
+               id: id, 'aria-label': l(:label_personal_kanban_sort_order_of, lane: lane_label) %>

@@ -47,7 +47,10 @@
     <p>
       <label for="board_default_lane_key"><%= l(:field_default_lane_key) %></label>
       <%= select_tag 'board[default_lane_key]', options_for_select(lane_options, board.default_lane_key),
-                     id: 'board_default_lane_key' %>
+                     id: 'board_default_lane_key' -%>
+      <%= render partial: 'personal_kanban_boards/sort_order_select',
+                 locals: { name: 'board[default_sort_order]', id: 'board_default_sort_order',
+                           selected: board.default_sort_order, lane_label: l(:field_default_lane_key) } %>
       <em class="info"><%= l(:text_personal_kanban_default_lane_hint) %></em>
     </p>
     <p>
@@ -55,7 +58,10 @@
       <%= select_tag 'board[in_progress_lane_key]',
                      options_for_select([[l(:label_personal_kanban_same_as_default_lane), '']] + lane_options,
                                         board.in_progress_lane_key.to_s),
-                     id: 'board_in_progress_lane_key' %>
+                     id: 'board_in_progress_lane_key' -%>
+      <%= render partial: 'personal_kanban_boards/sort_order_select',
+                 locals: { name: 'board[in_progress_sort_order]', id: 'board_in_progress_sort_order',
+                           selected: board.in_progress_sort_order, lane_label: l(:field_in_progress_lane_key) } %>
       <em class="info"><%= l(:text_personal_kanban_in_progress_lane_hint) %></em>
     </p>
     <p>
@@ -63,7 +69,10 @@
       <%= select_tag 'board[closed_lane_key]',
                      options_for_select([[l(:label_personal_kanban_same_as_default_lane), '']] + lane_options,
                                         board.closed_lane_key.to_s),
-                     id: 'board_closed_lane_key' %>
+                     id: 'board_closed_lane_key' -%>
+      <%= render partial: 'personal_kanban_boards/sort_order_select',
+                 locals: { name: 'board[closed_sort_order]', id: 'board_closed_sort_order',
+                           selected: board.closed_sort_order, lane_label: l(:field_closed_lane_key) } %>
       <em class="info"><%= l(:text_personal_kanban_closed_lane_hint) %></em>
     </p>
     <%= render partial: 'personal_kanban_boards/in_progress_statuses',

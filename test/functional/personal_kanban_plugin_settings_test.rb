@@ -122,4 +122,32 @@ class PersonalKanbanPluginSettingsTest < Redmine::ControllerTest
     assert_select 'input[type=checkbox][name=?][value="3"][checked]',
                   'settings[default_template][in_progress_status_ids][]'
   end
+
+  # --- 並び順（設計メモ 4.22） ---
+
+  def test_settings_page_shows_sort_orders_with_defaults
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+
+    { 'default_sort_order' => '# ascending', 'in_progress_sort_order' => 'Updated descending',
+      'closed_sort_order' => 'Updated descending' }.each do |role, selected|
+      name = "settings[default_template][#{role}]"
+      assert_select 'select[name=?] option', name, 4
+      assert_select 'select[name=?] option[selected]', name, text: selected
+    end
+  end
+
+  def test_saved_sort_orders_are_shown
+    post :plugin, params: { id: 'redmine_personal_kanban', settings: {
+      default_template: { columns_count: '1', lanes: %w[やる 済み], default_sort_order: 'updated_on_asc',
+                          in_progress_sort_order: 'id_desc', closed_sort_order: 'id_asc' }
+    } }
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+
+    assert_select 'select[name=?] option[selected]', 'settings[default_template][default_sort_order]',
+                  text: 'Updated ascending'
+    assert_select 'select[name=?] option[selected]', 'settings[default_template][in_progress_sort_order]',
+                  text: '# descending'
+    assert_select 'select[name=?] option[selected]', 'settings[default_template][closed_sort_order]',
+                  text: '# ascending'
+  end
 end

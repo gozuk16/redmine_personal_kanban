@@ -81,9 +81,12 @@ module RedminePersonalKanban
       position if position && @board.lane?(position.lane_key)
     end
 
-    # 位置レコードのあるカードを position 順に先に、ないカードを issue_id 順に後に。
+    # 位置レコードのあるカードを position 順に先に、ないカードを後ろに、役割（未完了は新規、終了済みは完了）の並び順で
+    # （設計メモ 4.22）。表示では進行中かどうかを見ない（Q-B の B2）。
     def card_order(issue, position)
-      position ? [0, position.position, issue.id] : [1, 0, issue.id]
+      return [0, position.position, issue.id] if position
+
+      [1, *@board.sort_key(issue, issue.closed? ? :closed : :default)]
     end
   end
 end

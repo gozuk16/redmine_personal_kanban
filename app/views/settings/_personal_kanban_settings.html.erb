@@ -38,7 +38,11 @@
     <%= select_tag 'settings[default_template][default_lane_index]',
                    options_for_select(template['lanes'].each_with_index.map { |name, i| [name, i.to_s] },
                                       template['default_lane_index'].to_i.to_s),
-                   id: 'settings_default_template_default_lane_index' %>
+                   id: 'settings_default_template_default_lane_index' -%>
+    <%= render partial: 'personal_kanban_boards/sort_order_select',
+               locals: { name: 'settings[default_template][default_sort_order]',
+                         id: 'settings_default_template_default_sort_order',
+                         selected: template['default_sort_order'], lane_label: l(:field_default_lane_key) } %>
     <em class="info"><%= l(:text_personal_kanban_default_lane_hint) %></em>
   </p>
   <p>
@@ -47,7 +51,11 @@
                    options_for_select([[l(:label_personal_kanban_same_as_default_lane), '']] +
                                       template['lanes'].each_with_index.map { |name, i| [name, i.to_s] },
                                       template['in_progress_lane_index'].to_s),
-                   id: 'settings_default_template_in_progress_lane_index' %>
+                   id: 'settings_default_template_in_progress_lane_index' -%>
+    <%= render partial: 'personal_kanban_boards/sort_order_select',
+               locals: { name: 'settings[default_template][in_progress_sort_order]',
+                         id: 'settings_default_template_in_progress_sort_order',
+                         selected: template['in_progress_sort_order'], lane_label: l(:field_in_progress_lane_key) } %>
     <em class="info"><%= l(:text_personal_kanban_in_progress_lane_hint) %></em>
   </p>
   <p>
@@ -56,7 +64,11 @@
                    options_for_select([[l(:label_personal_kanban_same_as_default_lane), '']] +
                                       template['lanes'].each_with_index.map { |name, i| [name, i.to_s] },
                                       template['closed_lane_index'].to_s),
-                   id: 'settings_default_template_closed_lane_index' %>
+                   id: 'settings_default_template_closed_lane_index' -%>
+    <%= render partial: 'personal_kanban_boards/sort_order_select',
+               locals: { name: 'settings[default_template][closed_sort_order]',
+                         id: 'settings_default_template_closed_sort_order',
+                         selected: template['closed_sort_order'], lane_label: l(:field_closed_lane_key) } %>
   </p>
   <%= render partial: 'personal_kanban_boards/in_progress_statuses',
              locals: { name: 'settings[default_template][in_progress_status_ids][]',

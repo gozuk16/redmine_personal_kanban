@@ -4,8 +4,8 @@ module RedminePersonalKanban
   # ボードを作ったときの配置（設計メモ 4.21。ユーザー決定 2026-12-20）。ボードのプロジェクトと子孫の未完了のチケットを、
   # 行にできるユーザー（担当者と、ユーザー型のチケットのカスタムフィールドの値）ごとに、規則で枠に置いて位置を書く。
   # 見る人の権限やフィルターは見ない。終了済みと、行のユーザーがいないチケットは書かない（表示の規則で置く）。
-  # 進行中（InProgress）なら進行中チケットの枠に更新日の降順で、それ以外は新規チケットの枠に # の昇順で置く。
-  # 進行中チケットの枠が空なら、進行中も新規チケットの枠に置き、# の昇順で並べる。
+  # 進行中（InProgress）なら進行中チケットの枠に、それ以外は新規チケットの枠に、その役割の並び順（設計メモ 4.22）で置く。
+  # 進行中チケットの枠が空なら、進行中も新規チケットの枠に置き、新規の後ろに進行中の並び順で並べる。
   module InitialPlacement
     BATCH_SIZE = 1000
     PRINCIPAL_TYPES = %w[User Group].freeze
@@ -93,28 +93,20 @@ module RedminePersonalKanban
     # Rails 6.1 の insert_all は時刻を入れないので、自分で入れる
     def rows_for(board, issues, in_progress, principal_ids)
       now = Time.current
-      cards_by_row(board, issues, in_progress, principal_ids).flat_map do |(user_id, lane), row_issues|
-        ordered(board, lane, row_issues).map.with_index(1) do |issue, position|
+      cards_by_row(board, issues, in_progress, principal_ids).flat_map do |(user_id, lane), cards|
+        cards.sort_by { |issue, role| board.sort_key(issue, role) }.map.with_index(1) do |(issue, _), position|
           { board_project_id: board.project_id, user_id: user_id, issue_id: issue.id, lane_key: lane,
             position: position, created_at: now, updated_at: now }
         end
       end
     end
 
-    # {[user_id, lane_key] => [issue, ...]}
+    # {[user_id, lane_key] => [[issue, 役割], ...]}
     def cards_by_row(board, issues, in_progress, principal_ids)
       issues.each_with_object(Hash.new { |hash, key| hash[key] = [] }) do |issue, rows|
-        lane = board.rule_lane_key(closed: false, in_progress: in_progress.include?(issue.id))
-        principal_ids[issue.id].each { |user_id| rows[[user_id, lane]] << issue }
-      end
-    end
-
-    # 進行中チケットの枠は更新日の降順（同じなら # の昇順）、ほかは # の昇順
-    def ordered(board, lane, issues)
-      if lane == board.in_progress_lane_key && lane != board.default_lane_key
-        issues.sort_by { |issue| [-issue.updated_on.to_f, issue.id] }
-      else
-        issues.sort_by(&:id)
+        role = in_progress.include?(issue.id) ? :in_progress : :default
+        lane = board.rule_lane_key(closed: false, in_progress: role == :in_progress)
+        principal_ids[issue.id].each { |user_id| rows[[user_id, lane]] << [issue, role] }
       end
     end
   end

@@ -56,15 +56,20 @@ en:
   label_personal_kanban_this_week: This week
   label_personal_kanban_delete_board: Delete board settings
   label_personal_kanban_replace_positions: Place cards again by the rules
-  text_personal_kanban_replace_positions_hint: Clears the order on this board and places the cards by the same rules as when the board was created. Open issues in progress go to the lane for in-progress issues, most recently updated first; other open issues go to the lane for new issues in issue number order.
+  label_personal_kanban_sort_order_of: "Sort order of the %{lane}"
+  label_personal_kanban_sort_order_updated_on_asc: Updated ascending
+  label_personal_kanban_sort_order_updated_on_desc: Updated descending
+  label_personal_kanban_sort_order_id_asc: "# ascending"
+  label_personal_kanban_sort_order_id_desc: "# descending"
+  text_personal_kanban_replace_positions_hint: Clears the order on this board and places the cards by the same rules as when the board was created. Open issues in progress go to the lane for in-progress issues and other open issues go to the lane for new issues, each in its sort order.
   text_personal_kanban_replace_positions_confirmation: The order on this board (in every row) will be cleared and the cards will be placed again by the rules. You cannot undo the order you arranged by hand. Are you sure?
   notice_personal_kanban_positions_replaced: The cards were placed again by the rules.
   label_personal_kanban_default_template: Default lane template
   label_personal_kanban_status_colors: Status colors
   text_personal_kanban_columns_change: Changing the number of columns adds or removes lanes at the right end of each row when you save. If the lane for new issues is removed, it goes back to the first lane. If the lane for in-progress issues or the lane for closed issues is removed, it goes back to "Same as the lane for new issues".
-  text_personal_kanban_default_lane_hint: Open issues that you have not placed yet go to this lane.
-  text_personal_kanban_in_progress_lane_hint: In-progress issues go to this lane when the board is created and when you place cards again by the rules. Issues that you have not placed after that go to the lane for new issues, even if they are in progress.
-  text_personal_kanban_closed_lane_hint: Closed issues that you have not placed yet go to this lane.
+  text_personal_kanban_default_lane_hint: Open issues that you have not placed yet go to this lane, after the cards you placed, in the sort order on the right.
+  text_personal_kanban_in_progress_lane_hint: In-progress issues go to this lane when the board is created and when you place cards again by the rules. Issues that you have not placed after that go to the lane for new issues, even if they are in progress. The sort order on the right is used at those times.
+  text_personal_kanban_closed_lane_hint: Closed issues that you have not placed yet go to this lane, after the cards you placed, in the sort order on the right. If this is the lane for new issues, they come after the open issues.
   text_personal_kanban_in_progress_status_hint: Besides these statuses, issues with 1-99% done and issues with logged time are also treated as in progress (closed issues are not).
   text_personal_kanban_closed_range_hint: "Closed issues are filtered by their closed date. \"Last N days\" covers the past N days including today. \"This week\" covers the days from the week start day to today, so issues closed last week are no longer shown once a new week starts."
   text_personal_kanban_default_query_hint: "When the board is opened without conditions, the filters of this query are used. The fields on cards are set in \"Card fields\" on this page. You can select a query visible to any users that is either global or for this project."

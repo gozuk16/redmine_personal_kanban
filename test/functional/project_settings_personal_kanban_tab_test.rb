@@ -338,4 +338,20 @@ class ProjectSettingsPersonalKanbanTabTest < Redmine::ControllerTest
 
     assert_select '#tab-content-personal_kanban a[href$=?]', '/replace_positions', 0
   end
+
+  # --- 並び順（設計メモ 4.22） ---
+
+  def test_tab_shows_sort_orders_next_to_lane_roles
+    show_tab
+
+    { 'default' => '# ascending', 'in_progress' => 'Updated descending', 'closed' => 'Updated descending' }
+      .each do |role, selected|
+      assert_select "#board_#{role}_lane_key + select[name=?]", "board[#{role}_sort_order]"
+      assert_select 'select[name=?] option[selected]', "board[#{role}_sort_order]", text: selected
+    end
+    { 'default' => 'new', 'in_progress' => 'in-progress', 'closed' => 'closed' }.each do |role, kind|
+      assert_select 'select[name=?][aria-label=?]', "board[#{role}_sort_order]",
+                    "Sort order of the Lane for #{kind} issues"
+    end
+  end
 end

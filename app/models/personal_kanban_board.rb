@@ -23,6 +23,7 @@ class PersonalKanbanBoard < (defined?(ApplicationRecord) ? ApplicationRecord : A
   validates :show_root_issue, inclusion: { in: [true, false] }
   validate :validate_lanes, :validate_lane_references, :validate_default_query
   include RedminePersonalKanban::BoardInProgress
+  include RedminePersonalKanban::BoardSortOrders
 
   # 自分自身または最も近い祖先のボード。
   def self.for_project(project)

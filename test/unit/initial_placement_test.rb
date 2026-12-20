@@ -62,14 +62,58 @@ class InitialPlacementTest < ActiveSupport::TestCase
     assert_equal({ [2, 'wip'] => [new.id, logged.id, old.id] }, placed(b))
   end
 
-  def test_in_progress_issues_go_to_new_issue_lane_when_in_progress_lane_is_blank
+  # 1 つの枠が 2 つの役割を持つときは、役割の順（新規 → 進行中）に並べ、その中をそれぞれの並び順にする（Q3 の A）
+  def test_in_progress_issues_follow_new_issues_when_in_progress_lane_is_blank
     b = board(in_progress_lane_key: nil)
-    started = issue(assigned_to_id: 2, done_ratio: 30)
+    started_old = issue(assigned_to_id: 2, done_ratio: 30)
+    started_new = issue(assigned_to_id: 2, done_ratio: 30)
     fresh = issue(assigned_to_id: 2)
+    started_old.update_columns(updated_on: 2.days.ago)
+    started_new.update_columns(updated_on: 1.day.ago)
 
     placement.write!(b)
 
-    assert_equal({ [2, 'next'] => [started.id, fresh.id] }, placed(b), '新規チケットの枠の並び（# の昇順）')
+    assert_equal({ [2, 'next'] => [fresh.id, started_new.id, started_old.id] }, placed(b))
+  end
+
+  def test_sort_orders_of_board_are_used
+    b = board(default_sort_order: 'updated_on_asc', in_progress_sort_order: 'id_desc')
+    newer = issue(assigned_to_id: 2)
+    older = issue(assigned_to_id: 2)
+    first_started = issue(assigned_to_id: 2, status_id: 2)
+    second_started = issue(assigned_to_id: 2, status_id: 2)
+    newer.update_columns(updated_on: 1.day.ago)
+    older.update_columns(updated_on: 3.days.ago)
+
+    placement.write!(b)
+
+    assert_equal({ [2, 'next'] => [older.id, newer.id], [2, 'wip'] => [second_started.id, first_started.id] },
+                 placed(b))
+  end
+
+  def test_id_desc_puts_larger_numbers_first
+    b = board(default_sort_order: 'id_desc')
+    issues = Array.new(2) { issue(assigned_to_id: 2) }
+
+    placement.write!(b)
+
+    assert_equal({ [2, 'next'] => issues.map(&:id).reverse }, placed(b))
+  end
+
+  # 更新日が同じなら、昇順でも降順でも # の昇順
+  def test_issues_updated_at_the_same_time_are_in_id_order_for_both_directions
+    %w[updated_on_asc updated_on_desc].each do |order|
+      PersonalKanbanPosition.delete_all
+      b = PersonalKanbanBoard.find_by(project_id: 1) || board
+      b.update!(default_sort_order: order)
+      issues = Array.new(2) { issue(assigned_to_id: 2) }
+      Issue.where(id: issues.map(&:id)).update_all(updated_on: 1.day.ago.change(usec: 0))
+      Issue.where.not(id: issues.map(&:id)).where(project_id: 1).update_all(assigned_to_id: nil)
+
+      placement.write!(b)
+
+      assert_equal({ [2, 'next'] => issues.map(&:id) }, placed(b), order)
+    end
   end
 
   def test_closed_and_unassigned_issues_are_not_written

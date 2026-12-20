@@ -35,7 +35,9 @@ class TemplateTest < ActiveSupport::TestCase
     raw = { 'columns_count' => '1', 'lanes' => %w[やる 済み], 'default_lane_index' => '0', 'closed_lane_index' => '1' }
 
     assert_equal({ 'columns_count' => 1, 'lanes' => %w[やる 済み], 'default_lane_index' => 0, 'closed_lane_index' => 1,
-                   'in_progress_lane_index' => nil, 'in_progress_status_ids' => [] },
+                   'in_progress_lane_index' => nil, 'in_progress_status_ids' => [],
+                   'default_sort_order' => 'id_asc', 'in_progress_sort_order' => 'updated_on_desc',
+                   'closed_sort_order' => 'updated_on_desc' },
                  normalize(raw))
   end
 
@@ -56,7 +58,9 @@ class TemplateTest < ActiveSupport::TestCase
     raw = { 'columns_count' => '1', 'lanes' => %w[a b c d], 'default_lane_index' => '0', 'closed_lane_index' => '2' }
 
     assert_equal({ 'columns_count' => 1, 'lanes' => %w[a c], 'default_lane_index' => 0, 'closed_lane_index' => 1,
-                   'in_progress_lane_index' => nil, 'in_progress_status_ids' => [] },
+                   'in_progress_lane_index' => nil, 'in_progress_status_ids' => [],
+                   'default_sort_order' => 'id_asc', 'in_progress_sort_order' => 'updated_on_desc',
+                   'closed_sort_order' => 'updated_on_desc' },
                  normalize(raw))
   end
 
@@ -204,5 +208,32 @@ class TemplateTest < ActiveSupport::TestCase
     board = ::I18n.with_locale(:ja) { PersonalKanbanBoard.build_for(Project.find(1)) }
 
     assert_equal 'いまやってる（WIP）', board.lanes.find { |lane| lane['key'] == board.in_progress_lane_key }['name']
+  end
+
+  # --- 並び順（設計メモ 4.22） ---
+
+  def test_builtin_template_has_default_sort_orders
+    assert_equal %w[id_asc updated_on_desc updated_on_desc],
+                 builtin.values_at('default_sort_order', 'in_progress_sort_order', 'closed_sort_order')
+  end
+
+  def test_saved_sort_orders_are_kept_and_unknown_or_missing_fall_back_to_default
+    template = normalize('columns_count' => '1', 'lanes' => %w[a b], 'default_sort_order' => 'updated_on_asc',
+                         'in_progress_sort_order' => 'id_desc', 'closed_sort_order' => 'nope')
+
+    assert_equal %w[updated_on_asc id_desc updated_on_desc],
+                 template.values_at('default_sort_order', 'in_progress_sort_order', 'closed_sort_order')
+  end
+
+  def test_board_built_from_template_uses_sort_orders
+    with_settings plugin_redmine_personal_kanban: {
+      'default_template' => { 'columns_count' => '1', 'lanes' => %w[やる 済み], 'default_sort_order' => 'id_desc',
+                              'in_progress_sort_order' => 'id_asc', 'closed_sort_order' => 'updated_on_asc' }
+    } do
+      board = PersonalKanbanBoard.build_for(Project.find(1))
+
+      assert_equal %w[id_desc id_asc updated_on_asc],
+                   [board.default_sort_order, board.in_progress_sort_order, board.closed_sort_order]
+    end
   end
 end
