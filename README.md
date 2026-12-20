@@ -49,7 +49,7 @@
 | Redmine | 動作を確かめた版 | Ruby | データベース |
 |---------|------------------|------|--------------|
 | 5.1 | 5.1.12 | 3.2 | PostgreSQL 16 |
-| 5.1 | 5.1.3 | 3.0.2 | MySQL 8.0 |
+| 5.1 | 5.1.13 | 3.0.2 | MySQL 8.0 |
 | 6.1 | 6.1.7 | 3.4 | PostgreSQL 16、MySQL 8.0 |
 
 - Ruby は 3.0 以降が必要です。
@@ -177,8 +177,8 @@ OrbStack（または Docker）と Docker Compose が必要です。
 ```sh
 make up        # Redmine 5.1 を http://localhost:3051、6.x を http://127.0.0.1:3061 で起動する
 make test      # プラグインのテストを 5.1 と 6.x の両方で実行する（5.1 が失敗しても 6.x を実行するには make -k test）
-make test-mysql  # プラグインのテストを MySQL 8.0 で実行する（Redmine 5.1.3 + Ruby 3.0.2 と 6.x）
-make up-mysql  # Redmine 5.1.3 + MySQL 8.0 を production・unicorn で http://127.0.0.1:3513 に起動する
+make test-mysql  # プラグインのテストを MySQL 8.0 で実行する（Redmine 5.1.13 + Ruby 3.0.2 と 6.x）
+make up-mysql  # Redmine 5.1.13 + MySQL 8.0 を production・unicorn で http://127.0.0.1:3513 に起動する
 make down-mysql  # 上の2つのコンテナを止める（コンテナは削除せず、MySQL のデータも残す）
 make lint      # RuboCop を実行する
 make help      # コマンドの一覧

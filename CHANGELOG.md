@@ -11,6 +11,7 @@
 - `docker/seed_many_new.rb`: 新規のチケットが多いときのボードを確かめるため、状態が「新規」のチケットを足し、担当者ごとに 10 件以上にする開発用のスクリプト
 
 ### 変更
+- MySQL で確かめる開発環境の Redmine 5.1 を 5.1.3 から 5.1.13 に上げた（業務環境の版。Ruby 3.0.2・Rails 6.1.7.10・MySQL 8.0 は同じ）。5.1.13 の Gemfile はすでに Rails 6.1.7.10 なので、Dockerfile の Rails の版を書き換える行は外した。Dockerfile・Compose のサービス・make のターゲットの名前（`r513`・`redmine513-mysql`）とポート 3513 はそのまま
 - 開発環境の Redmine 6 を `redmine:6`（最新の 6.x）から 6.1.7 に固定した。README の「動作を確かめた版」と合わせるため
 - `make help` で、長いターゲット名の列が崩れないようにした
 - `make down-mysql` の説明を、実際の動作（コンテナを止めるだけで削除しない）に合わせた。README にも書いた

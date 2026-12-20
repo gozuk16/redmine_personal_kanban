@@ -351,3 +351,11 @@
 - [x] ローカルのコミットまで（push・PR は承認後）
 - [x] ユーザーの追加の要望（2026-12-19）: 色の付いた期日の後ろに、同じ色の時計のアイコン。6.x は本体の time、5.1 は本体の画像の色を変えられないので Tabler Icons の clock の SVG を同梱（ユーザー決定 A。README に出典と MIT ライセンス）。aria-hidden。テストを先に書き 5.1 で落ちることを確かめた。6.x の本体が選択中の svg.icon-svg を !important で白にするので、選択中も文字色に戻した。5.1・6.x の画面で確かめ、変えたチケットの日付・ステータスとカードの項目の設定は元に戻した
 - [x] ユーザーの指摘（2026-12-19）: 時計のアイコンが文字より大きい。14px を 1em（5.1 は 9.72px、6.x は 11.34px）にし、縦を数字の中央にそろえた（vertical-align: -0.15em。数字の中央とのずれは 5.1 で -0.5px、6.x で +0.1px）。5.1・6.x で数値とスクリーンショットで確かめ、変えたチケットの日付・ステータスとカードの項目の設定は元に戻した
+
+### MySQL の Redmine を 5.1.13 に上げる（ブランチ `chore/mysql-redmine-5.1.13`。main から）
+- [x] 5.1.3 を指す箇所を 5.1.13 にする（Dockerfile.r513・docker-compose.yml・Makefile・start.sh・README・CHANGELOG）。過去の記録（CHANGELOG の 0.1.1、この TODO の過去の節）は当時の事実なので直さない。Ruby・Rails・MySQL の版は変えない
+- [x] 名前（`r513`・`redmine513-mysql`・ポート 3513）は残す。変えると参照が多く、DB 名の接頭辞（`redmine513`）も変わって既存のデータが使えなくなる
+- [x] 5.1.13 の Gemfile は Rails 6.1.7.10 で Ruby 3.0.2 に対応（`ruby '>= 2.7.0', '< 3.3.0'`）。Dockerfile の Rails の版を書き換える sed は不要になったので外した。concurrent-ruby の固定は残す
+- [x] /usr/bin/make test-mysql（5.1.13・6.x 各 376 件）、/usr/bin/make test（各 376 件）、/usr/bin/make lint を通す
+- [x] make up-mysql で 5.1.13 を起動し、http://127.0.0.1:3513 の応答（ログイン 200、管理画面で 5.1.13.stable）とボード画面（pk-demo にカード 17 件、ログにエラーなし）を確かめた。確かめたあと make down-mysql で止めた
+- [x] ローカルのコミットまで（push・PR は承認後）
