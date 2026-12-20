@@ -105,13 +105,26 @@ class PersonalKanbanController < ApplicationController
   end
 
   # 上限を超えたら @over_limit を立て、上限までを返す。
+  # 条件を付けて上限までの ID を先に取り、その ID でチケットを読む（設計メモ 4.24）。本体の issues に上限と
+  # 関連の読み込み（include）を一緒に渡すと、Rails は ID を取った後の読み込みにも同じ条件を付ける。そこに行の
+  # グループの副問い合わせが入ると、PostgreSQL が遅い計画を選ぶため（5 万件で約 800 ms。分けると約 40 ms）。
+  # 行のグループで絞らないときも、読み方を 1 つにするため同じにする（速さは変わらない）。
   def board_issues
     limit = self.class.issue_limit
+    ids = @query.issue_ids(limit: limit + 1, conditions: board_conditions)
+    @over_limit = ids.size > limit
+    return [] if ids.empty?
+
     # トラッカーはカードのフッター（設計メモ 4.18）と、行にするカスタムフィールドを見られるかの判定に使う
-    issues = @query.issues(limit: limit + 1, conditions: @closed_filter.conditions(@board, User.current),
-                           include: @row_field == 'assigned_to' ? %i[tracker] : %i[custom_values tracker])
-    @over_limit = issues.size > limit
-    issues.first(limit)
+    @query.issues(conditions: { id: ids.first(limit) },
+                  include: @row_field == 'assigned_to' ? %i[tracker] : %i[custom_values tracker])
+  end
+
+  # クエリに足す条件: 終了済みのチケットの範囲と、行のグループ（設計メモ 4.24。上限を絞った後の件数で数えるため）。
+  def board_conditions
+    [@closed_filter.conditions(@board, User.current),
+     RedminePersonalKanban::RowGroup.issue_conditions(@row_group, @row_field, User.current)]
+      .compact.map { |conditions| "(#{Issue.sanitize_sql(conditions)})" }.join(' AND ').presence
   end
 
   # カードのフッターの担当者（設計メモ 4.18）。{principal_id => User か Group}。カードごとに読まず、まとめて読む。

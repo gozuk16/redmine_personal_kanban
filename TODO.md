@@ -461,7 +461,15 @@
 - [x] /usr/bin/make test（PostgreSQL で 5.1・6.x 各 613 件、JS 13 件）、/usr/bin/make test-mysql（MySQL 8 で 5.1.13・6.x 各 613 件）、/usr/bin/make lint
 - [x] 開発 DB（redmine5・redmine6）にマイグレーション 011 を適用。6.x は全体設定のテンプレートと pk-demo・pk-demo-child のボード、5.1 は dept-a のボードが「いまやってる（WIP）」になった。ボード画面は変わらない
 - [x] ローカルのコミットまで（push・PR は承認後）
-- [ ] PR 10: 行のグループの絞り込みを SQL の段階から効かせる（Q9-3・Q9-4 は A。PR 9 のマージ後に依頼）
+
+#### PR 10: 行のグループの絞り込みを SQL の段階から効かせる（ブランチ `feature/row-group-sql-filter`。main から。Q9-3・Q9-4 は A）
+- [x] 失敗するテストを書き、実装の前に 5.1 で落ちることを確かめる（単体 8 件・ボード画面 4 件の 12 件）
+- [x] `RowGroup.issue_conditions`、コントローラーの `board_conditions`、ID を先に取る読み方、PR 8 の注意書きを消す
+- [x] 速さ（PostgreSQL・MySQL 8、2 万・5 万件。トランザクションでロールバック）。EXISTS と IN (SELECT) は同じ。本体の issues にまとめると PostgreSQL で遅いので、ID を先に取る
+- [x] サブエージェントのコードレビュー（重大な問題なし。反映: テスト（終了済みの範囲・本体のフィルターとの AND、上限の中をクエリの並び順で選ぶ、メンバーでない人のカスタムフィールドの行）、ID が 0 件なら 2 回目を読まない、読み方を分けた理由のコメント、SQL に埋め込む ID を Integer で確かめる、値の前提のコメント）
+- [x] /usr/bin/make test（PostgreSQL で 5.1・6.x 各 625 件、JS 13 件）、/usr/bin/make test-mysql（MySQL 8 で 5.1.13・6.x 各 625 件）、/usr/bin/make lint
+- [x] 開発 DB の画面で確かめる（5.1・6.x の pk-demo。設定は変えていない）
+- [x] ローカルのコミットまで（push・PR は承認後）
 
 ### 0.2.0 のリリース（ブランチ `docs/release-0.2.0`。main の 2cc82d6 から）
 - [x] ユーザー承認済み（2026-12-20。PR の作成・マージ・タグの push まで）。前回（0.1.0・0.1.1）と同じ手順: docs ブランチ → init.rb・CHANGELOG・README → PR・マージコミット方式でマージ → マージコミットに注釈付きタグ → ブランチ削除（GitHub の Release は作らない）

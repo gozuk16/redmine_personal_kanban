@@ -35,7 +35,6 @@
     <% if @over_limit %>
       <p class="warning personal-kanban-over-limit">
         <%= l(:text_personal_kanban_over_limit, count: PersonalKanbanController.issue_limit) %>
-        <%= l(:text_personal_kanban_over_limit_row_group) if @row_group %>
       </p>
     <% end %>
     <% if @board_view.rows.empty? %>

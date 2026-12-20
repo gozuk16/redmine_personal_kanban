@@ -81,6 +81,34 @@ module RedminePersonalKanban
       usable?(value) ? options : options + [[l(:label_personal_kanban_row_group_unusable), value]]
     end
 
+    # チケットを取ってくる段階（SQL）で絞る条件（PR 10）。絞らないなら nil。上限の件数を、絞った後の件数にするため。
+    # 行の組み立て（BoardView）の絞り込みと同じ範囲を取る。複数の値を持つチケットのメンバーでない値の行は、BoardView で隠す。
+    # 担当者の行: 担当者がメンバーかグループ自身（本体のフィルター「担当者のグループ」と同じ判定）。
+    # カスタムフィールドの行: 値のどれかがメンバーの ID で、見る人がそのチケットでフィールドを見られること
+    # （本体のカスタムフィールドのフィルターと同じく visibility_by_project_condition。トラッカーとプロジェクトで
+    # 使えないフィールドの値も除く）。
+    def issue_conditions(group, row_field, user)
+      return unless group
+
+      if row_field == RowField::DEFAULT
+        ids = (group.user_ids + [group.id]).map { |id| Integer(id) }
+        return "#{Issue.table_name}.assigned_to_id IN (#{ids.join(',')})"
+      end
+
+      field = IssueCustomField.find_by(id: row_field.to_s.delete_prefix('cf_'), field_format: 'user')
+      field ? custom_field_conditions(field, group.user_ids, user) : '1=0'
+    end
+
+    # 値は文字列なので、ID も文字列にして比べる（CAST しないので、PostgreSQL と MySQL で同じに動く）。
+    def custom_field_conditions(field, user_ids, user)
+      return '1=0' if user_ids.empty?
+
+      values = user_ids.map { |id| Issue.connection.quote(Integer(id).to_s) }.join(',')
+      "EXISTS (SELECT 1 FROM #{CustomValue.table_name} cv WHERE cv.customized_type = 'Issue' " \
+        "AND cv.customized_id = #{Issue.table_name}.id AND cv.custom_field_id = #{Integer(field.id)} " \
+        "AND cv.value IN (#{values})) AND (#{field.visibility_by_project_condition(nil, user)})"
+    end
+
     # 形の壊れた値（検証を通らずに入ったもの）は、設定がないものとして飛ばし、さらに上をたどる。
     def from_projects(scope)
       setting = PersonalKanbanProjectSetting.joins(:project).includes(:project)
@@ -89,6 +117,6 @@ module RedminePersonalKanban
                                             .find { |candidate| candidate.row_group.match?(FORMAT) }
       Resolution.new(setting.row_group, :project, setting.project) if setting
     end
-    private_class_method :from_projects, :usable_groups
+    private_class_method :from_projects, :usable_groups, :custom_field_conditions
   end
 end

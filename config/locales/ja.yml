@@ -116,7 +116,6 @@ ja:
   label_personal_kanban_configure_board: ボードを設定する
   text_personal_kanban_board_not_configured: ボードはまだ設定されていません。
   text_personal_kanban_board_source: "%{project}のボード設定を使っています。"
-  text_personal_kanban_over_limit_row_group: 件数は「行のグループ」で絞る前の数です。
   text_personal_kanban_over_limit: "チケットが %{count} 件を超えたため、%{count} 件だけを表示しています。フィルターで絞り込んでください。"
   label_personal_kanban_closed_issues: 終了済みのチケット
   label_personal_kanban_closed_range_board: "ボード設定の範囲（%{range}）"
