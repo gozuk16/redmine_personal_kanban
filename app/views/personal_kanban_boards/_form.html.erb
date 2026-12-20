@@ -51,6 +51,14 @@
       <em class="info"><%= l(:text_personal_kanban_default_lane_hint) %></em>
     </p>
     <p>
+      <label for="board_in_progress_lane_key"><%= l(:field_in_progress_lane_key) %></label>
+      <%= select_tag 'board[in_progress_lane_key]',
+                     options_for_select([[l(:label_personal_kanban_same_as_default_lane), '']] + lane_options,
+                                        board.in_progress_lane_key.to_s),
+                     id: 'board_in_progress_lane_key' %>
+      <em class="info"><%= l(:text_personal_kanban_in_progress_lane_hint) %></em>
+    </p>
+    <p>
       <label for="board_closed_lane_key"><%= l(:field_closed_lane_key) %></label>
       <%= select_tag 'board[closed_lane_key]',
                      options_for_select([[l(:label_personal_kanban_same_as_default_lane), '']] + lane_options,
@@ -58,6 +66,9 @@
                      id: 'board_closed_lane_key' %>
       <em class="info"><%= l(:text_personal_kanban_closed_lane_hint) %></em>
     </p>
+    <%= render partial: 'personal_kanban_boards/in_progress_statuses',
+               locals: { name: 'board[in_progress_status_ids][]', id_prefix: 'board_in_progress_status_ids',
+                         selected: board.in_progress_status_ids } %>
     <p>
       <label for="board_closed_range_mode_days"><%= l(:field_closed_range_mode) %></label>
       <label class="inline">

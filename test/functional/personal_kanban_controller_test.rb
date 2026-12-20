@@ -1609,4 +1609,17 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_equal few, many
     assert_equal 1, many - without_root
   end
+
+  # --- 進行中チケットの枠（設計メモ 4.20） ---
+
+  # 表示の置き場は変えない（ユーザー決定 Q-B の B2）。並べていない未完了のカードは、進行中でも新規チケットの枠に出る
+  def test_unplaced_in_progress_issue_stays_in_new_issue_lane
+    create_board(in_progress_lane_key: 'wip', in_progress_status_ids: [2])
+    Issue.find(2).update_columns(status_id: 2, done_ratio: 50)
+
+    show
+
+    assert_includes lane_card_ids(3, 'next'), 2
+    assert_empty lane_card_ids(3, 'wip')
+  end
 end

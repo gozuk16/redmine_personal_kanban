@@ -2,8 +2,8 @@
 
 module RedminePersonalKanban
   # 設定画面のフォームの値を、ボード設定に反映する（保存はしない）。
-  # 列数を変えたときは、各段の右端で枠を増減する。消えた枠を指していた既定の枠は先頭の枠に、
-  # 終了済みの置き場は「既定の枠と同じ」に戻す。
+  # 列数を変えたときは、各段の右端で枠を増減する。消えた枠を指していた新規チケットの枠は先頭の枠に、
+  # 進行中チケットの枠と完了チケットの枠は「新規チケットの枠と同じ」に戻す。
   class BoardForm
     KEY_FORMAT = /\A\h{8}\z/
     SCALARS = %w[closed_range_mode closed_range_days week_start default_query_id show_root_issue].freeze
@@ -21,13 +21,26 @@ module RedminePersonalKanban
       columns = @attrs['columns_count'].to_i
       @board.columns_count = columns
       @board.lanes = reshape(posted_lanes, columns)
-      @board.default_lane_key = existing_lane(@attrs['default_lane_key']) || @board.lane_keys.first
-      @board.closed_lane_key = existing_lane(@attrs['closed_lane_key'])
+      apply_lane_roles
+      apply_in_progress_status_ids
       @board.assign_attributes(scalars)
       @board
     end
 
     private
+
+    def apply_lane_roles
+      @board.default_lane_key = existing_lane(@attrs['default_lane_key']) || @board.lane_keys.first
+      @board.in_progress_lane_key = existing_lane(@attrs['in_progress_lane_key'])
+      @board.closed_lane_key = existing_lane(@attrs['closed_lane_key'])
+    end
+
+    # 送られていなければ今の値を残す。チェックを全部外すと、画面は空の値だけを送る。
+    def apply_in_progress_status_ids
+      return unless @attrs.key?('in_progress_status_ids')
+
+      @board.in_progress_status_ids = InProgress.normalize_status_ids(Array(@attrs['in_progress_status_ids']))
+    end
 
     # 「今週」のときは日数を使わないので、空なら今の値を残す。
     def scalars

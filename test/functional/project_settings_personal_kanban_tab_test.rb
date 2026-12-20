@@ -285,4 +285,39 @@ class ProjectSettingsPersonalKanbanTabTest < Redmine::ControllerTest
     assert_select '.personal-kanban-card-columns-source', text: /Secret parent/, count: 0
     assert_source_text(::I18n.t(:label_personal_kanban_hidden_ancestor))
   end
+
+  # --- 枠の役割の名前、進行中チケットの枠、進行中とみなすステータス（設計メモ 4.20） ---
+
+  def test_tab_shows_lane_roles_and_in_progress_statuses_from_template
+    IssueStatus.find(2).update!(name: 'In Progress')
+
+    show_tab
+
+    assert_response :success
+    assert_select 'label[for=board_default_lane_key]', text: 'Lane for new issues'
+    assert_select 'label[for=board_in_progress_lane_key]', text: 'Lane for in-progress issues'
+    assert_select 'label[for=board_closed_lane_key]', text: 'Lane for closed issues'
+    assert_select 'select[name=?] option[selected]', 'board[in_progress_lane_key]', text: 'Doing (WIP)'
+    %w[board[in_progress_lane_key] board[closed_lane_key]].each do |name|
+      assert_select 'select[name=?] option[value=""]', name, text: 'Same as the lane for new issues'
+    end
+    # 終了のステータス（5・6）は選べない。空の値は、全部外したときに送るため
+    assert_select 'input[type=hidden][name=?][value=""]', 'board[in_progress_status_ids][]', 1
+    assert_select 'input[type=checkbox][name=?]', 'board[in_progress_status_ids][]', 4
+    assert_select 'input[type=checkbox][name=?][value="2"][checked]', 'board[in_progress_status_ids][]'
+    assert_select 'input[type=checkbox][name=?][checked]', 'board[in_progress_status_ids][]', 1
+    assert_select 'input[type=checkbox][name=?][value="5"]', 'board[in_progress_status_ids][]', 0
+  end
+
+  def test_tab_shows_saved_in_progress_lane_and_statuses
+    PersonalKanbanBoard.create!(project_id: 1, columns_count: 1, week_start: 1, default_lane_key: 'aaaaaaa1',
+                                in_progress_lane_key: 'aaaaaaa2', in_progress_status_ids: [3, 4],
+                                lanes: [{ 'key' => 'aaaaaaa1', 'name' => 'a' }, { 'key' => 'aaaaaaa2', 'name' => 'b' }])
+
+    show_tab
+
+    assert_select 'select[name=?] option[selected]', 'board[in_progress_lane_key]', text: 'b'
+    assert_select 'input[type=checkbox][name=?][checked]', 'board[in_progress_status_ids][]', 2
+    assert_select 'input[type=checkbox][name=?][value="3"][checked]', 'board[in_progress_status_ids][]'
+  end
 end

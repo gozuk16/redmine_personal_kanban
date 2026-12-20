@@ -91,4 +91,35 @@ class PersonalKanbanPluginSettingsTest < Redmine::ControllerTest
     assert_select 'select#selected_settings_card_columns option[value=due_date] + option[value=tracker]'
     assert_equal %w[due_date tracker], RedminePersonalKanban::CardColumns.resolve(Project.find(1)).names
   end
+
+  # --- 進行中チケットの枠と、進行中とみなすステータス（設計メモ 4.20） ---
+
+  def test_settings_page_shows_in_progress_lane_and_statuses
+    IssueStatus.find(2).update!(name: '進行中')
+
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+
+    assert_select 'label[for=settings_default_template_default_lane_index]', text: 'Lane for new issues'
+    assert_select 'select[name=?] option[selected]', 'settings[default_template][in_progress_lane_index]',
+                  text: 'Doing (WIP)'
+    assert_select 'select[name=?] option[value=""]', 'settings[default_template][in_progress_lane_index]',
+                  text: 'Same as the lane for new issues'
+    assert_select 'input[type=hidden][name=?][value=""]', 'settings[default_template][in_progress_status_ids][]', 1
+    assert_select 'input[type=checkbox][name=?]', 'settings[default_template][in_progress_status_ids][]', 4
+    assert_select 'input[type=checkbox][name=?][value="2"][checked]',
+                  'settings[default_template][in_progress_status_ids][]'
+  end
+
+  def test_saved_in_progress_lane_and_statuses_are_shown
+    post :plugin, params: { id: 'redmine_personal_kanban', settings: {
+      default_template: { columns_count: '1', lanes: %w[やる 済み], in_progress_lane_index: '1',
+                          in_progress_status_ids: ['', '3'] }
+    } }
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+
+    assert_select 'select[name=?] option[selected]', 'settings[default_template][in_progress_lane_index]', text: '済み'
+    assert_select 'input[type=checkbox][name=?][checked]', 'settings[default_template][in_progress_status_ids][]', 1
+    assert_select 'input[type=checkbox][name=?][value="3"][checked]',
+                  'settings[default_template][in_progress_status_ids][]'
+  end
 end

@@ -1,0 +1,15 @@
+<%# 進行中とみなすステータス（設計メモ 4.20）。ボード設定と全体設定のテンプレートで使う。
+    locals: name（送る名前。[] で終わる）, id_prefix, selected（選んでいる ID の配列）
+    チェックを全部外しても送られるよう、空の値を先に置く %>
+<% statuses = RedminePersonalKanban::InProgress.status_options %>
+<p>
+  <%= label_tag statuses.first && "#{id_prefix}_#{statuses.first.id}", l(:field_in_progress_status_ids) %>
+  <%= hidden_field_tag name, '', id: nil %>
+  <% statuses.each do |status| %>
+    <label class="inline">
+      <%= check_box_tag name, status.id, selected.include?(status.id), id: "#{id_prefix}_#{status.id}" %>
+      <%= status.name %>
+    </label>
+  <% end %>
+  <em class="info"><%= l(:text_personal_kanban_in_progress_status_hint) %></em>
+</p>
