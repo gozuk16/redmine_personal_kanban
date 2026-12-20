@@ -35,11 +35,15 @@
 .personal-kanban-card { background: #fff; border: 1px solid #d7d7d7; border-left: 4px solid var(--pk-status-color, #a0a0a0); border-radius: 3px; padding: 0.3em 0.5em; font-size: 0.9em; }
 .personal-kanban-card.closed { border-left-color: var(--pk-status-color, #6cb36c); }
 .personal-kanban-card-header { display: flex; justify-content: space-between; gap: 0.5em; }
+/* ヘッダーのステータスは、文字と枠線をカードの左端と同じステータスの色にする（本体の badge-status-open と同じ見せ方） */
+.personal-kanban-card .status.badge { color: var(--pk-status-color, #a0a0a0); border: 1px solid var(--pk-status-color, #a0a0a0); }
+.personal-kanban-card.closed .status.badge { color: var(--pk-status-color, #6cb36c); border-color: var(--pk-status-color, #6cb36c); }
 .personal-kanban-card-actions { display: inline-flex; align-items: center; gap: 0.3em; }
 /* 右クリックのメニュー（設計メモ 4.10）。選択したカードは本体の .context-menu-selection で青地に白文字になる。
    カードの項目は自分で色を持つので、白文字にそろえて読めるようにする */
 .personal-kanban-card.context-menu-selection .personal-kanban-card-field,
 .personal-kanban-card.context-menu-selection .personal-kanban-card-field .label { color: inherit; }
+.personal-kanban-card.context-menu-selection .status.badge { color: inherit; border-color: currentColor; }
 /* ROOT のチケット（最上位の親）。件名の上に小さく1行で出し、はみ出す分は省く（全体は title で見る） */
 .personal-kanban-card-root { margin-top: 0.2em; font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .personal-kanban-card-root a { color: #666; }

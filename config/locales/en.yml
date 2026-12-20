@@ -18,11 +18,11 @@ en:
   personal_kanban_default_lane_names:
     - Next
     - Doing (WIP)
-    - Closed (DONE)
+    - Done (DONE)
     - Sent back
     - Backlog
-    - Awaiting review
-    - Awaiting close
+    - Awaiting work
+    - Awaiting completion
     - Needs adjustment
   field_columns_count: Columns
   field_lanes: Lanes

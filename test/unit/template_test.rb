@@ -14,7 +14,15 @@ class TemplateTest < ActiveSupport::TestCase
   def test_builtin_template_has_closed_lane_on_done
     assert_equal 4, builtin['columns_count']
     assert_equal 8, builtin['lanes'].size
-    assert_equal 'クローズ（DONE）', builtin['lanes'][builtin['closed_lane_index']]
+    assert_equal '完了（DONE）', builtin['lanes'][builtin['closed_lane_index']]
+  end
+
+  # 枠の名前の初期値（ユーザー決定 2026-12-20）。保存済みのボードと全体設定の名前は書き換えない
+  def test_builtin_lane_names
+    assert_equal %w[次にやる いまやってる（WIP） 完了（DONE） 差戻 バックログ 作業待ち 完了待ち 要調整], builtin['lanes']
+    assert_equal ['Next', 'Doing (WIP)', 'Done (DONE)', 'Sent back', 'Backlog', 'Awaiting work', 'Awaiting completion',
+                  'Needs adjustment'],
+                 ::I18n.with_locale(:en) { RedminePersonalKanban::Template.normalize(nil)['lanes'] }
   end
 
   def test_builtin_template_has_default_lane_on_backlog

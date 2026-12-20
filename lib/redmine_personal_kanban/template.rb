@@ -7,7 +7,7 @@ module RedminePersonalKanban
   # default_lane_index が nil なら、ボードは先頭の枠を既定の枠にする（ユーザー決定 2026-12-12）。
   module Template
     BUILTIN_DEFAULT_LANE_INDEX = 4 # バックログ
-    BUILTIN_CLOSED_LANE_INDEX = 2 # クローズ（DONE）
+    BUILTIN_CLOSED_LANE_INDEX = 2 # 完了（DONE）
 
     module_function
 

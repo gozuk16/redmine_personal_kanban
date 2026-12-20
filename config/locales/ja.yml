@@ -18,11 +18,11 @@ ja:
   personal_kanban_default_lane_names:
     - 次にやる
     - いまやってる（WIP）
-    - クローズ（DONE）
+    - 完了（DONE）
     - 差戻
     - バックログ
-    - レビュー待ち
-    - クローズ待ち
+    - 作業待ち
+    - 完了待ち
     - 要調整
   field_columns_count: 列数
   field_lanes: 枠
