@@ -294,6 +294,17 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     assert_rejected(issue_id: 3, visible_issue_ids: [1])
   end
 
+  # row_field を送らないクライアントは、設定の既定値に関係なく担当者の行として扱う（設計メモ 4.23）
+  def test_row_field_omitted_means_assignee_even_if_project_default_is_custom_field
+    field = IssueCustomField.create!(name: 'レビュアー', field_format: 'user', is_for_all: true, trackers: Tracker.all)
+    PersonalKanbanProjectSetting.create!(project_id: 1, row_field: "cf_#{field.id}")
+
+    move(lane_key: 'wip', issue_id: 3, visible_issue_ids: [3])
+
+    assert_response :success
+    assert_equal [[3, 'wip', 1]], positions(2)
+  end
+
   def test_rejects_unknown_row_field
     assert_rejected(row_field: 'cf_9999', issue_id: 3, visible_issue_ids: [3])
   end

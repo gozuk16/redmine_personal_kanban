@@ -57,6 +57,17 @@ class PersonalKanbanCardColumnsControllerTest < Redmine::ControllerTest
     assert_not PersonalKanbanProjectSetting.exists?(project_id: 1)
   end
 
+  # 行にする項目の設定があれば、カードの項目だけを外して行は残す（設計メモ 4.23）
+  def test_inherit_keeps_row_field
+    PersonalKanbanProjectSetting.create!(project_id: 1, card_columns: %w[tracker], row_field: 'assigned_to')
+
+    save('inherit')
+
+    setting = PersonalKanbanProjectSetting.find_by!(project_id: 1)
+    assert_nil setting.card_columns
+    assert_equal 'assigned_to', setting.row_field
+  end
+
   def test_custom_updates_existing_setting
     PersonalKanbanProjectSetting.create!(project_id: 1, card_columns: %w[tracker])
 
@@ -81,13 +92,13 @@ class PersonalKanbanCardColumnsControllerTest < Redmine::ControllerTest
   def test_concurrently_created_setting_is_overwritten
     PersonalKanbanProjectSetting.create!(project_id: 1, card_columns: %w[tracker])
     calls = 0
-    original = PersonalKanbanProjectSetting.method(:find_or_initialize_by)
-    stale = lambda do |attrs|
+    original = PersonalKanbanProjectSetting.method(:lock)
+    stale = lambda do |*args|
       calls += 1
-      calls == 1 ? PersonalKanbanProjectSetting.new(attrs) : original.call(attrs)
+      calls == 1 ? PersonalKanbanProjectSetting.none : original.call(*args) # 1回目は、まだ作られていないように見える
     end
 
-    PersonalKanbanProjectSetting.stub(:find_or_initialize_by, stale) { save('custom', %w[priority]) }
+    PersonalKanbanProjectSetting.stub(:lock, stale) { save('custom', %w[priority]) }
 
     assert_equal 2, calls
     assert_equal %w[priority], saved_columns

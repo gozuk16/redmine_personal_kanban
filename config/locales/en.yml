@@ -97,6 +97,14 @@ en:
   label_personal_kanban_hours: Actual/Estimated
   label_personal_kanban_total_hours: Total actual/estimated
   label_personal_kanban_row_field: Rows by
+  label_personal_kanban_row_field_global: "\"Rows by\" in the global settings (Administration → Plugins)"
+  label_personal_kanban_row_field_default: the default
+  label_personal_kanban_row_field_unusable: (unusable field)
+  text_personal_kanban_row_field_from_project: "Currently the setting of %{project}: %{field}"
+  text_personal_kanban_row_field_from_source: "Currently %{source}: %{field}"
+  text_personal_kanban_row_field_hint: The field used for rows when the board is opened. If you choose another one on the board, that one is used. You can choose the assignee or a user custom field of issues that is used in this project and that you can see. If the field of the parent setting is not used in this project or not visible to the viewer, the board opens with rows by assignee.
+  text_personal_kanban_row_field_unusable: The field in the current setting is not used in this project or is not visible to you, so the board opens with rows by assignee. If you save with "Set for this project", it is replaced with the field you choose.
+  text_personal_kanban_global_row_field_hint: Used when neither the project nor its parents have a setting for "Rows by". You can choose the assignee or a user custom field of issues that is used in all projects. If the field is not used in a project, the board opens with rows by assignee.
   label_personal_kanban_configure_board: Configure the board
   text_personal_kanban_board_not_configured: The board is not configured yet.
   text_personal_kanban_board_source: "This project uses the board settings of %{project}."

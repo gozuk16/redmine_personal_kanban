@@ -97,6 +97,14 @@ ja:
   label_personal_kanban_hours: 予実
   label_personal_kanban_total_hours: 合計予実
   label_personal_kanban_row_field: 行にする項目
+  label_personal_kanban_row_field_global: 全体設定（管理 → プラグイン）の「行にする項目」
+  label_personal_kanban_row_field_default: 既定
+  label_personal_kanban_row_field_unusable: （使えない項目）
+  text_personal_kanban_row_field_from_project: "いまは%{project}の設定です: %{field}"
+  text_personal_kanban_row_field_from_source: "いまは%{source}です: %{field}"
+  text_personal_kanban_row_field_hint: ボード画面を開いたときの「行にする項目」です。ボード画面で選び直したときは、そちらを使います。選べるのは、担当者と、このプロジェクトで使えて、あなたが見られるユーザー型のカスタムフィールドです。親の設定を使うときに、その項目がこのプロジェクトで使えないか見る人に見えなければ、担当者で開きます。
+  text_personal_kanban_row_field_unusable: いまの設定の項目は、このプロジェクトでは使えないか、あなたに見えないため、ボード画面は担当者で開きます。「このプロジェクトで設定する」で保存すると、選んだ項目に置き換わります。
+  text_personal_kanban_global_row_field_hint: プロジェクトとその親に「行にする項目」の設定がないときに使います。選べるのは、担当者と、すべてのプロジェクトで使うユーザー型のカスタムフィールドです。プロジェクトで使えない項目なら、担当者で開きます。
   label_personal_kanban_configure_board: ボードを設定する
   text_personal_kanban_board_not_configured: ボードはまだ設定されていません。
   text_personal_kanban_board_source: "%{project}のボード設定を使っています。"

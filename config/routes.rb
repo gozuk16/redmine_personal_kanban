@@ -13,4 +13,6 @@ resources :projects, only: [] do
   end
   resource :personal_kanban_card_columns, path: 'personal_kanban/card_columns',
                                           controller: 'personal_kanban_card_columns', only: :update
+  resource :personal_kanban_row_field, path: 'personal_kanban/row_field',
+                                       controller: 'personal_kanban_row_fields', only: :update
 end

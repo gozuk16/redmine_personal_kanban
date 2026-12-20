@@ -10,8 +10,9 @@ Redmine::Plugin.register :redmine_personal_kanban do
 
   # default_template が nil なら、ロケールの既定のテンプレートを使う（RedminePersonalKanban::Template）。
   # card_columns_mode が custom なら card_columns（カードの項目の名前の配列）を使う（RedminePersonalKanban::CardColumns）。
+  # row_field は行にする項目の既定値（RedminePersonalKanban::RowField）。nil なら担当者。
   settings default: { 'status_colors' => {}, 'default_template' => nil,
-                      'card_columns_mode' => nil, 'card_columns' => nil },
+                      'card_columns_mode' => nil, 'card_columns' => nil, 'row_field' => nil },
            partial: 'settings/personal_kanban_settings'
 
   project_module :personal_kanban do
@@ -21,7 +22,8 @@ Redmine::Plugin.register :redmine_personal_kanban do
     permission :manage_others_personal_kanban, { personal_kanban_positions: [:update] }, require: :loggedin
     permission :configure_personal_kanban, { projects: :settings,
                                              personal_kanban_boards: %i[update destroy replace_positions],
-                                             personal_kanban_card_columns: [:update] },
+                                             personal_kanban_card_columns: [:update],
+                                             personal_kanban_row_fields: [:update] },
                require: :member
   end
 

@@ -76,6 +76,19 @@
                        selected: template['in_progress_status_ids'] } %>
 </fieldset>
 
+<%# 行にする項目の全体の既定値（設計メモ 4.23）。プロジェクトとその親に設定がないときに使う %>
+<fieldset class="box">
+  <legend><%= l(:label_personal_kanban_row_field) %></legend>
+  <p><em class="info"><%= l(:text_personal_kanban_global_row_field_hint) %></em></p>
+  <p>
+    <label for="settings_row_field"><%= l(:label_personal_kanban_row_field) %></label>
+    <%= select_tag 'settings[row_field]',
+                   options_for_select(RedminePersonalKanban::RowField.global_select_options,
+                                      RedminePersonalKanban::RowField.resolve_global.value),
+                   id: 'settings_row_field' %>
+  </p>
+</fieldset>
+
 <%# カードの項目の全体の初期値（設計メモ 4.14）。プロジェクトとその親に設定がないときに使う %>
 <% card_columns_custom = settings['card_columns_mode'] == RedminePersonalKanban::CardColumns::GLOBAL_CUSTOM %>
 <% card_columns = RedminePersonalKanban::CardColumns.resolve_global %>
