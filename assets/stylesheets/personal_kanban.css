@@ -35,8 +35,9 @@
 .personal-kanban-card { background: #fff; border: 1px solid #d7d7d7; border-left: 4px solid var(--pk-status-color, #a0a0a0); border-radius: 3px; padding: 0.3em 0.5em; font-size: 0.9em; }
 .personal-kanban-card.closed { border-left-color: var(--pk-status-color, #6cb36c); }
 .personal-kanban-card-header { display: flex; justify-content: space-between; gap: 0.5em; }
-/* ヘッダーのステータスは、文字と枠線をカードの左端と同じステータスの色にする（本体の badge-status-open と同じ見せ方） */
-.personal-kanban-card .status.badge { color: var(--pk-status-color, #a0a0a0); border: 1px solid var(--pk-status-color, #a0a0a0); }
+/* ヘッダーのステータスは、文字と枠線をカードの左端と同じステータスの色にする（本体の badge-status-open と同じ見せ方）。
+   角の丸みは 5.1・6.x の本体の .badge（2px）より少しだけ大きい 3px にそろえる */
+.personal-kanban-card .status.badge { color: var(--pk-status-color, #a0a0a0); border: 1px solid var(--pk-status-color, #a0a0a0); border-radius: 3px; }
 .personal-kanban-card.closed .status.badge { color: var(--pk-status-color, #6cb36c); border-color: var(--pk-status-color, #6cb36c); }
 .personal-kanban-card-actions { display: inline-flex; align-items: center; gap: 0.3em; }
 /* 右クリックのメニュー（設計メモ 4.10）。選択したカードは本体の .context-menu-selection で青地に白文字になる。
@@ -61,15 +62,15 @@
 .personal-kanban-date-eve { color: #a07800; }
 .personal-kanban-date-today { color: #d35400; font-weight: bold; }
 .personal-kanban-date-past { color: #c22; font-weight: bold; }
-.personal-kanban-card.context-menu-selection [class^="personal-kanban-date-"] { color: inherit; }
-/* 色の付いた期日の後ろの時計。大きさは文字と同じ 1em で、縦は数字の中央にそろえる（-0.15em）。
+.personal-kanban-card.context-menu-selection span[class^="personal-kanban-date-"] { color: inherit; }
+/* 色の付いた期日の後ろのアイコン（前日・当日は時計、過ぎたら「！」）。大きさは文字と同じ 1em で、縦は数字の中央にそろえる（-0.15em）。
    6.x の本体の svg.icon-svg の灰の線と、sprite_icon の s14 の大きさを、日付の文字に合わせる */
-.personal-kanban-card-field svg.personal-kanban-clock {
+.personal-kanban-card-field svg.personal-kanban-date-icon {
   width: 1em; height: 1em; margin-left: 0.25em; vertical-align: -0.15em;
   fill: none; stroke: currentColor; stroke-width: 2;
 }
 /* 6.x の本体は選択中の行の svg.icon-svg を !important で白にするので、選択中も日付の文字と同じ色に戻す */
-.personal-kanban-card.context-menu-selection svg.personal-kanban-clock { stroke: currentColor !important; }
+.personal-kanban-card.context-menu-selection svg.personal-kanban-date-icon { stroke: currentColor !important; }
 /* ウォッチャー（6.x）は ul で描かれるので、行頭の点を出さずにラベルの右へ「、」区切りで並べる */
 .personal-kanban-card-field ul { display: inline; margin: 0; padding: 0; list-style: none; }
 .personal-kanban-card-field li { display: inline; }

@@ -18,11 +18,9 @@
     </div>
   <% end %>
   <div class="subject"><%= link_to issue.subject, issue_path(issue) %></div>
-  <% columns.each do |column| %>
-    <% content = column_content(column, issue) %>
-    <% next if content.blank? %>
-    <div class="personal-kanban-card-field <%= column.css_classes %>">
-      <span class="label"><%= column.caption %>:</span> <%= personal_kanban_card_value(column, issue, content) %>
+  <% personal_kanban_card_fields(columns, issue).each do |field| %>
+    <div class="personal-kanban-card-field <%= field.css_classes %>">
+      <span class="label"><%= field.caption %>:</span> <%= field.value %>
     </div>
   <% end %>
 </div>

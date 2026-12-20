@@ -8,7 +8,7 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
   fixtures :projects, :users, :email_addresses, :roles, :members, :member_roles, :groups_users,
            :enabled_modules, :trackers, :projects_trackers, :issue_statuses, :issue_categories,
            :enumerations, :issues, :versions, :workflows, :custom_fields, :custom_fields_projects,
-           :custom_fields_trackers, :custom_values, :queries
+           :custom_fields_trackers, :custom_values, :queries, :time_entries
 
   # 2026-12-09 は水曜日
   WEDNESDAY = Time.utc(2026, 12, 9, 12, 0, 0)
@@ -448,6 +448,164 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_select '#query_form #options', 0
   end
 
+  # --- 開始日・期日、工数の1行化（設計メモ 4.17） ---
+
+  def card_field(issue_id, css)
+    ".personal-kanban-card[data-issue-id='#{issue_id}'] .personal-kanban-card-field#{css}"
+  end
+
+  # 開始日と期日が両方あれば「期間: 開始日〜期日」の1行にし、色と title は日付ごとに付ける
+  def test_start_and_due_dates_are_combined_into_period
+    set_card_columns(1, %w[start_date due_date])
+    create_board
+    Issue.find(2).update_columns(start_date: Date.new(2026, 12, 9), due_date: Date.new(2026, 12, 10))
+
+    travel_to(WEDNESDAY) { show }
+
+    assert_equal %w[start_date], card_field_classes(2)
+    assert_select card_field(2, '.start_date.due_date'), 1 do |field|
+      assert_select '.label', text: "#{::I18n.t(:label_personal_kanban_period)}:"
+      assert_includes field.text, "12/09/2026#{::I18n.t(:label_personal_kanban_period_separator)}12/10/2026"
+      assert_select 'span.personal-kanban-date-today[title=?]', ::I18n.t(:text_personal_kanban_start_date_today)
+      assert_select 'span.personal-kanban-date-eve[title=?]', ::I18n.t(:text_personal_kanban_due_date_eve)
+    end
+  end
+
+  # 期間の行でも、過ぎた期日の後ろだけに「！」を付ける
+  def test_overdue_due_date_in_period_has_alert_icon_after_due_date_only
+    set_card_columns(1, %w[start_date due_date])
+    create_board
+    Issue.find(2).update_columns(start_date: Date.new(2026, 11, 20), due_date: Date.new(2026, 12, 1), status_id: 2)
+
+    travel_to(WEDNESDAY) { show }
+
+    assert_select card_field(2, '.start_date.due_date') do
+      assert_select 'span.personal-kanban-date-past', 1
+      assert_select 'span.personal-kanban-date-past svg.personal-kanban-alert', 1
+      assert_select 'svg', 1
+    end
+  end
+
+  # 片方しかなければ、その日付だけを元のラベルで出す
+  def test_single_date_keeps_own_label
+    set_card_columns(1, %w[start_date due_date])
+    create_board
+    Issue.find(2).update_columns(start_date: nil, due_date: Date.new(2026, 12, 25))
+    Issue.find(3).update_columns(start_date: Date.new(2026, 12, 25), due_date: nil)
+
+    travel_to(WEDNESDAY) { show }
+
+    assert_equal %w[due_date], card_field_classes(2)
+    assert_select card_field(2, '.due_date .label'), text: 'Due date:'
+    assert_equal %w[start_date], card_field_classes(3)
+  end
+
+  # まとめた行は、2つのうち先に来るほうの位置に出す（項目の並びが期日、開始日の順でも「開始日〜期日」）
+  def test_combined_field_takes_position_of_first_column
+    set_card_columns(1, %w[tracker due_date priority start_date estimated_hours spent_hours])
+    create_board
+    Issue.find(2).update_columns(start_date: Date.new(2026, 12, 9), due_date: Date.new(2026, 12, 25))
+
+    travel_to(WEDNESDAY) { show }
+
+    assert_equal %w[tracker due_date priority estimated_hours], card_field_classes(2)
+    assert_select card_field(2, '.due_date.start_date') do |field|
+      assert_includes field.text, "12/09/2026#{::I18n.t(:label_personal_kanban_period_separator)}12/25/2026"
+    end
+  end
+
+  # 作業時間と予定工数は「予実: 154.25/200.00」（作業時間/予定工数）の1行にし、作業時間へのリンクを残す（時間は小数の表示形式で比べる）
+  def test_spent_and_estimated_hours_are_combined
+    set_card_columns(1, %w[estimated_hours spent_hours])
+    create_board
+
+    with_settings(timespan_format: 'decimal') { show }
+
+    assert_select card_field(1, '.estimated_hours.spent_hours'), 1 do |field|
+      assert_select '.label', text: "#{::I18n.t(:label_personal_kanban_hours)}:"
+      assert_includes field.text, '154.25/200.00'
+      assert_select 'a[href=?]', '/projects/ecookbook/time_entries?issue_id=1', text: '154.25'
+    end
+  end
+
+  # 子チケットのないチケットの合計は合計でない値と同じなので、両方の組を出すときは合計の行を省く（ユーザー承認 2026-12-20）
+  def test_total_hours_row_is_omitted_when_same_as_own_hours
+    set_card_columns(1, %w[spent_hours estimated_hours total_spent_hours total_estimated_hours])
+    create_board
+
+    show
+
+    assert_equal %w[spent_hours], card_field_classes(1)
+  end
+
+  # 子チケットがあり合計が違えば、合計の組は合計でない組とは別の1行で出す
+  def test_total_hours_are_combined_into_separate_row_when_different
+    set_card_columns(1, %w[spent_hours estimated_hours total_spent_hours total_estimated_hours])
+    create_board
+    Issue.generate!(project_id: 1, parent_issue_id: 3, estimated_hours: 2.0)
+
+    with_settings(timespan_format: 'decimal') { show }
+
+    assert_equal %w[spent_hours total_spent_hours], card_field_classes(3)
+    assert_select card_field(3, '.total_spent_hours.total_estimated_hours') do |field|
+      assert_select '.label', text: "#{::I18n.t(:label_personal_kanban_total_hours)}:"
+      assert_includes field.text, '1.00/3.00'
+    end
+    assert_select card_field(3, '.spent_hours.estimated_hours') do |field|
+      assert_includes field.text, '1.00/1.00'
+    end
+  end
+
+  # 作業時間がなくても 0.00 を出すので1行になり、子チケットがなければ合計の行は省く
+  def test_zero_spent_hours_are_combined_and_same_total_is_omitted
+    set_card_columns(1, %w[spent_hours estimated_hours total_spent_hours total_estimated_hours])
+    create_board
+    Issue.find(2).update_columns(estimated_hours: 8)
+
+    with_settings(timespan_format: 'decimal') { show }
+
+    assert_equal %w[spent_hours], card_field_classes(2)
+    assert_select card_field(2, '.spent_hours.estimated_hours') do |field|
+      assert_includes field.text, '0.00/8.00'
+      assert_select 'a', 0
+    end
+  end
+
+  # 合計でない組が片方しか出ていなければ、合計の行は省かない
+  def test_total_hours_row_is_kept_when_own_pair_is_incomplete
+    set_card_columns(1, %w[spent_hours estimated_hours total_spent_hours total_estimated_hours])
+    create_board
+    Issue.find(1).update_columns(estimated_hours: nil)
+
+    show
+
+    assert_equal %w[spent_hours total_spent_hours], card_field_classes(1)
+  end
+
+  # 合計の組だけを出しているときは、値が合計でない値と同じでも省かない
+  def test_total_hours_alone_are_shown
+    set_card_columns(1, %w[total_spent_hours total_estimated_hours])
+    create_board
+
+    with_settings(timespan_format: 'decimal') { show }
+
+    assert_select card_field(1, '.total_spent_hours.total_estimated_hours') do |field|
+      assert_includes field.text, '154.25/200.00'
+    end
+  end
+
+  # 予定工数がなければ、作業時間だけを元のラベルで出す
+  def test_spent_hours_alone_keep_own_label
+    set_card_columns(1, %w[spent_hours estimated_hours])
+    create_board
+    Issue.find(1).update_columns(estimated_hours: nil)
+
+    show
+
+    assert_equal %w[spent_hours], card_field_classes(1)
+    assert_select card_field(1, '.spent_hours .label'), text: 'Spent time:'
+  end
+
   # --- 開始日・期日の色（設計メモ 4.15） ---
 
   def date_value(issue_id, column)
@@ -521,24 +679,59 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_select "#{date_value(3, 'due_date')} [class^=personal-kanban-date-]", 0
   end
 
-  # 色が付いた期日だけ、日付の後ろに時計のアイコンを出す（6.x は本体の time、5.1 は同梱の SVG）
-  def test_colored_due_date_has_clock_icon_but_start_date_does_not
-    set_card_columns(1, %w[start_date due_date])
+  # 色が付いた期日（前日・当日）は、日付の後ろに時計のアイコンを出す（6.x は本体の time、5.1 は同梱の SVG）
+  def test_due_date_on_eve_or_today_has_clock_icon
+    set_card_columns(1, %w[due_date])
     create_board
-    Issue.find(2).update_columns(start_date: Date.new(2026, 12, 9), due_date: Date.new(2026, 12, 1))
+    Issue.find(2).update_columns(due_date: Date.new(2026, 12, 9))
+    Issue.find(3).update_columns(due_date: Date.new(2026, 12, 10))
 
     travel_to(WEDNESDAY) { show }
 
-    assert_select "#{date_value(2, 'due_date')} span.personal-kanban-date-past" do
+    assert_select "#{date_value(3, 'due_date')} span.personal-kanban-date-eve svg.personal-kanban-clock", 1
+    assert_select "#{date_value(2, 'due_date')} span.personal-kanban-date-today" do
       assert_select 'svg.personal-kanban-clock[aria-hidden=true]', 1
+      assert_select 'svg.personal-kanban-alert', 0
       if Redmine::VERSION::MAJOR >= 6
         assert_select 'svg.personal-kanban-clock use[href$=?]', '#icon--time'
       else
         assert_select 'svg.personal-kanban-clock path', 2
       end
     end
+  end
+
+  # 期日が過ぎたら、時計ではなく「！」のアイコンにする（ユーザー決定 2026-12-20。6.x は本体の alert-circle）
+  def test_overdue_due_date_has_alert_icon_instead_of_clock
+    set_card_columns(1, %w[due_date])
+    create_board
+    Issue.find(2).update_columns(due_date: Date.new(2026, 12, 1))
+
+    travel_to(WEDNESDAY) { show }
+
+    assert_select "#{date_value(2, 'due_date')} span.personal-kanban-date-past" do
+      assert_select 'svg.personal-kanban-alert[aria-hidden=true]', 1
+      assert_select 'svg.personal-kanban-clock', 0
+      if Redmine::VERSION::MAJOR >= 6
+        assert_select 'svg.personal-kanban-alert use[href$=?]', '#icon--alert-circle'
+      else
+        assert_select 'svg.personal-kanban-alert path', 3
+      end
+    end
+  end
+
+  # 開始日には、色が付いてもアイコンを出さない（過ぎた未着手でも）
+  def test_start_date_has_no_icon
+    set_card_columns(1, %w[start_date])
+    create_board
+    Issue.find(2).update_columns(start_date: Date.new(2026, 12, 9))
+    Issue.find(3).update_columns(start_date: Date.new(2026, 12, 1), status_id: Issue.find(3).tracker.default_status_id)
+
+    travel_to(WEDNESDAY) { show }
+
     assert_select "#{date_value(2, 'start_date')} span.personal-kanban-date-today"
+    assert_select "#{date_value(3, 'start_date')} span.personal-kanban-date-past"
     assert_select "#{date_value(2, 'start_date')} svg", 0
+    assert_select "#{date_value(3, 'start_date')} svg", 0
   end
 
   def test_uncolored_due_date_has_no_clock_icon

@@ -2,28 +2,36 @@
 
 module PersonalKanbanHelper
   # カードの項目の値。開始日・期日は、前日・当日・過ぎたで色の class と説明の title を付ける（設計メモ 4.15）。
-  # 色の付いた期日は、日付の後ろに時計のアイコンを足す。進捗率は、バーの右に数字も出す。
+  # 色の付いた期日は、日付の後ろにアイコンを足す（前日・当日は時計、過ぎたら「！」）。進捗率は、バーの右に数字も出す。
   def personal_kanban_card_value(column, issue, content)
     return progress_bar(issue.done_ratio, legend: "#{issue.done_ratio}%") if column.name == :done_ratio
 
     state = personal_kanban_date_urgency.state(issue, column.name)
     return content unless state
 
-    content = safe_join([content, personal_kanban_clock_icon]) if column.name == :due_date
+    content = safe_join([content, personal_kanban_date_icon(state)]) if column.name == :due_date
     tag.span(content, class: "personal-kanban-date-#{state}", title: l(:"text_personal_kanban_#{column.name}_#{state}"))
   end
 
-  # 5.1 で描く時計。Tabler Icons の clock（MIT ライセンス。README の「同梱しているもの」。6.x 本体の time と同じ形）。
-  PERSONAL_KANBAN_CLOCK_PATHS = ['M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0', 'M12 7v5l3 3'].freeze
+  # 5.1 で描くアイコン。Tabler Icons の clock と alert-circle（MIT ライセンス。README の「同梱しているもの」）。
+  # 6.x 本体の time・alert-circle と同じ形。{ 6.x のアイコン名 => [class, 線のパス] }
+  PERSONAL_KANBAN_DATE_ICONS = {
+    'time' => ['personal-kanban-clock', ['M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0', 'M12 7v5l3 3']],
+    'alert-circle' => ['personal-kanban-alert', ['M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0', 'M12 8v4', 'M12 16h.01']]
+  }.freeze
 
-  # 時計のアイコン。色は CSS で文字と同じ（currentColor）にする。意味は値の title で伝えるので読み上げない。
-  # 6.x は本体の SVG のアイコン。5.1 の本体の時計は色付きの画像で色を変えられないので、同じ形の SVG を描く。
-  def personal_kanban_clock_icon
-    return sprite_icon('time', size: 14, css_class: 'personal-kanban-clock') if respond_to?(:sprite_icon)
+  # 期日のアイコン。過ぎたら「！」、前日・当日は時計。色は CSS で文字と同じ（currentColor）にする。
+  # 意味は値の title で伝えるので読み上げない。6.x は本体の SVG のアイコン。5.1 の本体の時計は色付きの画像で
+  # 色を変えられないので、同じ形の SVG を描く。
+  def personal_kanban_date_icon(state)
+    icon = state == :past ? 'alert-circle' : 'time'
+    css_class, paths = PERSONAL_KANBAN_DATE_ICONS[icon]
+    css_class = "personal-kanban-date-icon #{css_class}"
+    return sprite_icon(icon, size: 14, css_class: css_class) if respond_to?(:sprite_icon)
 
-    paths = safe_join(PERSONAL_KANBAN_CLOCK_PATHS.map { |d| tag.path(d: d) })
-    tag.svg(paths, class: 'personal-kanban-clock', viewBox: '0 0 24 24', fill: 'none', 'stroke-linecap': 'round',
-                   'stroke-linejoin': 'round', aria: { hidden: true })
+    tag.svg(safe_join(paths.map { |d| tag.path(d: d) }), class: css_class, viewBox: '0 0 24 24', fill: 'none',
+                                                         'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+                                                         aria: { hidden: true })
   end
 
   # 今日（見る人のタイムゾーン）と休業日を、1回の表示で1度だけ読む。
