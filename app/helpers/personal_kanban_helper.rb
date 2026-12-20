@@ -2,8 +2,10 @@
 
 module PersonalKanbanHelper
   # カードの項目の値。開始日・期日は、前日・当日・過ぎたで色の class と説明の title を付ける（設計メモ 4.15）。
-  # 色の付いた期日は、日付の後ろに時計のアイコンを足す。
+  # 色の付いた期日は、日付の後ろに時計のアイコンを足す。進捗率は、バーの右に数字も出す。
   def personal_kanban_card_value(column, issue, content)
+    return progress_bar(issue.done_ratio, legend: "#{issue.done_ratio}%") if column.name == :done_ratio
+
     state = personal_kanban_date_urgency.state(issue, column.name)
     return content unless state
 

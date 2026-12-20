@@ -423,6 +423,22 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_select ".personal-kanban-card[data-issue-id='1'] .spent_hours"
   end
 
+  # 進捗率は、本体のプログレスバーの右に数字も出す（ユーザー決定 2026-12-20）
+  def test_done_ratio_shows_percentage_next_to_progress_bar
+    set_card_columns(1, %w[done_ratio])
+    create_board
+    Issue.find(2).update_columns(done_ratio: 30)
+    Issue.find(3).update_columns(done_ratio: 0)
+
+    show
+
+    assert_select ".personal-kanban-card[data-issue-id='2'] .done_ratio" do
+      assert_select 'table.progress'
+      assert_select 'p.percent', text: '30%'
+    end
+    assert_select ".personal-kanban-card[data-issue-id='3'] .done_ratio p.percent", text: '0%'
+  end
+
   def test_board_has_no_columns_selection
     create_board
 

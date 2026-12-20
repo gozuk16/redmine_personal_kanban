@@ -29,8 +29,8 @@ class ProjectSettingsPersonalKanbanTabTest < Redmine::ControllerTest
     assert_select '#tab-personal_kanban'
     assert_select 'select[name=?] option[selected][value=?]', 'board[columns_count]', '4'
     assert_select 'input[name^=?][name$=?]', 'board[lanes]', '[name]', 8
-    assert_select 'input[name=?][value=?]', 'board[lanes][2][name]', 'Closed (DONE)'
-    assert_select 'select[name=?] option[selected]', 'board[closed_lane_key]', text: 'Closed (DONE)'
+    assert_select 'input[name=?][value=?]', 'board[lanes][2][name]', 'Done (DONE)'
+    assert_select 'select[name=?] option[selected]', 'board[closed_lane_key]', text: 'Done (DONE)'
     assert_select 'input[type=radio][name=?][value=days][checked]', 'board[closed_range_mode]'
     assert_select 'input[name=?][value=?]', 'board[closed_range_days]', '7'
     assert_select 'select[name=?] option[selected]', 'board[default_lane_key]', text: 'Backlog'

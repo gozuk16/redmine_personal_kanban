@@ -18,6 +18,10 @@ class PersonalKanbanPluginSettingsTest < Redmine::ControllerTest
     Setting.clear_cache
   end
 
+  def test_plugin_author
+    assert_equal 'Kenichiro Gozu', Redmine::Plugin.find(:redmine_personal_kanban).author
+  end
+
   def test_settings_page_shows_template_and_status_colors
     get :plugin, params: { id: 'redmine_personal_kanban' }
 
@@ -25,7 +29,7 @@ class PersonalKanbanPluginSettingsTest < Redmine::ControllerTest
     assert_select 'select[name=?] option[selected][value=?]', 'settings[default_template][columns_count]', '4'
     assert_select 'input[name=?]', 'settings[default_template][lanes][]', 8
     assert_select 'select[name=?] option[selected]', 'settings[default_template][closed_lane_index]',
-                  text: 'Closed (DONE)'
+                  text: 'Done (DONE)'
     assert_select 'select[name=?] option', 'settings[default_template][default_lane_index]', 8
     assert_select 'select[name=?] option[selected]', 'settings[default_template][default_lane_index]',
                   text: 'Backlog'

@@ -2,7 +2,7 @@
 
 Redmine::Plugin.register :redmine_personal_kanban do
   name 'Redmine Personal Kanban'
-  author 'gozuk16'
+  author 'Kenichiro Gozu'
   description '各ユーザーが「実際にやる順番」でチケットを並べる、個人のフローのためのカンバン'
   version '0.1.1'
   url 'https://github.com/gozuk16/redmine_personal_kanban'
