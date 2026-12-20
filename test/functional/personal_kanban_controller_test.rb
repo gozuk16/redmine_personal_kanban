@@ -293,12 +293,29 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
 
     assert_select '.personal-kanban-board', 1 do |boards|
       board = boards.first
-      assert_equal "redmine_personal_kanban.collapsed_lanes.#{@project.id}", board['data-collapse-storage-key']
+      # 枠ごとの開閉（設計メモ 4.19）と、読み替える古い形式（閉じた枠の一覧）の置き場
+      assert_equal "redmine_personal_kanban.lane_states.#{@project.id}", board['data-lane-states-storage-key']
+      assert_equal "redmine_personal_kanban.collapsed_lanes.#{@project.id}",
+                   board['data-legacy-collapse-storage-key']
       assert_equal '3', board['data-collapsed-visible-cards']
       assert_equal 'Collapse', board['data-collapse-label']
       assert_equal 'Expand', board['data-expand-label']
       assert_match(/\A%\{count\} more\z/, board['data-more-cards-label']) # JS が %{count} を件数に置き換える
     end
+  end
+
+  # 開閉の状態を決める部品を、画面の部品より先に読む
+  def test_board_loads_lane_state_script_before_board_script
+    create_board
+
+    show
+
+    sources = css_select('script[src]').map { |script| script['src'] }
+    states = sources.index { |src| src.include?('personal_kanban_lane_states') }
+    board = sources.index { |src| src.match?(%r{/personal_kanban(-[0-9a-f]+)?\.js}) }
+    assert states, sources.inspect
+    assert board, sources.inspect
+    assert_operator states, :<, board
   end
 
   # --- カードの項目（設計メモ 4.14） ---

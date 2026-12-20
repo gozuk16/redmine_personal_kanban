@@ -9,7 +9,7 @@ RUN_TEST = $(or $(2),$(COMPOSE)) run --rm -e RAILS_ENV=test $(1) bash -c '\
 	bin/rails db:drop db:create db:migrate redmine:plugins:migrate >/dev/null && \
 	bin/rails redmine:plugins:test NAME=$(PLUGIN)'
 
-.PHONY: help build up down logs ps test test-r5 test-r6 test-mysql test-r513-mysql test-r6-mysql up-mysql down-mysql logs-mysql lint console-r5 console-r6 clean-db
+.PHONY: help build up down logs ps test test-r5 test-r6 test-js test-mysql test-r513-mysql test-r6-mysql up-mysql down-mysql logs-mysql lint console-r5 console-r6 clean-db
 
 help: ## コマンドの一覧
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-16s %s\n", $$1, $$2}'
@@ -29,13 +29,16 @@ logs: ## ログを表示する
 ps: ## コンテナの状態を表示する
 	$(COMPOSE) ps
 
-test: test-r5 test-r6 ## プラグインのテストを 5.1 と 6.x の両方で実行する（5.1 が失敗しても 6.x を見るなら make -k test）
+test: test-r5 test-r6 test-js ## プラグインのテストを 5.1 と 6.x の両方で実行し、JS のテストも実行する（5.1 が失敗しても続けるなら make -k test）
 
 test-r5: ## Redmine 5.1 でテストを実行する
 	$(call RUN_TEST,redmine5)
 
 test-r6: ## Redmine 6.x でテストを実行する
 	$(call RUN_TEST,redmine6)
+
+test-js: ## JS のテスト（DOM に触れない部分）を Node（18 以上）の node --test で実行する
+	node --test test/javascript/*_test.js
 
 # MySQL で確かめる構成（docker-compose.yml の profile mysql）。PostgreSQL のコンテナとデータには触れない。
 COMPOSE_MYSQL := $(COMPOSE) --profile mysql

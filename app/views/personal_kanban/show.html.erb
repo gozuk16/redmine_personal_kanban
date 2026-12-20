@@ -1,6 +1,6 @@
 <% content_for :header_tags do %>
   <%= stylesheet_link_tag 'personal_kanban', plugin: 'redmine_personal_kanban' %>
-  <%= javascript_include_tag 'personal_kanban', plugin: 'redmine_personal_kanban' %>
+  <%= javascript_include_tag 'personal_kanban_lane_states', 'personal_kanban', plugin: 'redmine_personal_kanban' %>
 <% end %>
 <% html_title l(:label_personal_kanban) %>
 
@@ -48,8 +48,10 @@
         <%= tag.div class: 'personal-kanban-board',
                     data: { positions_url: project_personal_kanban_positions_path(@project), row_field: @row_field,
                             error_message: l(:error_personal_kanban_invalid_move),
-                            # 枠の折りたたみ。折りたたんだ枠はこのブラウザに、プロジェクトごとに覚える
-                            collapse_storage_key: "redmine_personal_kanban.collapsed_lanes.#{@project.id}",
+                            # 枠の折りたたみ（設計メモ 4.19）。開閉はこのブラウザに、プロジェクトごとに覚える。
+                            # legacy は 2026-12-20 までの形式（閉じた枠の一覧）で、読み替えたら消す
+                            lane_states_storage_key: "redmine_personal_kanban.lane_states.#{@project.id}",
+                            legacy_collapse_storage_key: "redmine_personal_kanban.collapsed_lanes.#{@project.id}",
                             collapsed_visible_cards: PersonalKanbanHelper::LANE_COLLAPSED_VISIBLE_CARDS,
                             collapse_label: l(:label_personal_kanban_collapse_lane),
                             expand_label: l(:label_personal_kanban_expand_lane),
