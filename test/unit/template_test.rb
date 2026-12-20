@@ -3,6 +3,8 @@
 require File.expand_path('../test_helper', __dir__)
 
 class TemplateTest < ActiveSupport::TestCase
+  fixtures :projects, :issue_statuses
+
   def normalize(raw)
     ::I18n.with_locale(:ja) { RedminePersonalKanban::Template.normalize(raw) }
   end
@@ -32,7 +34,8 @@ class TemplateTest < ActiveSupport::TestCase
   def test_valid_template_is_kept
     raw = { 'columns_count' => '1', 'lanes' => %w[やる 済み], 'default_lane_index' => '0', 'closed_lane_index' => '1' }
 
-    assert_equal({ 'columns_count' => 1, 'lanes' => %w[やる 済み], 'default_lane_index' => 0, 'closed_lane_index' => 1 },
+    assert_equal({ 'columns_count' => 1, 'lanes' => %w[やる 済み], 'default_lane_index' => 0, 'closed_lane_index' => 1,
+                   'in_progress_lane_index' => nil, 'in_progress_status_ids' => [] },
                  normalize(raw))
   end
 
@@ -52,7 +55,8 @@ class TemplateTest < ActiveSupport::TestCase
     # 保存前の画面は 2 列（上段 a b、下段 c d）。列数を 1 にして保存した。
     raw = { 'columns_count' => '1', 'lanes' => %w[a b c d], 'default_lane_index' => '0', 'closed_lane_index' => '2' }
 
-    assert_equal({ 'columns_count' => 1, 'lanes' => %w[a c], 'default_lane_index' => 0, 'closed_lane_index' => 1 },
+    assert_equal({ 'columns_count' => 1, 'lanes' => %w[a c], 'default_lane_index' => 0, 'closed_lane_index' => 1,
+                   'in_progress_lane_index' => nil, 'in_progress_status_ids' => [] },
                  normalize(raw))
   end
 
@@ -137,5 +141,68 @@ class TemplateTest < ActiveSupport::TestCase
 
       assert_equal board.lane_keys[0], board.default_lane_key, '名前が「バックログ」でも、設定がなければ先頭'
     end
+  end
+
+  # --- 進行中チケットの枠と、進行中とみなすステータス（設計メモ 4.20） ---
+
+  def test_builtin_template_has_in_progress_lane_on_doing
+    assert_equal 'いまやってる（WIP）', builtin['lanes'][builtin['in_progress_lane_index']]
+  end
+
+  def test_builtin_in_progress_statuses_match_names
+    IssueStatus.find(2).update!(name: '進行中')
+
+    assert_equal [2], builtin['in_progress_status_ids']
+  end
+
+  # 進行中の枠ができる前に保存した全体設定は、進行中の枠を「新規チケットの枠と同じ」にし、ステータスは名前で選ぶ
+  def test_template_saved_before_in_progress_lane_has_none
+    IssueStatus.find(2).update!(name: 'In Progress')
+    template = normalize('columns_count' => '1', 'lanes' => %w[a b], 'default_lane_index' => '0')
+
+    assert_nil template['in_progress_lane_index']
+    assert_equal [2], template['in_progress_status_ids']
+  end
+
+  def test_saved_in_progress_lane_and_statuses_are_kept
+    template = normalize('columns_count' => '1', 'lanes' => %w[a b], 'in_progress_lane_index' => '1',
+                         'in_progress_status_ids' => ['', '4', '2'])
+
+    assert_equal 1, template['in_progress_lane_index']
+    assert_equal [2, 4], template['in_progress_status_ids']
+  end
+
+  # 全部外して保存したら、名前で選び直さない
+  def test_saved_empty_in_progress_statuses_stay_empty
+    IssueStatus.find(2).update!(name: '進行中')
+    template = normalize('columns_count' => '1', 'lanes' => %w[a b], 'in_progress_status_ids' => [''])
+
+    assert_equal [], template['in_progress_status_ids']
+  end
+
+  def test_in_progress_lane_follows_column_change_and_is_dropped_when_removed
+    moved = normalize('columns_count' => '2', 'lanes' => %w[a b], 'in_progress_lane_index' => '1')
+    removed = normalize('columns_count' => '1', 'lanes' => %w[a b c d], 'in_progress_lane_index' => '1')
+
+    assert_equal 'b', moved['lanes'][moved['in_progress_lane_index']]
+    assert_nil removed['in_progress_lane_index']
+  end
+
+  def test_board_built_from_template_uses_in_progress_lane_and_statuses
+    with_settings plugin_redmine_personal_kanban: {
+      'default_template' => { 'columns_count' => '1', 'lanes' => %w[やる 済み], 'in_progress_lane_index' => '1',
+                              'in_progress_status_ids' => %w[2 3] }
+    } do
+      board = PersonalKanbanBoard.build_for(Project.find(1))
+
+      assert_equal board.lane_keys[1], board.in_progress_lane_key
+      assert_equal [2, 3], board.in_progress_status_ids
+    end
+  end
+
+  def test_board_built_from_builtin_template_uses_doing_lane
+    board = ::I18n.with_locale(:ja) { PersonalKanbanBoard.build_for(Project.find(1)) }
+
+    assert_equal 'いまやってる（WIP）', board.lanes.find { |lane| lane['key'] == board.in_progress_lane_key }['name']
   end
 end

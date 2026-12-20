@@ -4,7 +4,7 @@ require File.expand_path('../test_helper', __dir__)
 require 'minitest/mock'
 
 class PersonalKanbanBoardTest < ActiveSupport::TestCase
-  fixtures :projects, :users, :email_addresses, :roles, :members, :member_roles, :enabled_modules
+  fixtures :projects, :users, :email_addresses, :roles, :members, :member_roles, :enabled_modules, :issue_statuses
 
   # project 1 > 5 > 6、project 1 > 3
   def create_board(project_id, **attrs)
@@ -549,5 +549,95 @@ class PersonalKanbanBoardTest < ActiveSupport::TestCase
     target.apply_form(form)
 
     assert_not target.show_root_issue
+  end
+
+  # --- 進行中チケットの枠と、進行中とみなすステータス（設計メモ 4.20） ---
+
+  def test_in_progress_lane_key_must_be_a_lane_when_given
+    assert_predicate board(in_progress_lane_key: nil), :valid?
+    assert_predicate board(in_progress_lane_key: 'k1'), :valid?
+    assert_invalid_on :in_progress_lane_key, board(in_progress_lane_key: 'nope')
+  end
+
+  def test_in_progress_status_ids_round_trip_and_default_to_empty
+    created = create_board(1, in_progress_status_ids: [2, 4])
+
+    assert_equal [2, 4], PersonalKanbanBoard.find(created.id).in_progress_status_ids
+    assert_equal [], board.in_progress_status_ids
+  end
+
+  def test_in_progress_status_ids_must_be_integers
+    ['["x"]', '{broken'].each do |raw|
+      broken = board
+      broken[:in_progress_status_ids] = raw
+      assert_invalid_on :in_progress_status_ids, broken
+    end
+  end
+
+  def test_rule_lane_key
+    b = board(lanes: %w[k1 k2 k3].map { |k| { 'key' => k, 'name' => k } }, closed_lane_key: 'k2',
+              in_progress_lane_key: 'k3')
+
+    assert_equal 'k1', b.rule_lane_key(closed: false, in_progress: false)
+    assert_equal 'k3', b.rule_lane_key(closed: false, in_progress: true)
+    assert_equal 'k2', b.rule_lane_key(closed: true, in_progress: true)
+  end
+
+  def test_rule_lane_key_falls_back_to_new_issue_lane
+    b = board(closed_lane_key: nil, in_progress_lane_key: nil)
+
+    assert_equal 'k1', b.rule_lane_key(closed: false, in_progress: true)
+    assert_equal 'k1', b.rule_lane_key(closed: true, in_progress: false)
+  end
+
+  def test_apply_form_sets_in_progress_lane_and_statuses
+    b = two_column_board
+    b.apply_form(form(in_progress_lane_key: 'aaaaaaa2', in_progress_status_ids: ['', '4', '2', '5']))
+
+    assert_equal 'aaaaaaa2', b.in_progress_lane_key
+    assert_equal [2, 4], b.in_progress_status_ids, '終了のステータス（5）と空の値は外す'
+    assert_predicate b, :valid?
+  end
+
+  def test_apply_form_with_unknown_or_blank_in_progress_lane_means_same_as_new_issue_lane
+    b = two_column_board
+    b.apply_form(form(in_progress_lane_key: 'zzzzzzzz'))
+    assert_nil b.in_progress_lane_key
+
+    b.apply_form(form(in_progress_lane_key: ''))
+    assert_nil b.in_progress_lane_key
+  end
+
+  def test_apply_form_drops_in_progress_lane_removed_by_fewer_columns
+    b = two_column_board
+    b.apply_form(form(columns_count: '1', in_progress_lane_key: 'aaaaaaa2'))
+
+    assert_nil b.in_progress_lane_key
+  end
+
+  def test_apply_form_without_in_progress_statuses_keeps_value
+    b = two_column_board
+    b.in_progress_status_ids = [2]
+    b.apply_form(form)
+
+    assert_equal [2], b.in_progress_status_ids
+  end
+
+  def test_build_for_copies_in_progress_lane_and_statuses
+    lanes = [{ 'key' => 'k1', 'name' => 'a' }, { 'key' => 'k2', 'name' => 'b' }, { 'key' => 'k3', 'name' => 'c' },
+             { 'key' => 'k4', 'name' => 'd' }]
+    create_board(1, columns_count: 2, lanes: lanes, in_progress_lane_key: 'k3', in_progress_status_ids: [2])
+
+    built = PersonalKanbanBoard.build_for(Project.find(6))
+
+    assert_equal built.lane_keys[2], built.in_progress_lane_key
+    assert_equal [2], built.in_progress_status_ids
+    assert_predicate built, :valid?
+  end
+
+  def test_build_for_copies_blank_in_progress_lane
+    create_board(1)
+
+    assert_nil PersonalKanbanBoard.build_for(Project.find(6)).in_progress_lane_key
   end
 end

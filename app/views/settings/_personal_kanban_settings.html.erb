@@ -42,6 +42,15 @@
     <em class="info"><%= l(:text_personal_kanban_default_lane_hint) %></em>
   </p>
   <p>
+    <label for="settings_default_template_in_progress_lane_index"><%= l(:field_in_progress_lane_key) %></label>
+    <%= select_tag 'settings[default_template][in_progress_lane_index]',
+                   options_for_select([[l(:label_personal_kanban_same_as_default_lane), '']] +
+                                      template['lanes'].each_with_index.map { |name, i| [name, i.to_s] },
+                                      template['in_progress_lane_index'].to_s),
+                   id: 'settings_default_template_in_progress_lane_index' %>
+    <em class="info"><%= l(:text_personal_kanban_in_progress_lane_hint) %></em>
+  </p>
+  <p>
     <label for="settings_default_template_closed_lane_index"><%= l(:field_closed_lane_key) %></label>
     <%= select_tag 'settings[default_template][closed_lane_index]',
                    options_for_select([[l(:label_personal_kanban_same_as_default_lane), '']] +
@@ -49,6 +58,10 @@
                                       template['closed_lane_index'].to_s),
                    id: 'settings_default_template_closed_lane_index' %>
   </p>
+  <%= render partial: 'personal_kanban_boards/in_progress_statuses',
+             locals: { name: 'settings[default_template][in_progress_status_ids][]',
+                       id_prefix: 'settings_default_template_in_progress_status_ids',
+                       selected: template['in_progress_status_ids'] } %>
 </fieldset>
 
 <%# カードの項目の全体の初期値（設計メモ 4.14）。プロジェクトとその親に設定がないときに使う %>

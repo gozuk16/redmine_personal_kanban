@@ -22,6 +22,7 @@ class PersonalKanbanBoard < (defined?(ApplicationRecord) ? ApplicationRecord : A
   validates :week_start, inclusion: { in: 1..7 }
   validates :show_root_issue, inclusion: { in: [true, false] }
   validate :validate_lanes, :validate_lane_references, :validate_default_query
+  include RedminePersonalKanban::BoardInProgress
 
   # 自分自身または最も近い祖先のボード。
   def self.for_project(project)
@@ -118,6 +119,7 @@ class PersonalKanbanBoard < (defined?(ApplicationRecord) ? ApplicationRecord : A
   def validate_lane_references
     errors.add(:default_lane_key, :inclusion) unless lane?(default_lane_key)
     errors.add(:closed_lane_key, :inclusion) unless closed_lane_key.blank? || lane?(closed_lane_key)
+    errors.add(:in_progress_lane_key, :inclusion) unless in_progress_lane_key.blank? || lane?(in_progress_lane_key)
   end
 
   def validate_default_query

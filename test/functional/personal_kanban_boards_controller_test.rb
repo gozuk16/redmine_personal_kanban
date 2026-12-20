@@ -184,4 +184,40 @@ class PersonalKanbanBoardsControllerTest < Redmine::ControllerTest
 
     assert PersonalKanbanBoard.find_by!(project_id: 1).show_root_issue
   end
+
+  # --- 進行中チケットの枠と、進行中とみなすステータス（設計メモ 4.20） ---
+
+  def test_update_saves_in_progress_lane_and_statuses
+    params = board_params(in_progress_lane_key: 'aaaaaaa2', in_progress_status_ids: ['', '2', '4'])
+    patch :update, params: { project_id: @project.identifier, board: params }
+
+    assert_redirected_to '/projects/ecookbook/settings/personal_kanban'
+    board = PersonalKanbanBoard.find_by!(project_id: 1)
+    assert_equal 'aaaaaaa2', board.in_progress_lane_key
+    assert_equal [2, 4], board.in_progress_status_ids
+  end
+
+  # チェックを全部外すと、空の値だけが届く
+  def test_update_with_no_in_progress_statuses_checked_saves_empty
+    create_board.update!(in_progress_status_ids: [2])
+
+    patch :update, params: { project_id: @project.identifier,
+                             board: board_params(lanes: lanes_param([%w[aaaaaaa1 a], %w[aaaaaaa2 b]]),
+                                                 in_progress_lane_key: '', in_progress_status_ids: ['']) }
+
+    board = PersonalKanbanBoard.find_by!(project_id: 1)
+    assert_nil board.in_progress_lane_key
+    assert_equal [], board.in_progress_status_ids
+  end
+
+  # 配列でない値は受け取らず、今の値を残す
+  def test_update_ignores_non_array_in_progress_statuses
+    create_board.update!(in_progress_status_ids: [2])
+
+    patch :update, params: { project_id: @project.identifier,
+                             board: board_params(lanes: lanes_param([%w[aaaaaaa1 a], %w[aaaaaaa2 b]]),
+                                                 in_progress_status_ids: '3') }
+
+    assert_equal [2], PersonalKanbanBoard.find_by!(project_id: 1).in_progress_status_ids
+  end
 end

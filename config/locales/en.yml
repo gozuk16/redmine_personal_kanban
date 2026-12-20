@@ -26,8 +26,10 @@ en:
     - Needs adjustment
   field_columns_count: Columns
   field_lanes: Lanes
-  field_default_lane_key: Default lane
+  field_default_lane_key: Lane for new issues
+  field_in_progress_lane_key: Lane for in-progress issues
   field_closed_lane_key: Lane for closed issues
+  field_in_progress_status_ids: Statuses treated as in progress
   field_closed_range_mode: Closed issues to show
   field_closed_range_days: Days
   field_week_start: First day of week
@@ -48,16 +50,18 @@ en:
   label_personal_kanban_new_lane: New lane
   label_personal_kanban_top_row: Top row
   label_personal_kanban_bottom_row: Bottom row
-  label_personal_kanban_same_as_default_lane: Same as the default lane
+  label_personal_kanban_same_as_default_lane: Same as the lane for new issues
   label_personal_kanban_recent_days_before: Last
   label_personal_kanban_recent_days_after: days
   label_personal_kanban_this_week: This week
   label_personal_kanban_delete_board: Delete board settings
   label_personal_kanban_default_template: Default lane template
   label_personal_kanban_status_colors: Status colors
-  text_personal_kanban_columns_change: Changing the number of columns adds or removes lanes at the right end of each row when you save. If the default lane or the lane for closed issues is removed, they go back to the first lane and "Same as the default lane".
-  text_personal_kanban_default_lane_hint: Issues that you have not placed yet go to this lane.
+  text_personal_kanban_columns_change: Changing the number of columns adds or removes lanes at the right end of each row when you save. If the lane for new issues is removed, it goes back to the first lane. If the lane for in-progress issues or the lane for closed issues is removed, it goes back to "Same as the lane for new issues".
+  text_personal_kanban_default_lane_hint: Open issues that you have not placed yet go to this lane.
+  text_personal_kanban_in_progress_lane_hint: In-progress issues go to this lane when the board is created. Issues that you have not placed after that go to the lane for new issues, even if they are in progress.
   text_personal_kanban_closed_lane_hint: Closed issues that you have not placed yet go to this lane.
+  text_personal_kanban_in_progress_status_hint: Besides these statuses, issues with 1-99% done and issues with logged time are also treated as in progress (closed issues are not).
   text_personal_kanban_closed_range_hint: "Closed issues are filtered by their closed date. \"Last N days\" covers the past N days including today. \"This week\" covers the days from the week start day to today, so issues closed last week are no longer shown once a new week starts."
   text_personal_kanban_default_query_hint: "When the board is opened without conditions, the filters of this query are used. The fields on cards are set in \"Card fields\" on this page. You can select a query visible to any users that is either global or for this project."
   label_personal_kanban_default_query: "Default query: %{name}"
