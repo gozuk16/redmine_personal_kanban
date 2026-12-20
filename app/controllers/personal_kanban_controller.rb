@@ -14,6 +14,7 @@ class PersonalKanbanController < ApplicationController
   helper :issues
   helper :custom_fields
   helper :personal_kanban
+  helper :personal_kanban_card_fields
 
   def self.issue_limit
     ISSUE_LIMIT
