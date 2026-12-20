@@ -13,7 +13,7 @@
 
 ### 変更
 - プラグインの作成者を「Kenichiro Gozu」にした
-- 既定の枠テンプレートの枠の名前を変えた。「レビュー待ち」を「作業待ち」、「クローズ（DONE）」を「完了（DONE）」、「クローズ待ち」を「完了待ち」にした（英語は Awaiting work・Done (DONE)・Awaiting completion）。変わるのはロケールの初期値だけで、全体設定で保存したテンプレートと作成済みのボードの枠の名前はそのまま。新しい名前にするには、全体設定とボード設定で名前を書き換える
+- 既定の枠テンプレートの枠の名前を変えた。「レビュー待ち」を「作業待ち」、「クローズ（DONE）」を「完了（DONE）」、「クローズ待ち」を「完了待ち」にした（英語は Awaiting work・Done (DONE)・Awaiting completion）。マイグレーション 006 が、全体設定で保存したテンプレートと作成済みのボードの枠の名前のうち、古い初期値と完全に一致するものだけを新しい名前に書き換える。自分で付けた名前、枠のキー、並び順は変えない。戻すときは `bin/rails redmine:plugins:migrate NAME=redmine_personal_kanban VERSION=5` で、新しい名前と完全に一致するものを古い名前に戻す。**アップデートしたら `bin/rails redmine:plugins:migrate` を実行する**
 - カードのヘッダーのステータスの文字と枠線を、全体設定「ステータスの色」の色（カードの左端と同じ色）にした。選択中のカードでは白にする
 - MySQL で確かめる開発環境の Redmine 5.1 を 5.1.3 から 5.1.13 に上げた（業務環境の版。Ruby 3.0.2・Rails 6.1.7.10・MySQL 8.0 は同じ）。5.1.13 の Gemfile はすでに Rails 6.1.7.10 なので、Dockerfile の Rails の版を書き換える行は外した。Dockerfile・Compose のサービス・make のターゲットの名前（`r513`・`redmine513-mysql`）とポート 3513 はそのまま
 - 開発環境の Redmine 6 を `redmine:6`（最新の 6.x）から 6.1.7 に固定した。README の「動作を確かめた版」と合わせるため
