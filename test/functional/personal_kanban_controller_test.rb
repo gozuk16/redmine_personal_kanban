@@ -1087,7 +1087,7 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
   # --- 終了済みの表示範囲 ---
 
   def test_default_shows_open_and_recently_closed_issues
-    create_board(closed_range_mode: 'days', closed_range_days: 7)
+    create_board(closed_range_mode: 'days', closed_range_days: 7, closed_sort_order: 'id_asc')
     travel_to(WEDNESDAY) do
       close(11, Time.utc(2026, 12, 3, 0, 30)) # 直近 7 日（12/3 以降）に入る
       close(12, Time.utc(2026, 12, 2, 23, 30)) # 範囲より前
@@ -1621,5 +1621,92 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
 
     assert_includes lane_card_ids(3, 'next'), 2
     assert_empty lane_card_ids(3, 'wip')
+  end
+
+  # --- 並べていないカードの並び順（設計メモ 4.22） ---
+
+  def test_unplaced_open_cards_follow_new_issue_sort_order
+    create_board(default_sort_order: 'id_desc')
+
+    show
+
+    assert_equal [3, 2], lane_card_ids(3, 'next')
+  end
+
+  def test_unplaced_open_cards_can_follow_updated_on
+    create_board(default_sort_order: 'updated_on_desc')
+    Issue.find(2).update_columns(updated_on: 1.day.ago)
+    Issue.find(3).update_columns(updated_on: 2.days.ago)
+
+    show
+
+    assert_equal [2, 3], lane_card_ids(3, 'next')
+  end
+
+  def test_unplaced_open_cards_can_follow_updated_on_ascending
+    create_board(default_sort_order: 'updated_on_asc')
+    Issue.find(2).update_columns(updated_on: 1.day.ago)
+    Issue.find(3).update_columns(updated_on: 2.days.ago)
+
+    show
+
+    assert_equal [3, 2], lane_card_ids(3, 'next')
+  end
+
+  # 手で並べたカードは position の順のまま、並べていないカードはその後ろに並び順で
+  def test_placed_cards_keep_their_order_before_unplaced_cards
+    board = create_board(default_sort_order: 'id_desc')
+    Issue.where(id: [1, 7]).update_all(assigned_to_id: 3)
+    place(board, 3, 2, 'next', 1)
+
+    show
+
+    assert_equal [2, 7, 3, 1], lane_card_ids(3, 'next')
+  end
+
+  def test_unplaced_closed_cards_follow_closed_sort_order
+    create_board(closed_range_mode: 'days', closed_range_days: 7, closed_sort_order: 'id_desc')
+    travel_to(WEDNESDAY) do
+      close(8, Time.utc(2026, 12, 9, 1, 0))
+      close(11, Time.utc(2026, 12, 8))
+      show
+    end
+
+    ids = card_ids(".personal-kanban-row.unassigned [data-lane-key='done']")
+    assert_includes ids, 8
+    assert_includes ids, 11
+    assert_equal ids.sort.reverse, ids
+  end
+
+  def test_unplaced_closed_cards_can_follow_id_ascending
+    create_board(closed_range_mode: 'days', closed_range_days: 7, closed_sort_order: 'id_asc')
+    travel_to(WEDNESDAY) do
+      close(11, Time.utc(2026, 12, 9, 1, 0))
+      close(8, Time.utc(2026, 12, 8))
+      Issue.find(8).update_columns(updated_on: Time.utc(2026, 12, 9, 2, 0)) # 更新日の順なら 8 が先
+      show
+    end
+
+    ids = card_ids(".personal-kanban-row.unassigned [data-lane-key='done']")
+    assert_equal [8, 11], ids & [8, 11]
+    assert_equal ids.sort, ids
+  end
+
+  # 完了チケットの枠が「新規チケットの枠と同じ」なら、未完了を新規の並び順で並べ、その後ろに完了したものを完了の並び順で（Q2 の A）
+  def test_closed_cards_follow_open_cards_when_closed_lane_is_new_issue_lane
+    create_board(closed_lane_key: nil, closed_range_mode: 'days', closed_range_days: 7,
+                 default_sort_order: 'id_asc', closed_sort_order: 'id_desc')
+    travel_to(WEDNESDAY) do
+      close(8, Time.utc(2026, 12, 9, 1, 0))
+      close(11, Time.utc(2026, 12, 8))
+      show
+    end
+
+    ids = card_ids(".personal-kanban-row.unassigned [data-lane-key='next']")
+    closed_ids, open_ids = ids.partition { |id| Issue.find(id).closed? }
+    assert_includes closed_ids, 8
+    assert_includes closed_ids, 11
+    assert_not_empty open_ids
+    assert_equal open_ids.sort + closed_ids.sort.reverse, ids
   end
 end

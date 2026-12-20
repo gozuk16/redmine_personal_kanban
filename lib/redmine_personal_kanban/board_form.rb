@@ -6,7 +6,8 @@ module RedminePersonalKanban
   # 進行中チケットの枠と完了チケットの枠は「新規チケットの枠と同じ」に戻す。
   class BoardForm
     KEY_FORMAT = /\A\h{8}\z/
-    SCALARS = %w[closed_range_mode closed_range_days week_start default_query_id show_root_issue].freeze
+    SCALARS = (%w[closed_range_mode closed_range_days week_start default_query_id show_root_issue] +
+               BoardSortOrders::ATTRIBUTES.map(&:to_s)).freeze
 
     def self.apply(board, attrs)
       new(board, attrs).apply

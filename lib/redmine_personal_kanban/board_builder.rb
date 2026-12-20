@@ -6,7 +6,8 @@ module RedminePersonalKanban
     # 新しいボードの週の始まり。Redmine の設定や言語に関係なく月曜（ISO の 1。ユーザー決定 2026-12-12）。
     DEFAULT_WEEK_START = 1
     # 祖先のボードからそのまま複写する設定。
-    COPIED_ATTRIBUTES = %w[closed_range_mode closed_range_days week_start show_root_issue].freeze
+    COPIED_ATTRIBUTES = (%w[closed_range_mode closed_range_days week_start show_root_issue] +
+                         BoardSortOrders::ATTRIBUTES.map(&:to_s)).freeze
     # 枠の役割（新規・進行中・完了チケットの枠）。複写するときは新しいキーに写す。
     ROLE_KEYS = %i[default_lane_key in_progress_lane_key closed_lane_key].freeze
 
@@ -47,8 +48,13 @@ module RedminePersonalKanban
         project: project, columns_count: template['columns_count'], lanes: lanes,
         default_lane_key: default_lane['key'], closed_lane_key: lane_key_at(lanes, template['closed_lane_index']),
         in_progress_lane_key: lane_key_at(lanes, template['in_progress_lane_index']),
-        in_progress_status_ids: template['in_progress_status_ids'], week_start: DEFAULT_WEEK_START
+        in_progress_status_ids: template['in_progress_status_ids'], week_start: DEFAULT_WEEK_START,
+        **template_sort_orders(template)
       )
+    end
+
+    def template_sort_orders(template)
+      template.slice(*BoardSortOrders::ATTRIBUTES.map(&:to_s))
     end
 
     def lane_key_at(lanes, index)

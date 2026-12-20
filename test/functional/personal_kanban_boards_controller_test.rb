@@ -221,6 +221,25 @@ class PersonalKanbanBoardsControllerTest < Redmine::ControllerTest
     assert_equal [2], PersonalKanbanBoard.find_by!(project_id: 1).in_progress_status_ids
   end
 
+  # --- 並び順（設計メモ 4.22） ---
+
+  def test_update_saves_sort_orders
+    patch :update, params: { project_id: @project.identifier,
+                             board: board_params(default_sort_order: 'updated_on_asc',
+                                                 in_progress_sort_order: 'id_desc', closed_sort_order: 'id_asc') }
+
+    board = PersonalKanbanBoard.find_by!(project_id: 1)
+    assert_equal %w[updated_on_asc id_desc id_asc],
+                 [board.default_sort_order, board.in_progress_sort_order, board.closed_sort_order]
+  end
+
+  def test_update_rejects_unknown_sort_order
+    patch :update, params: { project_id: @project.identifier, board: board_params(closed_sort_order: 'subject_asc') }
+
+    assert_response :unprocessable_entity
+    assert_not PersonalKanbanBoard.exists?(project_id: 1)
+  end
+
   # --- ボードを作ったときの配置と、規則で置き直す（設計メモ 4.21） ---
 
   def positions(project_id = 1)

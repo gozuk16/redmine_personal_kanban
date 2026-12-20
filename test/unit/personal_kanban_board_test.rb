@@ -640,4 +640,48 @@ class PersonalKanbanBoardTest < ActiveSupport::TestCase
 
     assert_nil PersonalKanbanBoard.build_for(Project.find(6)).in_progress_lane_key
   end
+
+  # --- 並び順（設計メモ 4.22） ---
+
+  def test_sort_orders_default_to_id_asc_and_updated_on_desc
+    created = create_board(1)
+
+    assert_equal %w[id_asc updated_on_desc updated_on_desc],
+                 [created.default_sort_order, created.in_progress_sort_order, created.closed_sort_order]
+  end
+
+  def test_sort_orders_must_be_known
+    %i[default_sort_order in_progress_sort_order closed_sort_order].each do |attr|
+      assert_invalid_on attr, board(attr => 'title_asc')
+      assert_invalid_on attr, board(attr => nil)
+    end
+  end
+
+  def test_apply_form_sets_sort_orders
+    b = two_column_board
+    b.apply_form(form(default_sort_order: 'updated_on_asc', in_progress_sort_order: 'id_desc',
+                      closed_sort_order: 'id_asc'))
+
+    assert_equal %w[updated_on_asc id_desc id_asc],
+                 [b.default_sort_order, b.in_progress_sort_order, b.closed_sort_order]
+    assert_predicate b, :valid?
+  end
+
+  def test_build_for_copies_sort_orders
+    create_board(1, default_sort_order: 'id_desc', in_progress_sort_order: 'updated_on_asc',
+                    closed_sort_order: 'id_asc')
+
+    built = PersonalKanbanBoard.build_for(Project.find(5))
+
+    assert_equal %w[id_desc updated_on_asc id_asc],
+                 [built.default_sort_order, built.in_progress_sort_order, built.closed_sort_order]
+  end
+
+  def test_apply_form_keeps_sort_orders_when_not_posted
+    b = two_column_board
+    b.default_sort_order = 'id_desc'
+    b.apply_form(form)
+
+    assert_equal 'id_desc', b.default_sort_order
+  end
 end
