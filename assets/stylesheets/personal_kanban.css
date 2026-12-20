@@ -45,6 +45,21 @@
 .personal-kanban-card.context-menu-selection .personal-kanban-card-field,
 .personal-kanban-card.context-menu-selection .personal-kanban-card-field .label { color: inherit; }
 .personal-kanban-card.context-menu-selection .status.badge { color: inherit; border-color: currentColor; }
+/* カードのフッター（設計メモ 4.18）。左にプロジェクトとトラッカー（はみ出す分は省き、全体は title で見る）、
+   右に優先度のアイコンと担当者（Gravatar が ON ならアバター、OFF ならログイン名） */
+.personal-kanban-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; margin-top: 0.4em; color: #555; font-size: 0.85em; }
+.personal-kanban-card-source { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.personal-kanban-card-source .tracker::before { content: "/"; margin: 0 0.3em; }
+.personal-kanban-card-people { flex: none; display: inline-flex; align-items: center; gap: 0.3em; }
+.personal-kanban-priority { display: inline-flex; }
+.personal-kanban-priority svg { width: 1.3em; height: 1.3em; fill: none; stroke: currentColor; stroke-width: 2; }
+.personal-kanban-priority-low { color: #7a7a7a; }
+.personal-kanban-priority-high { color: #d97706; }
+.personal-kanban-priority-highest { color: #b01c1c; }
+.personal-kanban-assignee { display: inline-flex; max-width: 8em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.personal-kanban-assignee img.gravatar { display: block; width: 20px; height: 20px; margin: 0; border-radius: 50%; }
+.personal-kanban-card.context-menu-selection .personal-kanban-card-footer,
+.personal-kanban-card.context-menu-selection .personal-kanban-priority { color: inherit; }
 /* ROOT のチケット（最上位の親）。件名の上に小さく1行で出し、はみ出す分は省く（全体は title で見る） */
 .personal-kanban-card-root { margin-top: 0.2em; font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .personal-kanban-card-root a { color: #666; }

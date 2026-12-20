@@ -8,6 +8,8 @@ module RedminePersonalKanban
 
     # カードに常に出す項目。設定では選ばせない。
     FIXED = %i[id subject status].freeze
+    # カードのフッターに常に出す項目（設計メモ 4.18）。設定では選べるが、項目の行には出さない。
+    FOOTER = %i[project tracker priority assigned_to].freeze
     GLOBAL_CUSTOM = 'custom'
 
     # names: 項目名（文字列）の配列。nil なら本体の既定。origin: :project・:global・:core。

@@ -42,7 +42,7 @@ module PersonalKanbanHelper
   # 表示項目（カードの項目の設定。設計メモ 4.14）のうちカードに並べるもの。
   # 常に出す ID・件名・ステータスと、行の見出しと重なる「行にする項目」は出さない。
   def personal_kanban_card_columns(query, row_field)
-    hidden = RedminePersonalKanban::CardColumns::FIXED + [row_field.to_sym]
+    hidden = RedminePersonalKanban::CardColumns::FIXED + RedminePersonalKanban::CardColumns::FOOTER + [row_field.to_sym]
     query.inline_columns.reject { |column| hidden.include?(column.name) }
   end
 

@@ -43,8 +43,8 @@ en:
   label_personal_kanban_list_separator: ", "
   text_personal_kanban_card_columns_from_project: "Currently the setting of %{project}: %{columns}"
   text_personal_kanban_card_columns_from_source: "Currently %{source}: %{columns}"
-  text_personal_kanban_card_columns_hint: Fields shown on cards. ID, subject and status are always shown. Switching saved queries does not change the card fields. If you choose "Set for this project" and save with no fields selected, cards show no extra fields.
-  text_personal_kanban_global_card_columns_hint: Used when neither a project nor its ancestors set "Card fields". ID, subject and status are always shown. If you choose "Set here" and save with no fields selected, cards show no extra fields.
+  text_personal_kanban_card_columns_hint: Fields shown on cards. ID, subject and status are always shown. Project, tracker, priority and assignee are always shown in the card footer, so they are not repeated as fields even if selected. Switching saved queries does not change the card fields. If you choose "Set for this project" and save with no fields selected, cards show no extra fields.
+  text_personal_kanban_global_card_columns_hint: Used when neither a project nor its ancestors set "Card fields". ID, subject and status are always shown. Project, tracker, priority and assignee are always shown in the card footer, so they are not repeated as fields even if selected. If you choose "Set here" and save with no fields selected, cards show no extra fields.
   label_personal_kanban_new_lane: New lane
   label_personal_kanban_top_row: Top row
   label_personal_kanban_bottom_row: Bottom row
