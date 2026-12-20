@@ -53,6 +53,19 @@
 .personal-kanban-card-field { display: flow-root; }
 .personal-kanban-card-field table.progress { float: none; display: inline-table; vertical-align: middle; margin: 0 4px 0 0; }
 .personal-kanban-card-field p.percent { display: inline; }
+/* 開始日・期日の色（設計メモ 4.15）。前日=黄土、当日=橙、過ぎた=赤（本体の期限切れと同じ）。選択中のカードでは外す */
+.personal-kanban-date-eve { color: #a07800; }
+.personal-kanban-date-today { color: #d35400; font-weight: bold; }
+.personal-kanban-date-past { color: #c22; font-weight: bold; }
+.personal-kanban-card.context-menu-selection [class^="personal-kanban-date-"] { color: inherit; }
+/* 色の付いた期日の後ろの時計。大きさは文字と同じ 1em で、縦は数字の中央にそろえる（-0.15em）。
+   6.x の本体の svg.icon-svg の灰の線と、sprite_icon の s14 の大きさを、日付の文字に合わせる */
+.personal-kanban-card-field svg.personal-kanban-clock {
+  width: 1em; height: 1em; margin-left: 0.25em; vertical-align: -0.15em;
+  fill: none; stroke: currentColor; stroke-width: 2;
+}
+/* 6.x の本体は選択中の行の svg.icon-svg を !important で白にするので、選択中も日付の文字と同じ色に戻す */
+.personal-kanban-card.context-menu-selection svg.personal-kanban-clock { stroke: currentColor !important; }
 /* ウォッチャー（6.x）は ul で描かれるので、行頭の点を出さずにラベルの右へ「、」区切りで並べる */
 .personal-kanban-card-field ul { display: inline; margin: 0; padding: 0; list-style: none; }
 .personal-kanban-card-field li { display: inline; }

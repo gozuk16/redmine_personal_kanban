@@ -27,6 +27,7 @@
 - 絞り込みにはチケット一覧と同じフィルターと保存済みクエリ（カスタムクエリ）を使います。ボードで条件を変えても、チケット一覧で選んでいる条件は変わりません。
 - ボードを条件なしで開くと、ステータスは「すべて」になります。終了済みのチケットは、ボード設定の「終了済みの表示範囲」（直近 N 日、または今週）に終了したものだけを出します。この範囲の絞り込みはステータスのフィルターとは別にかかり、ボード画面の「終了済みのチケット」で「すべて」を選んだときだけ外れます。
 - カードには、ID、件名、ステータスのほか、「カードの項目」で選んだ項目の値が出ます。カードの項目はプロジェクトごとに決め、保存済みクエリの表示項目は使いません。保存済みクエリを切り替えても、カードの項目は変わりません（設定は「[カードの項目](#カードの項目プロジェクトの設定--パーソナルカンバン)」）。
+- カードに出ている開始日・期日は、日付が近いと色が変わります。次の稼働日（前日）は黄土、今日は橙、過ぎたら赤です。「前日」は、今日の翌日から次の稼働日までの日付です（稼働日は「管理 → 設定 → チケットトラッキング」の休業日で決まり、金曜には土・日・月の日付が「前日」になります）。開始日は、過ぎたら未着手（ステータスがトラッカーの既定のステータス）のときだけ赤にします。終了済みのチケットには色を付けません。今日は見る人のタイムゾーンで決めます。値にマウスを載せると意味が出ます。色の付いた期日には、日付の後ろに同じ色の時計のアイコンが付きます。
 - 子チケットのカードには、件名の上に ROOT のチケット（最上位の親チケット）の番号と件名が出ます。見る権限のない ROOT のチケットは出しません。
 - 表示するチケットが 500 件を超えると、500 件だけを表示して警告を出します。
 
@@ -194,3 +195,31 @@ make help      # コマンドの一覧
 ## ライセンス
 
 GNU General Public License v2.0（`LICENSE` を参照）。
+
+### 同梱しているもの
+
+Redmine 5.1 でカードの期日の後ろに出す時計のアイコン（`app/helpers/personal_kanban_helper.rb` の `PERSONAL_KANBAN_CLOCK_PATHS`）は、[Tabler Icons](https://github.com/tabler/tabler-icons) の `clock`（outline）の形を使っています。Redmine 6.x では本体のアイコン（同じく Tabler Icons の `clock`）を使います。Tabler Icons のライセンスは次のとおりです。
+
+```
+MIT License
+
+Copyright (c) 2020-2026 Paweł Kuna
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

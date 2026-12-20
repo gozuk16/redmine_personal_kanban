@@ -90,6 +90,12 @@ ja:
   label_personal_kanban_closed_range_this_week: "今週・%{day}始まり"
   label_personal_kanban_closed_range_all: すべて
   text_personal_kanban_select_one_issue: 1件を選ぶとコメントを表示します
+  text_personal_kanban_start_date_eve: 開始日が近づいています（次の稼働日まで）
+  text_personal_kanban_start_date_today: 開始日は今日です
+  text_personal_kanban_start_date_past: 開始日を過ぎていますが、まだ着手していません
+  text_personal_kanban_due_date_eve: 期日が近づいています（次の稼働日まで）
+  text_personal_kanban_due_date_today: 期日は今日です
+  text_personal_kanban_due_date_past: 期日を過ぎています
   label_personal_kanban_private_note: 非公開
   label_personal_kanban_all_notes: すべて見る
   error_personal_kanban_invalid_move: 並べ替えを保存できませんでした。画面を再読み込みしてから、もう一度動かしてください。

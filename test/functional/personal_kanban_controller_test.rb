@@ -432,6 +432,120 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_select '#query_form #options', 0
   end
 
+  # --- 開始日・期日の色（設計メモ 4.15） ---
+
+  def date_value(issue_id, column)
+    ".personal-kanban-card[data-issue-id='#{issue_id}'] .personal-kanban-card-field.#{column}"
+  end
+
+  # 値だけに色の class と title を付け、ラベルには付けない
+  def test_due_date_and_start_date_values_get_urgency_class_and_title
+    set_card_columns(1, %w[start_date due_date])
+    create_board
+    Issue.find(2).update_columns(start_date: Date.new(2026, 12, 9), due_date: Date.new(2026, 12, 10)) # 水・木
+
+    travel_to(WEDNESDAY) { show }
+
+    assert_select date_value(2, 'start_date') do
+      assert_select '.label.personal-kanban-date-today', 0
+      assert_select 'span.personal-kanban-date-today[title=?]', ::I18n.t(:text_personal_kanban_start_date_today),
+                    text: '12/09/2026'
+    end
+    assert_select date_value(2, 'due_date') do
+      assert_select 'span.personal-kanban-date-eve[title=?]', ::I18n.t(:text_personal_kanban_due_date_eve)
+    end
+  end
+
+  def test_overdue_due_date_gets_past_class
+    set_card_columns(1, %w[due_date])
+    create_board
+    Issue.find(2).update_columns(due_date: Date.new(2026, 12, 1))
+
+    travel_to(WEDNESDAY) { show }
+
+    assert_select "#{date_value(2, 'due_date')} span.personal-kanban-date-past[title=?]",
+                  ::I18n.t(:text_personal_kanban_due_date_past)
+  end
+
+  def test_closed_issue_dates_are_not_colored
+    set_card_columns(1, %w[due_date])
+    create_board
+    Issue.find(2).update_columns(due_date: Date.new(2026, 12, 1), status_id: 5, closed_on: WEDNESDAY - 1.hour)
+
+    travel_to(WEDNESDAY) { show(closed_range: 'all') }
+
+    assert_select date_value(2, 'due_date')
+    assert_select "#{date_value(2, 'due_date')} [class^=personal-kanban-date-]", 0
+  end
+
+  # 開始日を過ぎても、着手済み（トラッカーの既定のステータスでない）なら色を付けない
+  def test_passed_start_date_is_colored_only_when_not_started
+    set_card_columns(1, %w[start_date])
+    create_board
+    Issue.find(2).update_columns(start_date: Date.new(2026, 12, 1), status_id: 2) # Assigned
+    Issue.find(3).update_columns(start_date: Date.new(2026, 12, 1), status_id: Issue.find(3).tracker.default_status_id)
+
+    travel_to(WEDNESDAY) { show }
+
+    assert_select "#{date_value(2, 'start_date')} [class^=personal-kanban-date-]", 0
+    assert_select "#{date_value(3, 'start_date')} span.personal-kanban-date-past[title=?]",
+                  ::I18n.t(:text_personal_kanban_start_date_past)
+  end
+
+  # 金曜に見ると、土・日・月の期日が「前日」（本体の休業日の既定は土日）
+  def test_eve_reaches_next_working_day_when_viewed_on_friday
+    set_card_columns(1, %w[due_date])
+    create_board
+    Issue.find(2).update_columns(due_date: Date.new(2026, 12, 14)) # 月
+    Issue.find(3).update_columns(due_date: Date.new(2026, 12, 15)) # 火
+
+    with_settings(non_working_week_days: %w[6 7]) { travel_to(WEDNESDAY + 2.days) { show } }
+
+    assert_select "#{date_value(2, 'due_date')} span.personal-kanban-date-eve"
+    assert_select "#{date_value(3, 'due_date')} [class^=personal-kanban-date-]", 0
+  end
+
+  # 色が付いた期日だけ、日付の後ろに時計のアイコンを出す（6.x は本体の time、5.1 は同梱の SVG）
+  def test_colored_due_date_has_clock_icon_but_start_date_does_not
+    set_card_columns(1, %w[start_date due_date])
+    create_board
+    Issue.find(2).update_columns(start_date: Date.new(2026, 12, 9), due_date: Date.new(2026, 12, 1))
+
+    travel_to(WEDNESDAY) { show }
+
+    assert_select "#{date_value(2, 'due_date')} span.personal-kanban-date-past" do
+      assert_select 'svg.personal-kanban-clock[aria-hidden=true]', 1
+      if Redmine::VERSION::MAJOR >= 6
+        assert_select 'svg.personal-kanban-clock use[href$=?]', '#icon--time'
+      else
+        assert_select 'svg.personal-kanban-clock path', 2
+      end
+    end
+    assert_select "#{date_value(2, 'start_date')} span.personal-kanban-date-today"
+    assert_select "#{date_value(2, 'start_date')} svg", 0
+  end
+
+  def test_uncolored_due_date_has_no_clock_icon
+    set_card_columns(1, %w[due_date])
+    create_board
+    Issue.find(2).update_columns(due_date: Date.new(2026, 12, 25))
+
+    travel_to(WEDNESDAY) { show }
+
+    assert_select date_value(2, 'due_date')
+    assert_select "#{date_value(2, 'due_date')} svg", 0
+  end
+
+  def test_dates_far_ahead_are_not_colored
+    set_card_columns(1, %w[due_date])
+    create_board
+    Issue.find(2).update_columns(due_date: Date.new(2026, 12, 25))
+
+    travel_to(WEDNESDAY) { show }
+
+    assert_select "#{date_value(2, 'due_date')} [class^=personal-kanban-date-]", 0
+  end
+
   def test_saved_query_can_be_used
     create_board
     query = IssueQuery.create!(name: '機能だけ', project: @project, visibility: IssueQuery::VISIBILITY_PUBLIC,
