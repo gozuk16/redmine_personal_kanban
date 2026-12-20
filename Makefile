@@ -40,9 +40,9 @@ test-r6: ## Redmine 6.x でテストを実行する
 # MySQL で確かめる構成（docker-compose.yml の profile mysql）。PostgreSQL のコンテナとデータには触れない。
 COMPOSE_MYSQL := $(COMPOSE) --profile mysql
 
-test-mysql: test-r513-mysql test-r6-mysql ## プラグインのテストを MySQL 8.0 で実行する（Redmine 5.1.3 と 6.x）
+test-mysql: test-r513-mysql test-r6-mysql ## プラグインのテストを MySQL 8.0 で実行する（Redmine 5.1.13 と 6.x）
 
-test-r513-mysql: ## MySQL 8.0 + Redmine 5.1.3（Ruby 3.0.2）でテストを実行する
+test-r513-mysql: ## MySQL 8.0 + Redmine 5.1.13（Ruby 3.0.2）でテストを実行する
 	$(COMPOSE_MYSQL) build redmine513-mysql
 	$(call RUN_TEST,redmine513-mysql,$(COMPOSE_MYSQL))
 
@@ -50,13 +50,13 @@ test-r6-mysql: ## MySQL 8.0 + Redmine 6.x でテストを実行する
 	$(COMPOSE_MYSQL) build redmine6-mysql
 	$(call RUN_TEST,redmine6-mysql,$(COMPOSE_MYSQL))
 
-up-mysql: ## MySQL 8.0 + Redmine 5.1.3 を production・unicorn で起動する（http://127.0.0.1:3513）
+up-mysql: ## MySQL 8.0 + Redmine 5.1.13 を production・unicorn で起動する（http://127.0.0.1:3513）
 	$(COMPOSE_MYSQL) up -d --build mysql redmine513-mysql
 
 down-mysql: ## MySQL の構成のコンテナを止める（コンテナは削除せず、MySQL のデータも残す）
 	$(COMPOSE_MYSQL) stop mysql redmine513-mysql
 
-logs-mysql: ## MySQL の構成の Redmine 5.1.3 のログを表示する
+logs-mysql: ## MySQL の構成の Redmine 5.1.13 のログを表示する
 	$(COMPOSE_MYSQL) logs -f --tail=200 redmine513-mysql
 
 lint: ## RuboCop を実行する（Redmine 6.x のイメージの RuboCop を使う）

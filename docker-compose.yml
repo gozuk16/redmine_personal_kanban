@@ -68,7 +68,7 @@ services:
       timeout: 3s
       retries: 60
 
-  # 利用者の業務環境に近い Redmine 5.1.3（Ruby 3.0.2・Rails 6.1.7.10・unicorn・production）。
+  # 利用者の業務環境に近い Redmine 5.1.13（Ruby 3.0.2・Rails 6.1.7.10・unicorn・production）。
   redmine513-mysql:
     profiles: ["mysql"]
     build:

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# MySQL の Redmine 5.1.3 を production・unicorn で起動する。DB の準備、初期データ、管理者の設定をしてから起動する。
+# MySQL の Redmine 5.1.13 を production・unicorn で起動する。DB の準備、初期データ、管理者の設定をしてから起動する。
 set -euo pipefail
 cd /usr/src/redmine
 export RAILS_ENV=production
