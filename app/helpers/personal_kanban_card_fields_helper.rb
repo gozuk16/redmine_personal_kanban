@@ -54,12 +54,12 @@ module PersonalKanbanCardFieldsHelper
   end
   private :personal_kanban_combined_field
 
-  # [見出し, 値の区切り]。期間は「期間: 開始日〜期日」、工数は「作業時間/予定工数: 3.00/8.00」。
+  # [見出し, 値の区切り]。期間は「期間: 開始日〜期日」、工数は「予実: 3.00/8.00」「合計予実: 5.00/16.00」。
   def personal_kanban_combined_caption(pair)
-    if pair.map(&:name) == PERSONAL_KANBAN_PERIOD
-      [l(:label_personal_kanban_period), l(:label_personal_kanban_period_separator)]
-    else
-      [pair.map(&:caption).join('/'), '/']
+    case pair.map(&:name)
+    when PERSONAL_KANBAN_PERIOD then [l(:label_personal_kanban_period), l(:label_personal_kanban_period_separator)]
+    when PERSONAL_KANBAN_HOURS then [l(:label_personal_kanban_hours), '/']
+    else [l(:label_personal_kanban_total_hours), '/']
     end
   end
   private :personal_kanban_combined_caption

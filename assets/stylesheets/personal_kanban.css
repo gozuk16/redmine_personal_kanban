@@ -35,8 +35,9 @@
 .personal-kanban-card { background: #fff; border: 1px solid #d7d7d7; border-left: 4px solid var(--pk-status-color, #a0a0a0); border-radius: 3px; padding: 0.3em 0.5em; font-size: 0.9em; }
 .personal-kanban-card.closed { border-left-color: var(--pk-status-color, #6cb36c); }
 .personal-kanban-card-header { display: flex; justify-content: space-between; gap: 0.5em; }
-/* ヘッダーのステータスは、文字と枠線をカードの左端と同じステータスの色にする（本体の badge-status-open と同じ見せ方） */
-.personal-kanban-card .status.badge { color: var(--pk-status-color, #a0a0a0); border: 1px solid var(--pk-status-color, #a0a0a0); }
+/* ヘッダーのステータスは、文字と枠線をカードの左端と同じステータスの色にする（本体の badge-status-open と同じ見せ方）。
+   角の丸みは 5.1・6.x の本体の .badge（2px）より少しだけ大きい 3px にそろえる */
+.personal-kanban-card .status.badge { color: var(--pk-status-color, #a0a0a0); border: 1px solid var(--pk-status-color, #a0a0a0); border-radius: 3px; }
 .personal-kanban-card.closed .status.badge { color: var(--pk-status-color, #6cb36c); border-color: var(--pk-status-color, #6cb36c); }
 .personal-kanban-card-actions { display: inline-flex; align-items: center; gap: 0.3em; }
 /* 右クリックのメニュー（設計メモ 4.10）。選択したカードは本体の .context-menu-selection で青地に白文字になる。

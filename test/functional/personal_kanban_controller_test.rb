@@ -514,7 +514,7 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     end
   end
 
-  # 作業時間と予定工数は「作業時間/予定工数: 154.25/200.00」の1行にし、作業時間へのリンクを残す（時間は小数の表示形式で比べる）
+  # 作業時間と予定工数は「予実: 154.25/200.00」（作業時間/予定工数）の1行にし、作業時間へのリンクを残す（時間は小数の表示形式で比べる）
   def test_spent_and_estimated_hours_are_combined
     set_card_columns(1, %w[estimated_hours spent_hours])
     create_board
@@ -522,7 +522,7 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     with_settings(timespan_format: 'decimal') { show }
 
     assert_select card_field(1, '.estimated_hours.spent_hours'), 1 do |field|
-      assert_select '.label', text: 'Spent time/Estimated time:'
+      assert_select '.label', text: "#{::I18n.t(:label_personal_kanban_hours)}:"
       assert_includes field.text, '154.25/200.00'
       assert_select 'a[href=?]', '/projects/ecookbook/time_entries?issue_id=1', text: '154.25'
     end
@@ -548,7 +548,7 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
 
     assert_equal %w[spent_hours total_spent_hours], card_field_classes(3)
     assert_select card_field(3, '.total_spent_hours.total_estimated_hours') do |field|
-      assert_select '.label', text: 'Total spent time/Total estimated time:'
+      assert_select '.label', text: "#{::I18n.t(:label_personal_kanban_total_hours)}:"
       assert_includes field.text, '1.00/3.00'
     end
     assert_select card_field(3, '.spent_hours.estimated_hours') do |field|
