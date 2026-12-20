@@ -47,7 +47,7 @@
 .personal-kanban-card.context-menu-selection .status.badge { color: inherit; border-color: currentColor; }
 /* カードのフッター（設計メモ 4.18）。左にプロジェクトとトラッカー（はみ出す分は省き、全体は title で見る）、
    右に優先度のアイコンと担当者（Gravatar が ON ならアバター、OFF ならログイン名） */
-.personal-kanban-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; margin-top: 0.3em; padding-top: 0.25em; border-top: 1px solid #eee; color: #555; font-size: 0.85em; }
+.personal-kanban-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; margin-top: 0.4em; color: #555; font-size: 0.85em; }
 .personal-kanban-card-source { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .personal-kanban-card-source .tracker::before { content: "/"; margin: 0 0.3em; }
 .personal-kanban-card-people { flex: none; display: inline-flex; align-items: center; gap: 0.3em; }
