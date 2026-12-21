@@ -69,7 +69,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     place(2, 1, 'next', 1)
     place(2, 7, 'next', 2)
 
-    move(issue_id: 3, visible_issue_ids: [1, 3, 7])
+    move(issue_ids: [3], visible_issue_ids: [1, 3, 7])
 
     assert_response :no_content
     assert_equal [[1, 'next', 1], [3, 'next', 2], [7, 'next', 3]], positions(2)
@@ -79,7 +79,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     place(2, 1, 'next', 1)
     place(2, 3, 'next', 2)
 
-    move(lane_key: 'wip', issue_id: 3, visible_issue_ids: [3])
+    move(lane_key: 'wip', issue_ids: [3], visible_issue_ids: [3])
 
     assert_response :no_content
     assert_equal [[1, 'next', 1], [3, 'wip', 1]], positions(2)
@@ -89,14 +89,48 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     place(2, 1, 'wip', 1)
     place(2, 3, 'next', 1)
 
-    move(lane_key: 'wip', issue_id: 3, visible_issue_ids: [3, 1])
+    move(lane_key: 'wip', issue_ids: [3], visible_issue_ids: [3, 1])
 
     assert_response :no_content
     assert_equal [[3, 'wip', 1], [1, 'wip', 2]], positions(2)
   end
 
+  # 複数のカードをまとめて動かす（設計メモ 4.26）。送った並びのまま入る。
+  def test_moves_several_cards_to_top_keeping_their_order
+    place(2, 1, 'next', 1)
+    place(2, 3, 'next', 2)
+    place(2, 7, 'next', 3)
+
+    move(issue_ids: [3, 7], visible_issue_ids: [3, 7, 1])
+
+    assert_response :no_content
+    assert_equal [[3, 'next', 1], [7, 'next', 2], [1, 'next', 3]], positions(2)
+  end
+
+  def test_moves_several_cards_to_head_of_other_lane
+    place(2, 1, 'next', 1)
+    place(2, 3, 'next', 2)
+    place(2, 7, 'wip', 1)
+
+    move(lane_key: 'wip', issue_ids: [1, 3], visible_issue_ids: [1, 3, 7])
+
+    assert_response :no_content
+    assert_equal [[1, 'wip', 1], [3, 'wip', 2], [7, 'wip', 3]], positions(2)
+  end
+
+  def test_moves_several_cards_to_bottom
+    place(2, 1, 'next', 1)
+    place(2, 3, 'next', 2)
+    place(2, 7, 'next', 3)
+
+    move(issue_ids: [1, 3], visible_issue_ids: [7, 1, 3])
+
+    assert_response :no_content
+    assert_equal [[7, 'next', 1], [1, 'next', 2], [3, 'next', 3]], positions(2)
+  end
+
   def test_duplicated_ids_are_merged
-    move(issue_id: 3, visible_issue_ids: [3, 3, '3', 1])
+    move(issue_ids: [3], visible_issue_ids: [3, 3, '3', 1])
 
     assert_response :no_content
     assert_equal [[3, 'next', 1], [1, 'next', 2]], positions(2)
@@ -106,14 +140,14 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
   def test_card_of_removed_lane_is_in_default_lane
     place(2, 1, 'gone', 1)
 
-    move(issue_id: 3, visible_issue_ids: [1, 3])
+    move(issue_ids: [3], visible_issue_ids: [1, 3])
 
     assert_response :no_content
     assert_equal [[1, 'next', 1], [3, 'next', 2]], positions(2)
   end
 
   def test_accepts_ids_as_strings
-    move(row_user_id: '2', issue_id: '3', visible_issue_ids: %w[1 3])
+    move(row_user_id: '2', issue_ids: ['3'], visible_issue_ids: %w[1 3])
 
     assert_response :no_content
     assert_equal [[1, 'next', 1], [3, 'next', 2]], positions(2)
@@ -122,7 +156,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
   def test_card_without_position_in_closed_lane_can_be_a_neighbour
     Issue.find(7).update_columns(status_id: 5, closed_on: Time.current) # 5: Closed。位置がなければ done に出る
 
-    move(lane_key: 'done', issue_id: 3, visible_issue_ids: [7, 3])
+    move(lane_key: 'done', issue_ids: [3], visible_issue_ids: [7, 3])
 
     assert_response :no_content
     assert_equal [[7, 'done', 1], [3, 'done', 2]], positions(2)
@@ -135,7 +169,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     Issue.find(1).tap { |i| i.custom_field_values = { field.id => %w[2 3] } }.save!
     place(3, 1, 'next', 1)
 
-    move(row_field: "cf_#{field.id}", lane_key: 'wip', issue_id: 1, visible_issue_ids: [1])
+    move(row_field: "cf_#{field.id}", lane_key: 'wip', issue_ids: [1], visible_issue_ids: [1])
 
     assert_response :no_content
     assert_equal [[1, 'wip', 1]], positions(2)
@@ -146,7 +180,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     child = child_project
     Issue.find(5).update_columns(assigned_to_id: 2)
 
-    move(project: child, issue_id: 5, visible_issue_ids: [5])
+    move(project: child, issue_ids: [5], visible_issue_ids: [5])
 
     assert_response :no_content
     assert_equal [[5, 'next', 1]], positions(2)
@@ -157,7 +191,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     assert_not Project.find(3).module_enabled?(:personal_kanban)
     Issue.find(5).update_columns(assigned_to_id: 2)
 
-    move(issue_id: 5, visible_issue_ids: [5])
+    move(issue_ids: [5], visible_issue_ids: [5])
 
     assert_response :no_content
     assert_equal [[5, 'next', 1]], positions(2)
@@ -169,7 +203,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
   def test_own_permission_cannot_move_others_row
     place(3, 2, 'next', 1)
 
-    assert_unchanged { move(row_user_id: 3, lane_key: 'wip', issue_id: 2, visible_issue_ids: [2]) }
+    assert_unchanged { move(row_user_id: 3, lane_key: 'wip', issue_ids: [2], visible_issue_ids: [2]) }
 
     assert_response :forbidden
     assert_equal [[2, 'next', 1]], positions(3)
@@ -178,7 +212,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
   def test_others_permission_can_move_others_row
     Role.find(1).add_permission!(:manage_others_personal_kanban)
 
-    move(row_user_id: 3, lane_key: 'wip', issue_id: 2, visible_issue_ids: [2])
+    move(row_user_id: 3, lane_key: 'wip', issue_ids: [2], visible_issue_ids: [2])
 
     assert_response :no_content
     assert_equal [[2, 'wip', 1]], positions(3)
@@ -188,7 +222,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     Role.find(1).remove_permission!(:manage_own_personal_kanban)
     Role.find(1).add_permission!(:manage_others_personal_kanban)
 
-    move(issue_id: 3, visible_issue_ids: [3])
+    move(issue_ids: [3], visible_issue_ids: [3])
 
     assert_response :no_content
   end
@@ -198,7 +232,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     group.users << User.find(2)
     Issue.find(3).update_columns(assigned_to_id: group.id)
 
-    move(row_user_id: group.id, issue_id: 3, visible_issue_ids: [3])
+    move(row_user_id: group.id, issue_ids: [3], visible_issue_ids: [3])
 
     assert_response :no_content
     assert_equal [[3, 'next', 1]], positions(group.id)
@@ -207,7 +241,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
   def test_own_permission_cannot_move_row_of_other_group
     Issue.find(3).update_columns(assigned_to_id: 11) # jsmith は B Team に属さない
 
-    assert_unchanged { move(row_user_id: 11, issue_id: 3, visible_issue_ids: [3]) }
+    assert_unchanged { move(row_user_id: 11, issue_ids: [3], visible_issue_ids: [3]) }
 
     assert_response :forbidden
   end
@@ -215,7 +249,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
   def test_view_permission_alone_cannot_move
     Role.find(1).remove_permission!(:manage_own_personal_kanban)
 
-    assert_unchanged { move(issue_id: 3, visible_issue_ids: [3]) }
+    assert_unchanged { move(issue_ids: [3], visible_issue_ids: [3]) }
 
     assert_response :forbidden
   end
@@ -223,7 +257,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
   def test_forbidden_when_module_is_disabled
     @project.disable_module!(:personal_kanban)
 
-    assert_unchanged { move(issue_id: 3, visible_issue_ids: [3]) }
+    assert_unchanged { move(issue_ids: [3], visible_issue_ids: [3]) }
 
     assert_response :forbidden
   end
@@ -232,7 +266,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
   def test_forbidden_when_project_is_closed
     @project.close
 
-    assert_unchanged { move(issue_id: 3, visible_issue_ids: [3]) }
+    assert_unchanged { move(issue_ids: [3], visible_issue_ids: [3]) }
 
     assert_response :forbidden
   end
@@ -240,7 +274,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
   def test_anonymous_user_cannot_move
     @request.session[:user_id] = nil
 
-    assert_unchanged { move(issue_id: 3, visible_issue_ids: [3]) }
+    assert_unchanged { move(issue_ids: [3], visible_issue_ids: [3]) }
 
     assert_response :forbidden
   end
@@ -250,7 +284,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
   def test_not_found_without_board
     @board.destroy
 
-    move(issue_id: 3, visible_issue_ids: [3])
+    move(issue_ids: [3], visible_issue_ids: [3])
 
     assert_response :not_found
   end
@@ -265,33 +299,53 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
   end
 
   def test_rejects_unknown_lane
-    assert_rejected(lane_key: 'nope', issue_id: 3, visible_issue_ids: [3])
+    assert_rejected(lane_key: 'nope', issue_ids: [3], visible_issue_ids: [3])
   end
 
   def test_rejects_ids_that_are_not_integers
-    assert_rejected(issue_id: '3x', visible_issue_ids: [3])
-    assert_rejected(issue_id: 3.5, visible_issue_ids: [3])
-    assert_rejected(issue_id: 3, visible_issue_ids: %w[3 a])
-    assert_rejected(row_user_id: '2abc', issue_id: 3, visible_issue_ids: [3])
-    assert_rejected(issue_id: 3, visible_issue_ids: '3')
-    assert_rejected(issue_id: 3, visible_issue_ids: [{ 'id' => 3 }])
-    assert_rejected(issue_id: 3, visible_issue_ids: [3, 2**40]) # integer の列に収まらない
+    assert_rejected(issue_ids: ['3x'], visible_issue_ids: [3])
+    assert_rejected(issue_ids: [3.5], visible_issue_ids: [3])
+    assert_rejected(issue_ids: [3], visible_issue_ids: %w[3 a])
+    assert_rejected(row_user_id: '2abc', issue_ids: [3], visible_issue_ids: [3])
+    assert_rejected(issue_ids: [3], visible_issue_ids: '3')
+    assert_rejected(issue_ids: [3], visible_issue_ids: [{ 'id' => 3 }])
+    assert_rejected(issue_ids: [3], visible_issue_ids: [3, 2**40]) # integer の列に収まらない
   end
 
   def test_rejects_malformed_values
-    assert_rejected(issue_id: 3, visible_issue_ids: [3] + (1..500).to_a) # 501 件
-    assert_rejected(issue_id: 3, visible_issue_ids: { '0' => 3 })
-    assert_rejected(row_field: nil, issue_id: 3, visible_issue_ids: [3])
+    assert_rejected(issue_ids: [3], visible_issue_ids: [3] + (1..500).to_a) # 501 件
+    assert_rejected(issue_ids: [3], visible_issue_ids: { '0' => 3 })
+    assert_rejected(row_field: nil, issue_ids: [3], visible_issue_ids: [3])
   end
 
   def test_rejects_missing_values
-    assert_rejected(issue_id: nil, visible_issue_ids: [3])
-    assert_rejected(issue_id: 3, visible_issue_ids: [])
-    assert_rejected(row_user_id: nil, issue_id: 3, visible_issue_ids: [3])
+    assert_rejected(issue_ids: nil, visible_issue_ids: [3])
+    assert_rejected(issue_ids: [3], visible_issue_ids: [])
+    assert_rejected(row_user_id: nil, issue_ids: [3], visible_issue_ids: [3])
+  end
+
+  # 動かすカードは、送った並びの中で続いていること（間にほかのカードを挟まない）。
+  def test_rejects_moved_issues_that_are_not_contiguous
+    assert_rejected(issue_ids: [1, 7], visible_issue_ids: [1, 3, 7])
+  end
+
+  def test_rejects_issue_ids_that_are_not_an_array
+    assert_rejected(issue_ids: 3, visible_issue_ids: [3])
+    assert_rejected(issue_ids: [], visible_issue_ids: [3])
+    assert_rejected(issue_ids: [3, 3], visible_issue_ids: [3])
+  end
+
+  # 前の形（issue_id の1件）は受け付けない。読み直す前の画面から送られたときは、再読み込みを促すエラーになる。
+  def test_rejects_former_single_issue_id
+    assert_rejected(issue_id: 3, visible_issue_ids: [3])
+  end
+
+  def test_rejects_when_one_of_moved_issues_is_not_in_row
+    assert_rejected(issue_ids: [3, 2], visible_issue_ids: [3, 2]) # 2 は dlopper の行
   end
 
   def test_rejects_visible_issue_ids_without_moved_issue
-    assert_rejected(issue_id: 3, visible_issue_ids: [1])
+    assert_rejected(issue_ids: [3], visible_issue_ids: [1])
   end
 
   # row_field を送らないクライアントは、設定の既定値に関係なく担当者の行として扱う（設計メモ 4.23）
@@ -299,7 +353,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     field = IssueCustomField.create!(name: 'レビュアー', field_format: 'user', is_for_all: true, trackers: Tracker.all)
     PersonalKanbanProjectSetting.create!(project_id: 1, row_field: "cf_#{field.id}")
 
-    move(lane_key: 'wip', issue_id: 3, visible_issue_ids: [3])
+    move(lane_key: 'wip', issue_ids: [3], visible_issue_ids: [3])
 
     assert_response :success
     assert_equal [[3, 'wip', 1]], positions(2)
@@ -309,14 +363,14 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
   def test_row_group_setting_does_not_affect_moves
     PersonalKanbanProjectSetting.create!(project_id: 1, row_group: '10') # jsmith はメンバーでない
 
-    move(lane_key: 'wip', issue_id: 3, visible_issue_ids: [3])
+    move(lane_key: 'wip', issue_ids: [3], visible_issue_ids: [3])
 
     assert_response :success
     assert_equal [[3, 'wip', 1]], positions(2)
   end
 
   def test_rejects_unknown_row_field
-    assert_rejected(row_field: 'cf_9999', issue_id: 3, visible_issue_ids: [3])
+    assert_rejected(row_field: 'cf_9999', issue_ids: [3], visible_issue_ids: [3])
   end
 
   # 子プロジェクトだけで使うフィールドは、親のボードの「行にする項目」に出ないので、API でも受けない。
@@ -325,7 +379,7 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
                                      trackers: Tracker.all)
     CustomValue.create!(custom_field: field, customized: Issue.find(5), value: '2')
 
-    assert_rejected(row_field: "cf_#{field.id}", issue_id: 5, visible_issue_ids: [5])
+    assert_rejected(row_field: "cf_#{field.id}", issue_ids: [5], visible_issue_ids: [5])
   end
 
   def test_rejects_row_field_hidden_from_user
@@ -333,26 +387,26 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
                                      visible: false, role_ids: [2]) # Developer だけ。jsmith は Manager
     CustomValue.create!(custom_field: field, customized: Issue.find(3), value: '2')
 
-    assert_rejected(row_field: "cf_#{field.id}", issue_id: 3, visible_issue_ids: [3])
+    assert_rejected(row_field: "cf_#{field.id}", issue_ids: [3], visible_issue_ids: [3])
   end
 
   def test_rejects_unknown_row_user
     Role.find(1).add_permission!(:manage_others_personal_kanban)
 
-    assert_rejected(row_user_id: 999_999, issue_id: 3, visible_issue_ids: [3])
+    assert_rejected(row_user_id: 999_999, issue_ids: [3], visible_issue_ids: [3])
   end
 
   def test_rejects_issue_outside_project
     Issue.find(4).update_columns(assigned_to_id: 2) # onlinestore。jsmith には見える
 
-    assert_rejected(issue_id: 4, visible_issue_ids: [4])
-    assert_rejected(issue_id: 3, visible_issue_ids: [3, 4])
+    assert_rejected(issue_ids: [4], visible_issue_ids: [4])
+    assert_rejected(issue_ids: [3], visible_issue_ids: [3, 4])
   end
 
   def test_child_project_rejects_issue_of_parent
     child = child_project
 
-    assert_unchanged { move(project: child, issue_id: 3, visible_issue_ids: [3]) }
+    assert_unchanged { move(project: child, issue_ids: [3], visible_issue_ids: [3]) }
 
     assert_response 422
   end
@@ -362,32 +416,32 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     @request.session[:user_id] = 3 # dlopper: project 1 の Developer。private-child(5) のメンバーではない
     Issue.find(6).update_columns(assigned_to_id: 2) # private-child のチケット
 
-    assert_rejected(issue_id: 6, visible_issue_ids: [6])
-    assert_rejected(issue_id: 3, visible_issue_ids: [3, 6])
+    assert_rejected(issue_ids: [6], visible_issue_ids: [6])
+    assert_rejected(issue_ids: [3], visible_issue_ids: [3, 6])
   end
 
   def test_rejects_moved_issue_not_in_row
-    assert_rejected(issue_id: 2, visible_issue_ids: [2]) # 2 は dlopper の行
-    assert_rejected(issue_id: 2, visible_issue_ids: [1, 2]) # 1 は jsmith の行の next にある
+    assert_rejected(issue_ids: [2], visible_issue_ids: [2]) # 2 は dlopper の行
+    assert_rejected(issue_ids: [2], visible_issue_ids: [1, 2]) # 1 は jsmith の行の next にある
   end
 
   def test_rejects_visible_issue_not_in_row
-    assert_rejected(issue_id: 3, visible_issue_ids: [3, 2])
+    assert_rejected(issue_ids: [3], visible_issue_ids: [3, 2])
   end
 
   def test_rejects_visible_issue_in_other_lane
     place(2, 1, 'wip', 1)
 
-    assert_rejected(issue_id: 3, visible_issue_ids: [1, 3])
+    assert_rejected(issue_ids: [3], visible_issue_ids: [1, 3])
   end
 
   def test_rejects_closed_issue_without_position_outside_closed_lane
     Issue.find(7).update_columns(status_id: 5, closed_on: Time.current) # 位置がなければ done に出る
 
-    assert_rejected(issue_id: 3, visible_issue_ids: [7, 3])
+    assert_rejected(issue_ids: [3], visible_issue_ids: [7, 3])
   end
 
   def test_rejects_unassigned_row
-    assert_rejected(row_user_id: '', issue_id: 5, visible_issue_ids: [5])
+    assert_rejected(row_user_id: '', issue_ids: [5], visible_issue_ids: [5])
   end
 end

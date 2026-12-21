@@ -1,0 +1,18 @@
+<%# カードのメニュー（設計メモ 4.26）。本体のコンテキストメニューの中で描く（ContextMenusHelper の context_menu_link）。
+    押したときの処理は personal_kanban.js。枠は、本体のステータスと同じく今の値に印を付けて押せなくする。
+    6.x は本体の項目と同じくアイコン（SVG）を付けて文字の位置をそろえる。5.1 の項目はアイコンなしでも位置がそろう %>
+<% icon = ->(name, label) { respond_to?(:sprite_icon) ? sprite_icon(name, label) : label } %>
+<li><%= context_menu_link icon.call('angle-up', l(:label_personal_kanban_move_to_top)), '#',
+                          class: 'icon personal-kanban-move', data: { move: 'top' }, disabled: menu.at_top %></li>
+<li><%= context_menu_link icon.call('angle-down', l(:label_personal_kanban_move_to_bottom)), '#',
+                          class: 'icon personal-kanban-move', data: { move: 'bottom' }, disabled: menu.at_bottom %></li>
+<li class="folder personal-kanban-move-lanes">
+  <a href="#" class="submenu"><%= l(:label_personal_kanban_move_to_lane) %></a>
+  <% if respond_to?(:sprite_icon) %><span class="icon-only"><%= sprite_icon('angle-right', rtl: true) %></span><% end %>
+  <ul>
+  <% menu.lanes.each do |key, name| %>
+    <li><%= context_menu_link name, '#', class: 'personal-kanban-move', data: { move: 'lane', lane_key: key },
+                              selected: key == menu.lane_key %></li>
+  <% end %>
+  </ul>
+</li>

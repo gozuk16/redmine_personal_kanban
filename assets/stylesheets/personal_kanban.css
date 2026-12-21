@@ -152,3 +152,6 @@
   display: block;
   margin: 0.2em 0 0 1.8em;
 }
+
+/* カードのメニューの「枠へ移動」（設計メモ 4.26）。タッチではタップで開く（personal_kanban.js）。本体は :hover でしか開かない */
+#context-menu li.folder.personal-kanban-open > ul { display: block; }

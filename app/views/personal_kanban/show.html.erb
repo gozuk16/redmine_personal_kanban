@@ -1,6 +1,7 @@
 <% content_for :header_tags do %>
   <%= stylesheet_link_tag 'personal_kanban', plugin: 'redmine_personal_kanban' %>
-  <%= javascript_include_tag 'personal_kanban_lane_states', 'personal_kanban', plugin: 'redmine_personal_kanban' %>
+  <%= javascript_include_tag 'personal_kanban_lane_states', 'personal_kanban_card_move', 'personal_kanban',
+                             plugin: 'redmine_personal_kanban' %>
 <% end %>
 <% html_title l(:label_personal_kanban) %>
 
@@ -48,6 +49,12 @@
           この form の data-cm-url に、選んだカードの ids[] と back_url を送る %>
       <%= form_tag({}, data: { cm_url: issues_context_menu_path }) do %>
         <%= hidden_field_tag 'back_url', url_for(params: request.query_parameters), id: nil %>
+        <%# カードのメニュー（設計メモ 4.26）。行・枠と、一番上・一番下にあるかは、メニューを開くときに
+            personal_kanban.js が書く。値があれば、本体のメニューの先頭に項目が出る（Hooks::CardMenuHook） %>
+        <%= hidden_field_tag 'personal_kanban[project_id]', @project.id, id: nil %>
+        <% %w[row_user_id lane_key at_top at_bottom].each do |name| %>
+          <%= hidden_field_tag "personal_kanban[#{name}]", nil, id: nil %>
+        <% end %>
         <%# ドラッグで並べ替えたときに呼ぶ API と、送る値（personal_kanban.js） %>
         <%= tag.div class: 'personal-kanban-board',
                     data: { positions_url: project_personal_kanban_positions_path(@project), row_field: @row_field,

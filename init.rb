@@ -37,4 +37,6 @@ Redmine::Plugin.register :redmine_personal_kanban do
 end
 
 RedminePersonalKanban::Patches::CleanupPatch.apply
+# 読み込むとフックとして登録される（Redmine::Hook::Listener.inherited）。参照して読み込ませる
+RedminePersonalKanban::Hooks::CardMenuHook # rubocop:disable Lint/Void
 ProjectsHelper.prepend(RedminePersonalKanban::Patches::ProjectsHelperPatch)
