@@ -31,13 +31,19 @@
 .personal-kanban-lane-more:hover, .personal-kanban-lane-more:focus-visible { background: #f0f5fa; }
 .personal-kanban-cards { flex: 1; display: flex; flex-direction: column; gap: 0.4em; min-height: 2em; }
 /* ステータスの色はカードの --pk-status-color で受け取る（RedminePersonalKanban::StatusColors）。
-   下の色は、ステータスが見つからないときだけ使う */
-.personal-kanban-card { background: #fff; border: 1px solid #d7d7d7; border-left: 4px solid var(--pk-status-color, #a0a0a0); border-radius: 3px; padding: 0.3em 0.5em; font-size: 0.9em; }
+   下の色は、ステータスが見つからないときだけ使う。
+   カードの中の文字は、枠の外より 1px 大きくする（0.9em + 1px）。カードの中で em で小さくする項目は、
+   「縮める率 × 元のカードの大きさ + 1px」になるように、1px から縮める率を引いた分を足す（例: 0.85em + 0.15px） */
+.personal-kanban-card { background: #fff; border: 1px solid #d7d7d7; border-left: 4px solid var(--pk-status-color, #a0a0a0); border-radius: 3px; padding: 0.3em 0.5em; font-size: calc(0.9em + 1px); }
 .personal-kanban-card.closed { border-left-color: var(--pk-status-color, #6cb36c); }
 .personal-kanban-card-header { display: flex; justify-content: space-between; gap: 0.5em; }
 /* ヘッダーのステータスは、文字と枠線をカードの左端と同じステータスの色にする（本体の badge-status-open と同じ見せ方）。
    角の丸みは 5.1・6.x の本体の .badge（2px）より少しだけ大きい 3px にそろえる */
 .personal-kanban-card .status.badge { color: var(--pk-status-color, #a0a0a0); border: 1px solid var(--pk-status-color, #a0a0a0); border-radius: 3px; }
+/* ステータスの文字の大きさは本体の .badge が決める（5.1 は 10px、6.x は 0.6875rem = 11px）。どちらも 1px 大きくする。
+   6.x は「…」のメニューを SVG のアイコンで描くので、それがあるかで見分ける */
+.personal-kanban-card .status.badge { font-size: 11px; }
+.personal-kanban-card-actions:has(svg) .status.badge { font-size: calc(0.6875rem + 1px); }
 .personal-kanban-card.closed .status.badge { color: var(--pk-status-color, #6cb36c); border-color: var(--pk-status-color, #6cb36c); }
 .personal-kanban-card-actions { display: inline-flex; align-items: center; gap: 0.3em; }
 /* 右クリックのメニュー（設計メモ 4.10）。選択したカードは本体の .context-menu-selection で青地に白文字になる。
@@ -47,7 +53,7 @@
 .personal-kanban-card.context-menu-selection .status.badge { color: inherit; border-color: currentColor; }
 /* カードのフッター（設計メモ 4.18）。左にプロジェクトとトラッカー（はみ出す分は省き、全体は title で見る）、
    右に優先度のアイコンと担当者（Gravatar が ON ならアバター、OFF ならログイン名） */
-.personal-kanban-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; margin-top: 0.4em; color: #555; font-size: 0.85em; }
+.personal-kanban-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; margin-top: 0.4em; color: #555; font-size: calc(0.85em + 0.15px); }
 .personal-kanban-card-source { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .personal-kanban-card-source .tracker::before { content: "/"; margin: 0 0.3em; }
 .personal-kanban-card-people { flex: none; display: inline-flex; align-items: center; gap: 0.3em; }
@@ -61,12 +67,12 @@
 .personal-kanban-card.context-menu-selection .personal-kanban-card-footer,
 .personal-kanban-card.context-menu-selection .personal-kanban-priority { color: inherit; }
 /* ROOT のチケット（最上位の親）。件名の上に小さく1行で出し、はみ出す分は省く（全体は title で見る） */
-.personal-kanban-card-root { margin-top: 0.2em; font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.personal-kanban-card-root { margin-top: 0.2em; font-size: calc(0.85em + 0.15px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .personal-kanban-card-root a { color: #666; }
 .personal-kanban-card.context-menu-selection .personal-kanban-card-root a,
 .personal-kanban-card.context-menu-selection .personal-kanban-card-root a:hover { color: inherit; }
 .personal-kanban-card .subject { margin: 0.2em 0; overflow-wrap: anywhere; }
-.personal-kanban-card-field { color: #555; font-size: 0.9em; }
+.personal-kanban-card-field { color: #555; font-size: calc(0.9em + 0.1px); }
 .personal-kanban-card-field .label { color: #888; }
 /* 項目の値は本体の column_content で描く。進捗率のプログレスバー（table.progress）は本体の CSS で左に浮くので、
    ラベルの右に並べて次の項目が回り込まないようにする。flow-root は、ほかの浮く要素も項目の中に収める */
