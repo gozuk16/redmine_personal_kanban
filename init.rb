@@ -18,9 +18,11 @@ Redmine::Plugin.register :redmine_personal_kanban do
 
   project_module :personal_kanban do
     permission :view_personal_kanban, { personal_kanban: [:show], personal_kanban_notes: [:show] }, read: true
-    # どちらも並べ替え API を呼べる。行が自分（または自分が属するグループ）以外なら others が要る（コントローラで判定）。
-    permission :manage_own_personal_kanban, { personal_kanban_positions: [:update] }, require: :loggedin
-    permission :manage_others_personal_kanban, { personal_kanban_positions: [:update] }, require: :loggedin
+    # どちらも並べ替え API と、完了をまとめて移す API を呼べる。行が自分（または自分が属するグループ）以外なら
+    # others が要る（コントローラで判定）。
+    manage_actions = { personal_kanban_positions: [:update], personal_kanban_collect_closed: [:create] }
+    permission :manage_own_personal_kanban, manage_actions, require: :loggedin
+    permission :manage_others_personal_kanban, manage_actions, require: :loggedin
     permission :configure_personal_kanban, { projects: :settings,
                                              personal_kanban_boards: %i[update destroy replace_positions],
                                              personal_kanban_card_columns: [:update],

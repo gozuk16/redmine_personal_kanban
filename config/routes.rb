@@ -5,6 +5,8 @@ get 'projects/:project_id/personal_kanban/issues/:issue_id/notes',
     to: 'personal_kanban_notes#show', as: 'project_personal_kanban_issue_notes'
 patch 'projects/:project_id/personal_kanban/positions',
       to: 'personal_kanban_positions#update', as: 'project_personal_kanban_positions'
+post 'projects/:project_id/personal_kanban/collect_closed',
+     to: 'personal_kanban_collect_closed#create', as: 'project_personal_kanban_collect_closed'
 
 resources :projects, only: [] do
   resource :personal_kanban_board, path: 'personal_kanban/board', controller: 'personal_kanban_boards',

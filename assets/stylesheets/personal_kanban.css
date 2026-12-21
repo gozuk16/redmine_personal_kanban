@@ -24,7 +24,7 @@
 .personal-kanban-lane-toggle::before { content: ''; width: 0.4em; height: 0.4em; border: solid currentColor; border-width: 2px 2px 0 0; transform: translateY(0.12em) rotate(-45deg); }
 .personal-kanban-lane-collapsed .personal-kanban-lane-toggle::before { transform: translateY(-0.12em) rotate(135deg); }
 .personal-kanban-card.personal-kanban-card-stacked,
-.personal-kanban-lane-toggle[hidden], .personal-kanban-lane-more[hidden] { display: none; }
+.personal-kanban-lane-toggle[hidden], .personal-kanban-lane-more[hidden], .personal-kanban-collect-closed[hidden] { display: none; }
 /* 隠したカードの帯。紙が重なったように下に2枚の縁を見せる */
 .personal-kanban-lane-more { display: block; width: 100%; margin: 0 0 6px; padding: 0.3em 0.5em; background: #fff; border: 1px solid #d7d7d7; border-radius: 3px; color: #555; font-size: 0.85em; text-align: left; cursor: pointer;
   box-shadow: 0 3px 0 -1px #fff, 0 3px 0 0 #d7d7d7, 0 6px 0 -1px #fff, 0 6px 0 0 #d7d7d7; }
