@@ -1579,7 +1579,8 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_select ".personal-kanban-card[data-issue-id='#{child.id}']"
     assert_select ".personal-kanban-card[data-issue-id='#{root.id}']", 0
     assert_select '.personal-kanban-card-root', 0
-    assert_no_match(/##{root.id}\b/, response.body)
+    # 「&#39;」のような HTML の実体参照に当たらないよう、「#」の前が「&」でないものだけを数える
+    assert_no_match(/(?<!&)##{root.id}\b/, response.body)
     assert_not_includes response.body, '最上位の親'
   end
 
