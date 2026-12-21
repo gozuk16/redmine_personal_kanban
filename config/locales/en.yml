@@ -132,3 +132,7 @@ en:
   label_personal_kanban_private_note: Private
   label_personal_kanban_all_notes: See all
   error_personal_kanban_invalid_move: Could not save the order. Reload the page and move the card again.
+  button_personal_kanban_collect_closed: "Move closed issues to \"%{lane}\" (%{count})"
+  text_personal_kanban_collect_closed_confirmation: "Move %{count} closed issue(s) to \"%{lane}\"? Their previous lanes and order cannot be restored."
+  notice_personal_kanban_closed_collected: "Moved %{count} closed issue(s) to \"%{lane}\"."
+  error_personal_kanban_invalid_collect_closed: Could not move the closed issues. Reload the page and try again.

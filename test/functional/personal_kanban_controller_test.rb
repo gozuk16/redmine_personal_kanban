@@ -2000,4 +2000,70 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_equal ['3'], row_ids
     assert_equal [1], card_ids
   end
+
+  # --- 完了したチケットを完了の枠へまとめて移す（設計メモ 4.25） ---
+
+  def test_collect_closed_button_tells_script_url_lane_and_messages
+    Role.find(1).add_permission!(:manage_own_personal_kanban)
+    Issue.find(1).update_columns(assigned_to_id: 2)
+    create_board
+
+    show
+
+    assert_select '.contextual button.personal-kanban-collect-closed[type=button][disabled]' do |buttons|
+      button = buttons.first
+      assert_equal '/projects/ecookbook/personal_kanban/collect_closed', button['data-url']
+      assert_equal 'done', button['data-closed-lane-key']
+      # %{count} は JS が件数に置き換える
+      assert_equal ::I18n.t(:button_personal_kanban_collect_closed, lane: '枠done', count: 0), button.text
+      assert_equal ::I18n.t(:button_personal_kanban_collect_closed, lane: '枠done', count: 5),
+                   button['data-label'].sub(/%\{\w+\}/, '5')
+      assert_equal ::I18n.t(:text_personal_kanban_collect_closed_confirmation, lane: '枠done', count: 5),
+                   button['data-confirm-message'].sub(/%\{\w+\}/, '5')
+      assert_equal ::I18n.t(:error_personal_kanban_invalid_collect_closed), button['data-error-message']
+    end
+  end
+
+  # 並べ替えられる行の、完了の枠の外にある終了済みのカードを数える。完了の枠と、動かせない行のカードは数えない。
+  def test_collect_closed_button_counts_closed_cards_outside_closed_lane_in_movable_rows
+    Role.find(1).add_permission!(:manage_own_personal_kanban)
+    Issue.where(id: [1, 8, 11, 12]).update_all(assigned_to_id: 2)
+    Issue.where(id: [8, 11, 12]).update_all(closed_on: Time.current)
+    board = create_board
+    place(board, 2, 8, 'wip', 1)
+    place(board, 2, 11, 'next', 1)
+    place(board, 2, 12, 'done', 1)
+
+    show(closed_range: 'all')
+
+    assert_select 'button.personal-kanban-collect-closed:not([disabled])',
+                  text: ::I18n.t(:button_personal_kanban_collect_closed, lane: '枠done', count: 2)
+  end
+
+  def test_collect_closed_button_is_hidden_without_movable_row
+    Issue.find(1).update_columns(assigned_to_id: 2)
+    create_board
+
+    show
+
+    assert_select '.personal-kanban-collect-closed', 0
+  end
+
+  def test_collect_closed_button_is_hidden_without_closed_lane
+    Role.find(1).add_permission!(:manage_own_personal_kanban)
+    Issue.find(1).update_columns(assigned_to_id: 2)
+    create_board(closed_lane_key: '')
+
+    show
+
+    assert_select '.personal-kanban-collect-closed', 0
+  end
+
+  def test_collect_closed_button_is_hidden_without_board
+    Role.find(1).add_permission!(:manage_own_personal_kanban)
+
+    show
+
+    assert_select '.personal-kanban-collect-closed', 0
+  end
 end

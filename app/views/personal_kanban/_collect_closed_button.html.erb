@@ -1,0 +1,9 @@
+<%# locals: board, lane（完了チケットの枠の名前）, count（移すカードの数）。設計メモ 4.25 %>
+<%# 文言の %{count} は personal_kanban.js が、数え直した件数に置き換える %>
+<% label = l(:button_personal_kanban_collect_closed, lane: lane, count: '%{count}') %>
+<%= tag.button label.sub('%{count}', count.to_s),
+               type: 'button', class: 'personal-kanban-collect-closed', disabled: count.zero?,
+               data: { url: project_personal_kanban_collect_closed_path(@project),
+                       closed_lane_key: board.closed_lane_key, label: label,
+                       confirm_message: l(:text_personal_kanban_collect_closed_confirmation, lane: lane, count: '%{count}'),
+                       error_message: l(:error_personal_kanban_invalid_collect_closed) } %>

@@ -221,4 +221,40 @@ class PersonalKanbanPositionTest < ActiveSupport::TestCase
 
     assert_equal [2], PersonalKanbanPosition.pluck(:board_project_id)
   end
+
+  # --- collect_closed!（設計メモ 4.25） ---
+
+  def test_collect_closed_removes_positions_outside_closed_lane
+    @board.update!(closed_lane_key: 'done')
+    other = User.find(3)
+    place(8, 'next', 1)
+    place(11, 'done', 1)
+    place(1, 'next', 2)
+    place(8, 'next', 1, user: other)
+
+    count = PersonalKanbanPosition.collect_closed!(board: @board, issue_ids_by_user: { @user.id => [8, 11] })
+
+    assert_equal 1, count
+    assert_equal [[1, 2]], lane('next')
+    assert_equal [[11, 1]], lane('done')
+    assert_equal [[8, 1]], lane('next', user: other)
+  end
+
+  def test_collect_closed_keeps_positions_of_other_boards
+    @board.update!(closed_lane_key: 'done')
+    other_board = create_board(2)
+    place(8, 'next', 1)
+    place(8, 'next', 1, board: other_board)
+
+    PersonalKanbanPosition.collect_closed!(board: @board, issue_ids_by_user: { @user.id => [8] })
+
+    assert_empty lane('next')
+    assert_equal [[8, 1]], lane('next', board: other_board)
+  end
+
+  def test_collect_closed_requires_closed_lane
+    assert_raises(ArgumentError) do
+      PersonalKanbanPosition.collect_closed!(board: @board, issue_ids_by_user: { @user.id => [8] })
+    end
+  end
 end

@@ -25,32 +25,82 @@
       $(this).find('.personal-kanban-lane-count').text($(this).find('.personal-kanban-card').length);
       renderCollapse($board, $(this));
     });
+    renderCollectClosed();
   }
 
   // URL に .json を付けない（付けるとセッションが使われず 403 になる）。CSRF トークンはヘッダーで送る。
-  function save($board, $card) {
-    var $lane = $card.closest('.personal-kanban-lane');
+  function sendJson(url, type, body) {
     return $.ajax({
-      url: $board.attr('data-positions-url'),
-      type: 'PATCH',
+      url: url,
+      type: type,
       contentType: 'application/json',
       dataType: 'json',
       headers: { 'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content') },
-      data: JSON.stringify({
-        row_user_id: Number($card.closest('.personal-kanban-row').attr('data-row-user-id')),
-        lane_key: $lane.attr('data-lane-key'),
-        issue_id: Number($card.attr('data-issue-id')),
-        visible_issue_ids: cardIds($lane),
-        row_field: $board.attr('data-row-field')
-      })
+      data: JSON.stringify(body)
+    });
+  }
+
+  function save($board, $card) {
+    var $lane = $card.closest('.personal-kanban-lane');
+    return sendJson($board.attr('data-positions-url'), 'PATCH', {
+      row_user_id: Number($card.closest('.personal-kanban-row').attr('data-row-user-id')),
+      lane_key: $lane.attr('data-lane-key'),
+      issue_id: Number($card.attr('data-issue-id')),
+      visible_issue_ids: cardIds($lane),
+      row_field: $board.attr('data-row-field')
     });
   }
 
   // 本文に errors がある 422 は入力不正（画面が古い）。本文のない 422 は CSRF 検査の失敗（セッション切れなど）。
-  // どちらも、ほかの失敗（権限、通信）も、再読み込みを促す。
-  function errorMessage($board, xhr) {
+  // どちらも、ほかの失敗（権限、通信）も、再読み込みを促す。$source の data-error-message が既定の文言。
+  function errorMessage($source, xhr) {
     var errors = xhr.responseJSON && xhr.responseJSON.errors;
-    return errors && errors.length ? errors.join(' ') : $board.attr('data-error-message');
+    return errors && errors.length ? errors.join(' ') : $source.attr('data-error-message');
+  }
+
+  // 完了したチケットを完了の枠へまとめて移す（設計メモ 4.25）。対象は、並べ替えられる行の、完了の枠の外にある
+  // 終了済みのカード。折りたたんで隠したカードも含む（画面の件数と同じ）。
+  function collectClosedButton() {
+    return $('.personal-kanban-collect-closed');
+  }
+
+  function closedCards($button) {
+    var closedKey = $button.attr('data-closed-lane-key');
+    return $('.personal-kanban-row.movable .personal-kanban-lane').filter(function () {
+      return $(this).attr('data-lane-key') !== closedKey;
+    }).find('.personal-kanban-card.closed').map(function () {
+      return {
+        row_user_id: Number($(this).closest('.personal-kanban-row').attr('data-row-user-id')),
+        issue_id: Number($(this).attr('data-issue-id'))
+      };
+    }).get();
+  }
+
+  // ドラッグで件数が変わるので、そのたびに文言と押せるかどうかを直す
+  function renderCollectClosed() {
+    var $button = collectClosedButton();
+    if (!$button.length) return;
+    var count = closedCards($button).length;
+    $button.text($button.attr('data-label').replace('%{count}', count)).prop('disabled', count === 0);
+  }
+
+  // 移したら画面を読み直す。並べていないカードの並び順はサーバーの規則で決まり、結果の通知も flash で出るため。
+  function enableCollectClosed() {
+    var $button = collectClosedButton();
+    $button.on('click', function () {
+      var cards = closedCards($button);
+      if (!cards.length || !window.confirm($button.attr('data-confirm-message').replace('%{count}', cards.length))) return;
+      hideError();
+      $button.prop('disabled', true);
+      sendJson($button.attr('data-url'), 'POST', { cards: cards })
+        .done(function () {
+          window.location.reload();
+        })
+        .fail(function (xhr) {
+          showError(errorMessage($button, xhr));
+          renderCollectClosed();
+        });
+    });
   }
 
   // 本体の flash と同じ見た目で、#content の先頭に出す。消すのはここで出したものだけ。
@@ -177,7 +227,9 @@
 
         updateCounts($board, $row);
         // 応答を待つ間は動かせない。続けて動かすと、失敗したときに戻す位置がずれるため。
+        // 完了をまとめて移すボタンも止める。保存より先に届くと、画面の件数と違う結果になるため。
         $lists.sortable('disable');
+        collectClosedButton().prop('disabled', true);
         save($board, ui.item)
           .fail(function (xhr) {
             $origin.sortable('cancel');
@@ -186,6 +238,7 @@
           })
           .always(function () {
             $lists.sortable('enable');
+            renderCollectClosed();
           });
       }
     });
@@ -257,6 +310,7 @@
     var $board = $('.personal-kanban-board');
     if (!$board.length) return;
     enableCollapse($board);
+    enableCollectClosed();
     if (!$.fn.sortable) return;
 
     $board.find('.personal-kanban-row.movable').each(function () {

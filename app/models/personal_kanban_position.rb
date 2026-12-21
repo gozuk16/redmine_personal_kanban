@@ -20,6 +20,22 @@ class PersonalKanbanPosition < (defined?(ApplicationRecord) ? ApplicationRecord 
     end
   end
 
+  # 完了したチケットを完了の枠へまとめて移す（設計メモ 4.25）。issue_ids_by_user は {行のユーザーの ID => [チケットの ID]}。
+  # 完了の枠の外にある位置レコードを消し、表示の規則（PersonalKanbanBoard#resolve_lane）で完了の枠に出す。
+  # 完了の枠にある位置（手で並べたもの）は残す。消した数を返す。
+  def self.collect_closed!(board:, issue_ids_by_user:)
+    raise ArgumentError, 'board has no closed lane' unless board.lane?(board.closed_lane_key)
+
+    transaction do
+      # 並べ替えと同じく、同じボードの書き込みを直列にする。
+      PersonalKanbanBoard.lock.find(board.id)
+      issue_ids_by_user.sum do |user_id, issue_ids|
+        where(board_project_id: board.project_id, user_id: user_id, issue_id: issue_ids)
+          .where.not(lane_key: board.closed_lane_key).delete_all
+      end
+    end
+  end
+
   # 変わったレコードだけ保存する。Rails 6.1 は値が同じでも一意性の検証で SELECT を発行するため。
   def self.save_order!(scope, lane_key, order)
     existing = scope.where(issue_id: order).index_by(&:issue_id)

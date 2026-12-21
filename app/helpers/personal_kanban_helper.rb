@@ -78,6 +78,18 @@ module PersonalKanbanHelper
     row.sortable? && RedminePersonalKanban::RowPermission.allowed?(User.current, @project, row.principal.id)
   end
 
+  # 完了したチケットを完了の枠へまとめて移すボタン（設計メモ 4.25）。完了チケットの枠がないか、並べ替えられる行が
+  # なければ出さない。件数は、並べ替えられる行の完了の枠の外にある終了済みのカード。ドラッグのあとは
+  # personal_kanban.js が数え直し、押したときに送るカードもそこで集める。
+  def personal_kanban_collect_closed_button(board, board_view)
+    lane = RedminePersonalKanban::CollectClosed.lane_name(board)
+    rows = board_view.rows.select { |row| personal_kanban_row_movable?(row) }
+    return if lane.nil? || rows.empty?
+
+    render partial: 'personal_kanban/collect_closed_button',
+           locals: { board: board, lane: lane, count: RedminePersonalKanban::CollectClosed.count(board, rows) }
+  end
+
   def personal_kanban_row_name(principal)
     principal ? principal.name : l(:label_personal_kanban_unassigned)
   end
