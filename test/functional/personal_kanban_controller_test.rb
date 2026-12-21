@@ -174,6 +174,21 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     end
   end
 
+  # カードのメニュー（設計メモ 4.26）。行・枠と、一番上・一番下にあるかは、メニューを開くときに JS が書く。
+  def test_context_menu_form_carries_card_menu_fields
+    create_board
+
+    show
+
+    assert_select 'script[src*=?]', 'personal_kanban_card_move'
+    assert_select 'form[data-cm-url]' do
+      assert_select 'input[type=hidden][name=?][value=?]', 'personal_kanban[project_id]', @project.id.to_s
+      %w[row_user_id lane_key at_top at_bottom].each do |name|
+        assert_select 'input[type=hidden][name=?]:not([value])', "personal_kanban[#{name}]", 1
+      end
+    end
+  end
+
   def test_card_has_context_menu_class_hidden_checkbox_and_actions_button
     create_board
 

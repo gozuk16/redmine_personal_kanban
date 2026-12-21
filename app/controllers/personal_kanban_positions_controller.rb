@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-# 並べ替え API（設計メモ 4.3・4.7）。1回のドロップにつき1回呼ばれ、移動先の枠の順番を保存する。
+# 並べ替え API（設計メモ 4.3・4.7・4.26）。1回のドロップか、カードのメニューの1回の操作につき1回呼ばれ、
+# 移動先の枠の順番を保存する。動かすカードは1枚か、同じ行の続けて並ぶ複数枚。
 # 権限は表示中のプロジェクト（URL のプロジェクト）で判定する。
 class PersonalKanbanPositionsController < ApplicationController
   before_action :find_project_by_project_id, :authorize, :parse_move, :authorize_row, :find_board
@@ -10,10 +11,10 @@ class PersonalKanbanPositionsController < ApplicationController
   def update
     PersonalKanbanPosition.transaction do
       PersonalKanbanBoard.lock.find(@board.id)
-      principal, issue = find_cards
+      principal, issues = find_cards
       next render_invalid_move unless principal
 
-      PersonalKanbanPosition.move!(board: @board, user: principal, issue: issue, lane_key: @move.lane_key,
+      PersonalKanbanPosition.move!(board: @board, user: principal, issues: issues, lane_key: @move.lane_key,
                                    visible_ids: @move.visible_ids)
       head :no_content
     end
@@ -35,14 +36,14 @@ class PersonalKanbanPositionsController < ApplicationController
     render_404 unless @board
   end
 
-  # 送られたカードが画面のとおりなら [行のユーザー, 動かすチケット]、違えば nil（設計メモ 4.7）。
+  # 送られたカードが画面のとおりなら [行のユーザー, 動かすチケットの配列]、違えば nil（設計メモ 4.7）。
   def find_cards
     principal = find_principal
     issues = find_issues
     row = principal && issues && row_for(principal, issues)
     return unless row && cards_in_place?(row)
 
-    [principal, issues.find { |issue| issue.id == @move.issue_id }]
+    [principal, issues.select { |issue| @move.issue_ids.include?(issue.id) }]
   end
 
   # 行のユーザーかグループ。枠と行にする項目が、このボードで選べるものであること。
@@ -74,11 +75,11 @@ class PersonalKanbanPositionsController < ApplicationController
     view.rows.find { |row| row.principal == principal }
   end
 
-  # 動かすチケットは行のどこかに、ほかのカードは移動先の枠にある。
+  # 動かすチケットはどれも行のどこかに、ほかのカードは移動先の枠にある。
   def cards_in_place?(row)
     lane_ids = row.lanes[@move.lane_key].map(&:id)
-    row.lanes.values.flatten.map(&:id).include?(@move.issue_id) &&
-      (@move.visible_ids - [@move.issue_id] - lane_ids).empty?
+    (@move.issue_ids - row.lanes.values.flatten.map(&:id)).empty? &&
+      (@move.visible_ids - @move.issue_ids - lane_ids).empty?
   end
 
   # :unprocessable_entity は Rack 3.1 で :unprocessable_content に名前が変わったので、数値で書く。

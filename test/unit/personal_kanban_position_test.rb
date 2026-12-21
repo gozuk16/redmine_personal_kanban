@@ -25,8 +25,8 @@ class PersonalKanbanPositionTest < ActiveSupport::TestCase
                                    issue_id: issue_id, lane_key: lane_key, position: position)
   end
 
-  def move(issue_id, lane_key, visible_ids, user: @user, board: @board)
-    PersonalKanbanPosition.move!(board: board, user: user, issue: Issue.find(issue_id),
+  def move(issue_ids, lane_key, visible_ids, user: @user, board: @board)
+    PersonalKanbanPosition.move!(board: board, user: user, issues: Issue.find(Array(issue_ids)),
                                  lane_key: lane_key, visible_ids: visible_ids)
   end
 
@@ -45,6 +45,17 @@ class PersonalKanbanPositionTest < ActiveSupport::TestCase
     move(3, 'next', [1, 3, 2])
 
     assert_equal [[1, 1], [3, 2], [2, 3]], lane('next')
+  end
+
+  def test_move_several_cards_from_other_lanes
+    place(1, 'next', 1)
+    place(2, 'wip', 1)
+    place(3, 'next', 2)
+
+    move([1, 2], 'next', [1, 2, 3])
+
+    assert_equal [[1, 1], [2, 2], [3, 3]], lane('next')
+    assert_equal [], lane('wip')
   end
 
   def test_move_within_same_lane

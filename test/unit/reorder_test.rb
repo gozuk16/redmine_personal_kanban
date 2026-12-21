@@ -10,8 +10,11 @@ class ReorderTest < ActiveSupport::TestCase
   M = 4
   U = 5
 
-  def reorder(lane_ids, visible_ids, moved_id = M)
-    RedminePersonalKanban::Reorder.call(lane_ids: lane_ids, visible_ids: visible_ids, moved_id: moved_id)
+  # 2枚目の動かすカード（複数をまとめて動かすとき。設計メモ 4.26）
+  N = 6
+
+  def reorder(lane_ids, visible_ids, moved_ids = [M])
+    RedminePersonalKanban::Reorder.call(lane_ids: lane_ids, visible_ids: visible_ids, moved_ids: moved_ids)
   end
 
   def test_into_empty_lane
@@ -61,5 +64,24 @@ class ReorderTest < ActiveSupport::TestCase
 
   def test_moved_id_must_be_visible
     assert_raises(ArgumentError) { reorder([A], [A]) }
+  end
+
+  # --- 複数のカード ---
+
+  def test_several_cards_to_head_keep_visible_order
+    assert_equal [N, M, A, B], reorder([A, M, B, N], [N, M, A, B], [M, N])
+  end
+
+  def test_several_cards_to_tail
+    assert_equal [A, B, M, N], reorder([M, A, N, B], [A, B, M, N], [M, N])
+  end
+
+  def test_several_cards_into_other_lane_head_with_hidden_card_in_front
+    assert_equal [H, M, N, A], reorder([H, A], [M, N, A], [M, N])
+  end
+
+  def test_several_cards_must_be_contiguous_and_visible
+    assert_raises(ArgumentError) { reorder([A], [M, A, N], [M, N]) }
+    assert_raises(ArgumentError) { reorder([A], [M, A], [M, N]) }
   end
 end

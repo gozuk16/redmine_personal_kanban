@@ -1,5 +1,5 @@
 /*
- * パーソナルカンバン: ドラッグアンドドロップでカードを並べ替える（設計メモ 4.7）。
+ * パーソナルカンバン: ドラッグアンドドロップと、カードのメニュー（設計メモ 4.26）でカードを並べ替える（設計メモ 4.7）。
  * 並べ替えられる行（.movable）の中だけで、枠をまたいで動かせる。別の行へは動かせない。
  * 1回のドロップにつき並べ替え API を1回呼び、失敗したらカードを元の位置に戻してエラーを出す。
  */
@@ -45,7 +45,7 @@
     return sendJson($board.attr('data-positions-url'), 'PATCH', {
       row_user_id: Number($card.closest('.personal-kanban-row').attr('data-row-user-id')),
       lane_key: $lane.attr('data-lane-key'),
-      issue_id: Number($card.attr('data-issue-id')),
+      issue_ids: [Number($card.attr('data-issue-id'))],
       visible_issue_ids: cardIds($lane),
       row_field: $board.attr('data-row-field')
     });
@@ -64,9 +64,9 @@
     return $('.personal-kanban-collect-closed');
   }
 
-  // 並べ替えの保存中と、移す要求を送っている間は押せない。保存より先に届くと画面の件数と違う結果になり、
-  // 二度押すと同じ要求を二度送るため。
-  var collectClosedBusy = false;
+  // 保存中（ドラッグ・カードのメニュー・完了をまとめて移す要求の応答待ち）。その間は、完了をまとめて移すリンクと
+  // カードのメニューの項目を押しても何もしない。保存より先に届くと画面と違う結果になり、二度押すと同じ要求を二度送るため。
+  var saving = false;
 
   function closedCards($link) {
     var closedKey = $link.attr('data-closed-lane-key');
@@ -93,21 +93,114 @@
     var $link = collectClosedLink();
     $link.on('click', function (event) {
       event.preventDefault();
-      if (collectClosedBusy) return;
+      if (saving) return;
       var cards = closedCards($link);
       if (!cards.length || !window.confirm($link.attr('data-confirm-message').replace('%{count}', cards.length))) return;
       hideError();
-      collectClosedBusy = true;
+      saving = true;
       sendJson($link.attr('data-url'), 'POST', { cards: cards })
         .done(function () {
           window.location.reload();
         })
         .fail(function (xhr) {
-          collectClosedBusy = false;
+          saving = false;
           showError(errorMessage($link, xhr));
           renderCollectClosed();
         });
     });
+  }
+
+  // カードのメニュー（一番上へ・一番下へ・枠へ移動。設計メモ 4.26）。項目は本体のコンテキストメニューの先頭に
+  // サーバーが描く（Hooks::CardMenuHook）。出すかどうかは、メニューの要求に添える値（form の personal_kanban[...]）で決まる。
+  // 判定と送る並びは personal_kanban_card_move.js。
+
+  // メニューの対象になるカード。本体の context_menu.js は、押したカードが選ばれていなければ、それだけを選び直す。
+  function menuCards($board, $card) {
+    return $card.hasClass('context-menu-selection') ? $board.find('.personal-kanban-card.context-menu-selection') : $card;
+  }
+
+  function cardSelection($cards) {
+    return {
+      rowUserIds: $cards.map(function () { return $(this).closest('.personal-kanban-row').attr('data-row-user-id') || ''; }).get(),
+      laneKeys: $cards.map(function () { return $(this).closest('.personal-kanban-lane').attr('data-lane-key'); }).get(),
+      movable: $cards.closest('.personal-kanban-row').not('.movable').length === 0,
+      laneIds: cardIds($cards.first().closest('.personal-kanban-lane')),
+      movedIds: $cards.map(function () { return Number($(this).attr('data-issue-id')); }).get()
+    };
+  }
+
+  function enableCardMenu($board) {
+    var CardMove = window.PersonalKanbanCardMove;
+    // 部品を読めなかったときは、値を書かない（本体のメニューだけが出る）
+    if (!CardMove) return;
+    var $form = $board.closest('form');
+
+    function writeFields(fields) {
+      ['row_user_id', 'lane_key', 'at_top', 'at_bottom'].forEach(function (name) {
+        $form.find('input[name="personal_kanban[' + name + ']"]').val(fields ? fields[name] : '');
+      });
+    }
+
+    // ボードの要素の処理は、本体の document の処理（メニューの要求を送る）より先に動く
+    function onOpen(event) {
+      var $card = $(event.target).closest('.personal-kanban-card.hascontextmenu');
+      writeFields($card.length && !saving ? CardMove.menuFields(cardSelection(menuCards($board, $card))) : null);
+    }
+    $board.on('contextmenu', onOpen).on('click', '.js-contextmenu', onOpen);
+
+    // 「枠へ移動」のサブメニューは、本体の CSS では :hover でしか開かない。タッチ（とペン）では、タップで開け閉めする
+    $(document).on('pointerup', '#context-menu li.personal-kanban-move-lanes > a.submenu', function (event) {
+      if (event.originalEvent.pointerType === 'mouse') return;
+      $(this).parent().toggleClass('personal-kanban-open');
+    });
+
+    $(document).on('click', '#context-menu a.personal-kanban-move', function (event) {
+      event.preventDefault();
+      var $link = $(this);
+      var $cards = $board.find('.personal-kanban-card.context-menu-selection');
+      var selection = cardSelection($cards);
+      if ($link.hasClass('disabled') || saving || !CardMove.menuFields(selection)) return;
+      var action = $link.attr('data-move');
+      var $row = $cards.first().closest('.personal-kanban-row');
+      var $to = action !== 'lane' ? $cards.first().closest('.personal-kanban-lane')
+        : $row.find('.personal-kanban-lane').filter(function () {
+          return $(this).attr('data-lane-key') === $link.attr('data-lane-key');
+        });
+      if (!$to.length) return;
+      var ids = CardMove.visibleIds(action, selection.laneIds, selection.movedIds, cardIds($to));
+      moveCards($board, $row, $to, selection, ids);
+    });
+  }
+
+  // 保存できたら、移動先の枠のカードを送った並びに置き直す。失敗したら動かさずにエラーを出す。
+  function moveCards($board, $row, $to, selection, ids) {
+    // jQuery UI を読めなかったときは、ドラッグが有効になっていない（止めるものがない）
+    var $lists = $.fn.sortable ? $row.find('.personal-kanban-cards.ui-sortable') : $();
+    hideError();
+    saving = true;
+    $lists.sortable('disable');
+    sendJson($board.attr('data-positions-url'), 'PATCH', {
+      row_user_id: Number(selection.rowUserIds[0]),
+      lane_key: $to.attr('data-lane-key'),
+      issue_ids: selection.movedIds,
+      visible_issue_ids: ids,
+      row_field: $board.attr('data-row-field')
+    })
+      .done(function () {
+        var $list = $to.children('.personal-kanban-cards');
+        ids.forEach(function (id) {
+          $list.append($row.find('.personal-kanban-card[data-issue-id="' + id + '"]'));
+        });
+        updateCounts($board, $row);
+      })
+      .fail(function (xhr) {
+        showError(errorMessage($board, xhr));
+      })
+      .always(function () {
+        $lists.sortable('enable');
+        saving = false;
+        renderCollectClosed();
+      });
   }
 
   // 本体の flash と同じ見た目で、#content の先頭に出す。消すのはここで出したものだけ。
@@ -234,9 +327,9 @@
 
         updateCounts($board, $row);
         // 応答を待つ間は動かせない。続けて動かすと、失敗したときに戻す位置がずれるため。
-        // 完了をまとめて移すリンクも止める（collectClosedBusy）。
+        // 完了をまとめて移すリンクとカードのメニューも止める（saving）。
         $lists.sortable('disable');
-        collectClosedBusy = true;
+        saving = true;
         save($board, ui.item)
           .fail(function (xhr) {
             $origin.sortable('cancel');
@@ -245,7 +338,7 @@
           })
           .always(function () {
             $lists.sortable('enable');
-            collectClosedBusy = false;
+            saving = false;
             renderCollectClosed();
           });
       }
@@ -319,6 +412,7 @@
     if (!$board.length) return;
     enableCollapse($board);
     enableCollectClosed();
+    enableCardMenu($board);
     if (!$.fn.sortable) return;
 
     $board.find('.personal-kanban-row.movable').each(function () {
