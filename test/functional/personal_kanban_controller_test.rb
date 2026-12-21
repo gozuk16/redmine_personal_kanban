@@ -1888,16 +1888,116 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_select '.nodata'
   end
 
-  # 上限は行のグループで絞る前の件数で数える。絞っているときは注意書きにそう書く
-  def test_over_limit_message_tells_count_is_before_row_group
+  # 上限は行のグループで絞った後の件数で数える（PR 10。チケットを取ってくる段階で絞る）
+  def test_issue_limit_counts_issues_after_row_group
     create_board
-    group = selection_group
+    group = selection_group # dlopper（3）
+    Issue.where(project_id: [1, 3]).update_all(assigned_to_id: 2)
+    Issue.where(id: [1, 3]).update_all(assigned_to_id: 3)
     PersonalKanbanController.stubs(:issue_limit).returns(2)
 
-    show(row_group: group.id.to_s)
-    assert_select '.personal-kanban-over-limit', text: /Rows of group/
+    show(row_group: group.id.to_s, closed_range: 'all')
 
-    show
+    assert_select '.personal-kanban-over-limit', 0
+    assert_equal [1, 3], card_ids.uniq.sort
+  end
+
+  def test_over_limit_with_row_group_has_no_note_about_counting
+    create_board
+    group = selection_group
+    Issue.where(project_id: [1, 3]).update_all(assigned_to_id: 3)
+    PersonalKanbanController.stubs(:issue_limit).returns(2)
+
+    show(row_group: group.id.to_s, closed_range: 'all')
+
+    assert_select '.personal-kanban-over-limit'
     assert_select '.personal-kanban-over-limit', text: /Rows of group/, count: 0
+  end
+
+  # カスタムフィールドの行も、取ってくる段階で絞る。複数の値を持つチケットはメンバーの行にだけ出る
+  def test_issue_limit_counts_issues_after_row_group_of_custom_field_rows
+    create_board
+    group = selection_group # dlopper（3）
+    field = IssueCustomField.create!(name: 'Reviewer', field_format: 'user', multiple: true, is_for_all: true,
+                                     trackers: Tracker.all, visible: true)
+    { 1 => %w[3 2], 3 => %w[3], 5 => %w[2] }.each do |issue_id, values|
+      values.each { |value| CustomValue.create!(customized: Issue.find(issue_id), custom_field: field, value: value) }
+    end
+    PersonalKanbanController.stubs(:issue_limit).returns(2)
+
+    show(row_field: "cf_#{field.id}", row_group: group.id.to_s, closed_range: 'all')
+
+    assert_select '.personal-kanban-over-limit', 0
+    assert_equal ['3'], row_ids
+    assert_equal [1, 3], card_ids.sort
+  end
+
+  # グループ自身に割り当てたチケットは、グループの行に出る
+  def test_row_group_keeps_issues_assigned_to_the_group
+    with_settings issue_group_assignment: '1' do
+      create_board
+      group = selection_group
+      Issue.where(project_id: [1, 3]).update_all(assigned_to_id: 2)
+      Issue.where(id: 1).update_all(assigned_to_id: group.id)
+      PersonalKanbanController.stubs(:issue_limit).returns(1)
+
+      show(row_group: group.id.to_s, closed_range: 'all')
+
+      assert_select '.personal-kanban-over-limit', 0
+      assert_equal [group.id.to_s], row_ids
+      assert_equal [1], card_ids
+    end
+  end
+
+  # 行のグループ・終了済みの範囲（既定のボード設定の範囲）・本体のフィルターは AND
+  def test_row_group_closed_range_and_query_filter_are_combined
+    group = selection_group # dlopper（3）
+    Issue.where(project_id: [1, 3]).update_all(assigned_to_id: 2)
+    Issue.where(id: [1, 2, 11, 12]).update_all(assigned_to_id: 3)
+    tracker_id = Issue.find(1).tracker_id
+
+    show_closed_on_wednesday(row_group: group.id.to_s, set_filter: 1, f: %w[status_id tracker_id],
+                             op: { 'status_id' => '*', 'tracker_id' => '=' }, v: { 'tracker_id' => [tracker_id.to_s] })
+
+    # 12 は範囲より前に終了。ほかはトラッカーで絞る
+    expected = [1, 2, 11].select { |id| Issue.find(id).tracker_id == tracker_id }
+    assert_includes expected, 11
+    assert_equal expected, card_ids.sort
+  end
+
+  # 上限までに選ぶチケットは、行のグループで絞った中から、クエリの並び順で選ぶ（ID を先に取っても同じ順）
+  def test_row_group_picks_issues_in_query_sort_order_within_limit
+    create_board
+    group = selection_group
+    Issue.where(project_id: [1, 3]).update_all(assigned_to_id: 2)
+    members = [1, 2, 3, 5, 7]
+    Issue.where(id: members).update_all(assigned_to_id: 3)
+    PersonalKanbanController.stubs(:issue_limit).returns(2)
+
+    show(row_group: group.id.to_s, closed_range: 'all', sort: 'subject:desc,id')
+
+    expected = Issue.where(id: members).order(subject: :desc, id: :asc).limit(2).pluck(:id)
+    assert_select '.personal-kanban-over-limit'
+    assert_equal expected.sort, card_ids.sort
+  end
+
+  # プロジェクトのメンバーでない人（公開プロジェクトの「非メンバー」のロール）が見ても、カスタムフィールドの行で絞れる
+  def test_non_member_can_filter_custom_field_rows_by_row_group
+    Role.non_member.add_permission!(:view_personal_kanban)
+    create_board
+    group = selection_group # dlopper（3）
+    field = IssueCustomField.create!(name: 'Reviewer', field_format: 'user', multiple: true, is_for_all: true,
+                                     trackers: Tracker.all, visible: true)
+    { 1 => '3', 3 => '2' }.each do |issue_id, value|
+      CustomValue.create!(customized: Issue.find(issue_id), custom_field: field, value: value)
+    end
+    @request.session[:user_id] = 7 # どのプロジェクトのメンバーでもない
+    assert_not User.find(7).member_of?(@project)
+
+    show(row_field: "cf_#{field.id}", row_group: group.id.to_s, closed_range: 'all')
+
+    assert_select "select#row_field option[value='cf_#{field.id}'][selected]"
+    assert_equal ['3'], row_ids
+    assert_equal [1], card_ids
   end
 end
