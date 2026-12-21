@@ -133,6 +133,6 @@ ja:
   label_personal_kanban_all_notes: すべて見る
   error_personal_kanban_invalid_move: 並べ替えを保存できませんでした。画面を再読み込みしてから、もう一度動かしてください。
   label_personal_kanban_collect_closed: 完了チケットを移動
-  text_personal_kanban_collect_closed_confirmation: "完了したチケット %{count} 件を「%{lane}」へ移します。元の枠と並び順は戻せません。よろしいですか？"
+  text_personal_kanban_collect_closed_confirmation: "完了したチケット %{count} 件を「%{lane}」へ移します。元の枠に戻したい場合は手動で戻してください。よろしいですか？"
   notice_personal_kanban_closed_collected: "完了したチケット %{count} 件を「%{lane}」へ移しました。"
   error_personal_kanban_invalid_collect_closed: 完了したチケットを移せませんでした。画面を再読み込みしてから、もう一度押してください。
