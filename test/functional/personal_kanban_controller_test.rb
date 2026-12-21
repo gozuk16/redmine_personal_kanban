@@ -2003,29 +2003,36 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
 
   # --- 完了したチケットを完了の枠へまとめて移す（設計メモ 4.25） ---
 
-  def test_collect_closed_button_tells_script_url_lane_and_messages
+  # 本体の右上のリンク（a.icon）と同じ形。6.x は SVG のアイコン、5.1 は CSS のアイコン（icon-move）。
+  # 件数はリンクに出さず、確認の文言に出す。0 件のときは hidden で隠し、ドラッグで増えたら JS が出す。
+  def test_collect_closed_link_tells_script_url_lane_and_messages
     Role.find(1).add_permission!(:manage_own_personal_kanban)
     Issue.find(1).update_columns(assigned_to_id: 2)
     create_board
 
     show
 
-    assert_select '.contextual button.personal-kanban-collect-closed[type=button][disabled]' do |buttons|
-      button = buttons.first
-      assert_equal '/projects/ecookbook/personal_kanban/collect_closed', button['data-url']
-      assert_equal 'done', button['data-closed-lane-key']
+    assert_select '.contextual a.icon.icon-move.personal-kanban-collect-closed[href="#"][hidden]' do |links|
+      link = links.first
+      assert_equal '/projects/ecookbook/personal_kanban/collect_closed', link['data-url']
+      assert_equal 'done', link['data-closed-lane-key']
+      assert_equal ::I18n.t(:label_personal_kanban_collect_closed), link.text.strip
+      assert_nil link['data-label']
       # %{count} は JS が件数に置き換える
-      assert_equal ::I18n.t(:button_personal_kanban_collect_closed, lane: '枠done', count: 0), button.text
-      assert_equal ::I18n.t(:button_personal_kanban_collect_closed, lane: '枠done', count: 5),
-                   button['data-label'].sub(/%\{\w+\}/, '5')
       assert_equal ::I18n.t(:text_personal_kanban_collect_closed_confirmation, lane: '枠done', count: 5),
-                   button['data-confirm-message'].sub(/%\{\w+\}/, '5')
-      assert_equal ::I18n.t(:error_personal_kanban_invalid_collect_closed), button['data-error-message']
+                   link['data-confirm-message'].sub(/%\{\w+\}/, '5')
+      assert_equal ::I18n.t(:error_personal_kanban_invalid_collect_closed), link['data-error-message']
+      if Redmine::VERSION::MAJOR >= 6
+        assert_select 'svg use[href$=?]', '#icon--move', 1
+      else
+        assert_select 'svg', 0
+      end
     end
+    assert_select 'button.personal-kanban-collect-closed', 0
   end
 
-  # 並べ替えられる行の、完了の枠の外にある終了済みのカードを数える。完了の枠と、動かせない行のカードは数えない。
-  def test_collect_closed_button_counts_closed_cards_outside_closed_lane_in_movable_rows
+  # 並べ替えられる行の、完了の枠の外にある終了済みのカードがあれば出す。完了の枠と、動かせない行のカードは数えない。
+  def test_collect_closed_link_is_shown_with_closed_cards_outside_closed_lane_in_movable_rows
     Role.find(1).add_permission!(:manage_own_personal_kanban)
     Issue.where(id: [1, 8, 11, 12]).update_all(assigned_to_id: 2)
     Issue.where(id: [8, 11, 12]).update_all(closed_on: Time.current)
@@ -2036,11 +2043,23 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
 
     show(closed_range: 'all')
 
-    assert_select 'button.personal-kanban-collect-closed:not([disabled])',
-                  text: ::I18n.t(:button_personal_kanban_collect_closed, lane: '枠done', count: 2)
+    assert_select 'a.personal-kanban-collect-closed:not([hidden])',
+                  text: ::I18n.t(:label_personal_kanban_collect_closed)
   end
 
-  def test_collect_closed_button_is_hidden_without_movable_row
+  def test_collect_closed_link_is_hidden_when_closed_cards_are_only_in_closed_lane
+    Role.find(1).add_permission!(:manage_own_personal_kanban)
+    Issue.where(id: [1, 12]).update_all(assigned_to_id: 2)
+    Issue.where(id: 12).update_all(closed_on: Time.current)
+    board = create_board
+    place(board, 2, 12, 'done', 1)
+
+    show(closed_range: 'all')
+
+    assert_select 'a.personal-kanban-collect-closed[hidden]', 1
+  end
+
+  def test_collect_closed_link_is_absent_without_movable_row
     Issue.find(1).update_columns(assigned_to_id: 2)
     create_board
 
@@ -2049,7 +2068,7 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_select '.personal-kanban-collect-closed', 0
   end
 
-  def test_collect_closed_button_is_hidden_without_closed_lane
+  def test_collect_closed_link_is_absent_without_closed_lane
     Role.find(1).add_permission!(:manage_own_personal_kanban)
     Issue.find(1).update_columns(assigned_to_id: 2)
     create_board(closed_lane_key: '')
@@ -2059,7 +2078,7 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_select '.personal-kanban-collect-closed', 0
   end
 
-  def test_collect_closed_button_is_hidden_without_board
+  def test_collect_closed_link_is_absent_without_board
     Role.find(1).add_permission!(:manage_own_personal_kanban)
 
     show

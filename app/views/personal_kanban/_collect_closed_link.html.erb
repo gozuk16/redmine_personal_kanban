@@ -1,0 +1,9 @@
+<%# locals: board, lane（完了チケットの枠の名前）, count（移すカードの数）。設計メモ 4.25 %>
+<%# 本体の右上のリンクと同じ形（a.icon）。件数は確認の文言に出す。%{count} は personal_kanban.js が置き換える。
+    0 件のときは隠し、ドラッグで増えたら personal_kanban.js が出す %>
+<%= link_to personal_kanban_icon('move', l(:label_personal_kanban_collect_closed)), '#',
+            class: 'icon icon-move personal-kanban-collect-closed', hidden: count.zero?,
+            data: { url: project_personal_kanban_collect_closed_path(@project),
+                    closed_lane_key: board.closed_lane_key,
+                    confirm_message: l(:text_personal_kanban_collect_closed_confirmation, lane: lane, count: '%{count}'),
+                    error_message: l(:error_personal_kanban_invalid_collect_closed) } %>

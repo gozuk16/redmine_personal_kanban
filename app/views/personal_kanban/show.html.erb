@@ -4,7 +4,7 @@
 <% end %>
 <% html_title l(:label_personal_kanban) %>
 
-<% if @board_view && (collect_closed = personal_kanban_collect_closed_button(@board, @board_view)) %>
+<% if @board_view && (collect_closed = personal_kanban_collect_closed_link(@board, @board_view)) %>
   <div class="contextual"><%= collect_closed %></div>
 <% end %>
 

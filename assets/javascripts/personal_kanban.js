@@ -60,12 +60,16 @@
 
   // 完了したチケットを完了の枠へまとめて移す（設計メモ 4.25）。対象は、並べ替えられる行の、完了の枠の外にある
   // 終了済みのカード。折りたたんで隠したカードも含む（画面の件数と同じ）。
-  function collectClosedButton() {
+  function collectClosedLink() {
     return $('.personal-kanban-collect-closed');
   }
 
-  function closedCards($button) {
-    var closedKey = $button.attr('data-closed-lane-key');
+  // 並べ替えの保存中と、移す要求を送っている間は押せない。保存より先に届くと画面の件数と違う結果になり、
+  // 二度押すと同じ要求を二度送るため。
+  var collectClosedBusy = false;
+
+  function closedCards($link) {
+    var closedKey = $link.attr('data-closed-lane-key');
     return $('.personal-kanban-row.movable .personal-kanban-lane').filter(function () {
       return $(this).attr('data-lane-key') !== closedKey;
     }).find('.personal-kanban-card.closed').map(function () {
@@ -76,28 +80,31 @@
     }).get();
   }
 
-  // ドラッグで件数が変わるので、そのたびに文言と押せるかどうかを直す
+  // ドラッグで対象が増減するので、そのたびに出すかどうかを直す。0 件なら隠す（本体の右上のリンクと同じく、
+  // できない操作は出さない）。
   function renderCollectClosed() {
-    var $button = collectClosedButton();
-    if (!$button.length) return;
-    var count = closedCards($button).length;
-    $button.text($button.attr('data-label').replace('%{count}', count)).prop('disabled', count === 0);
+    var $link = collectClosedLink();
+    if (!$link.length) return;
+    $link.prop('hidden', closedCards($link).length === 0);
   }
 
   // 移したら画面を読み直す。並べていないカードの並び順はサーバーの規則で決まり、結果の通知も flash で出るため。
   function enableCollectClosed() {
-    var $button = collectClosedButton();
-    $button.on('click', function () {
-      var cards = closedCards($button);
-      if (!cards.length || !window.confirm($button.attr('data-confirm-message').replace('%{count}', cards.length))) return;
+    var $link = collectClosedLink();
+    $link.on('click', function (event) {
+      event.preventDefault();
+      if (collectClosedBusy) return;
+      var cards = closedCards($link);
+      if (!cards.length || !window.confirm($link.attr('data-confirm-message').replace('%{count}', cards.length))) return;
       hideError();
-      $button.prop('disabled', true);
-      sendJson($button.attr('data-url'), 'POST', { cards: cards })
+      collectClosedBusy = true;
+      sendJson($link.attr('data-url'), 'POST', { cards: cards })
         .done(function () {
           window.location.reload();
         })
         .fail(function (xhr) {
-          showError(errorMessage($button, xhr));
+          collectClosedBusy = false;
+          showError(errorMessage($link, xhr));
           renderCollectClosed();
         });
     });
@@ -227,9 +234,9 @@
 
         updateCounts($board, $row);
         // 応答を待つ間は動かせない。続けて動かすと、失敗したときに戻す位置がずれるため。
-        // 完了をまとめて移すボタンも止める。保存より先に届くと、画面の件数と違う結果になるため。
+        // 完了をまとめて移すリンクも止める（collectClosedBusy）。
         $lists.sortable('disable');
-        collectClosedButton().prop('disabled', true);
+        collectClosedBusy = true;
         save($board, ui.item)
           .fail(function (xhr) {
             $origin.sortable('cancel');
@@ -238,6 +245,7 @@
           })
           .always(function () {
             $lists.sortable('enable');
+            collectClosedBusy = false;
             renderCollectClosed();
           });
       }
