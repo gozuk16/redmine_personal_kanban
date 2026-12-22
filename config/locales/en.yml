@@ -122,7 +122,8 @@ en:
   label_personal_kanban_closed_range_days: "last %{count} days"
   label_personal_kanban_closed_range_this_week: "this week, starting %{day}"
   label_personal_kanban_closed_range_all: All
-  text_personal_kanban_select_one_issue: Select one issue to show its comments.
+  label_personal_kanban_detail: Issue details
+  label_personal_kanban_close_detail: Close
   text_personal_kanban_start_date_eve: The start date is coming up (by the next working day)
   text_personal_kanban_start_date_today: The start date is today
   text_personal_kanban_start_date_past: The start date has passed, but the issue has not been started

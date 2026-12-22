@@ -2,7 +2,7 @@
 
 require File.expand_path('../test_helper', __dir__)
 
-# コメントのサイドバー（設計メモ 4.12）
+# カードの詳細のパネル（設計メモ 4.12・4.27）。件名・ステータス・担当者・説明と、新しいコメント 10 件
 class PersonalKanbanNotesControllerTest < Redmine::ControllerTest
   tests PersonalKanbanNotesController
 
@@ -32,18 +32,15 @@ class PersonalKanbanNotesControllerTest < Redmine::ControllerTest
     css_select('.personal-kanban-note .wiki').map { |wiki| wiki.text.strip }
   end
 
-  def test_shows_three_newest_notes_by_created_on
-    note('1番目', hours: 1)
-    second = note('2番目', hours: 2)
-    note('3番目', hours: 3)
-    note('4番目', hours: 4)
+  def test_shows_ten_newest_notes_by_created_on
+    notes = (1..11).map { |n| note("#{n}番目", hours: n) }
     # 本文を後から直しても、作成日時の順のまま
-    second.update_columns(updated_on: @base + 10.hours)
+    notes[1].update_columns(updated_on: @base + 20.hours)
 
     show_notes
 
     assert_response :success
-    assert_equal %w[4番目 3番目 2番目], note_texts
+    assert_equal (2..11).map { |n| "#{n}番目" }.reverse, note_texts
   end
 
   def test_skips_journals_without_notes
@@ -119,12 +116,72 @@ class PersonalKanbanNotesControllerTest < Redmine::ControllerTest
     assert_equal %w[本文あり], note_texts
   end
 
-  def test_heading_has_issue_number_linking_to_issue
+  # --- 見出し（番号・件名・ステータス・担当者）と説明 ---
+
+  def test_title_has_issue_number_linking_to_issue_and_subject
     show_notes
 
-    assert_select 'h3', text: 'Comments #3' do
+    assert_select 'h3.personal-kanban-detail-title', text: "#3 #{@issue.subject}" do
       assert_select 'a[href=?]', '/issues/3', text: '#3'
     end
+    assert_select 'h4', text: 'Comments'
+  end
+
+  def test_shows_status_and_assignee
+    @issue.update_columns(assigned_to_id: 3)
+
+    show_notes
+
+    assert_select '.personal-kanban-detail-status', text: "Status: #{@issue.status.name}"
+    assert_select '.personal-kanban-detail-assignee', text: 'Assignee: Dave Lopper' do
+      assert_select 'a.user[href=?]', '/users/3'
+    end
+  end
+
+  def test_group_assignee_is_shown_by_name
+    with_settings issue_group_assignment: '1' do
+      @issue.update_columns(assigned_to_id: 10)
+
+      show_notes
+
+      assert_select '.personal-kanban-detail-assignee', text: 'Assignee: A Team'
+    end
+  end
+
+  def test_unassigned_issue_shows_dash
+    @issue.update_columns(assigned_to_id: nil)
+
+    show_notes
+
+    assert_select '.personal-kanban-detail-assignee', text: 'Assignee: -'
+  end
+
+  def test_description_is_rendered_with_text_formatting_and_can_be_collapsed
+    @issue.update_columns(description: '**説明の強調**')
+
+    with_settings(text_formatting: 'common_mark') { show_notes }
+
+    assert_select 'details.personal-kanban-detail-description[open]' do
+      assert_select 'summary', text: 'Description'
+      assert_select '.wiki strong', text: '説明の強調'
+    end
+  end
+
+  def test_description_is_sanitized
+    @issue.update_columns(description: '<script>alert(2)</script>')
+
+    show_notes
+
+    assert_select '.personal-kanban-detail-description script', 0
+    assert_not_includes response.body, '<script>alert(2)</script>'
+  end
+
+  def test_blank_description_is_not_shown
+    @issue.update_columns(description: " \n")
+
+    show_notes
+
+    assert_select '.personal-kanban-detail-description', 0
   end
 
   def test_links_to_all_notes_on_issue_page
@@ -182,16 +239,14 @@ class PersonalKanbanNotesControllerTest < Redmine::ControllerTest
     assert_select '.badge-private'
   end
 
-  def test_hidden_private_notes_do_not_count_toward_three
+  def test_hidden_private_notes_do_not_count_toward_ten
     Role.find(1).remove_permission!(:view_private_notes)
-    note('1番目', hours: 1)
-    note('2番目', hours: 2)
-    note('3番目', hours: 3)
-    note('非公開', hours: 4, user: User.find(3), private_notes: true)
+    (1..10).each { |n| note("#{n}番目", hours: n) }
+    note('非公開', hours: 11, user: User.find(3), private_notes: true)
 
     show_notes
 
-    assert_equal %w[3番目 2番目 1番目], note_texts
+    assert_equal (1..10).map { |n| "#{n}番目" }.reverse, note_texts
   end
 
   def test_public_note_has_no_private_mark

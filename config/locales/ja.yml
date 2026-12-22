@@ -122,7 +122,8 @@ ja:
   label_personal_kanban_closed_range_days: "直近 %{count} 日"
   label_personal_kanban_closed_range_this_week: "今週・%{day}始まり"
   label_personal_kanban_closed_range_all: すべて
-  text_personal_kanban_select_one_issue: 1件を選ぶとコメントを表示します
+  label_personal_kanban_detail: チケットの詳細
+  label_personal_kanban_close_detail: 閉じる
   text_personal_kanban_start_date_eve: 開始日が近づいています（次の稼働日まで）
   text_personal_kanban_start_date_today: 開始日は今日です
   text_personal_kanban_start_date_past: 開始日を過ぎていますが、まだ着手していません

@@ -1,5 +1,18 @@
-<%# コメントのサイドバーの中身（設計メモ 4.12）。personal_kanban.js が #personal-kanban-notes に入れる %>
-<h3><%= l(:label_comment_plural) %> <%= link_to "##{@issue.id}", issue_path(@issue), class: 'personal-kanban-notes-issue' %></h3>
+<%# カードの詳細のパネルの中身（設計メモ 4.12・4.27）。personal_kanban.js が #personal-kanban-detail に入れる %>
+<h3 class="personal-kanban-detail-title"><%= link_to "##{@issue.id}", issue_path(@issue), class: 'personal-kanban-detail-issue' %> <%= @issue.subject %></h3>
+<p class="personal-kanban-detail-attributes">
+  <span class="personal-kanban-detail-status"><%= l(:field_status) %>: <%= @issue.status.name %></span>
+  <span class="personal-kanban-detail-assignee"><%= l(:field_assigned_to) %>: <%= @issue.assigned_to ? link_to_user(@issue.assigned_to) : '-' %></span>
+</p>
+<% if @issue.description.present? %>
+  <%# 長い説明でコメントが下へ押し出されるときは、閉じられる %>
+  <details class="personal-kanban-detail-description" open>
+    <summary><%= l(:field_description) %></summary>
+    <%# リンクはチケットのプロジェクトを基準にする（既定の @project はボードを表示中のプロジェクト） %>
+    <div class="wiki"><%= textilizable(@issue, :description, project: @issue.project) %></div>
+  </details>
+<% end %>
+<h4><%= l(:label_comment_plural) %></h4>
 <% if @notes.empty? %>
   <p class="nodata"><%= l(:label_no_data) %></p>
 <% else %>
@@ -15,7 +28,6 @@
             <span class="badge badge-private"><%= l(:label_personal_kanban_private_note) %></span>
           <% end %>
         </div>
-        <%# リンクはチケットのプロジェクトを基準にする（既定の @project はボードを表示中のプロジェクト） %>
         <div class="wiki"><%= textilizable(journal, :notes, project: @issue.project) %></div>
       </li>
     <% end %>

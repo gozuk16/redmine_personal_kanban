@@ -1,6 +1,7 @@
 <% content_for :header_tags do %>
   <%= stylesheet_link_tag 'personal_kanban', plugin: 'redmine_personal_kanban' %>
-  <%= javascript_include_tag 'personal_kanban_lane_states', 'personal_kanban_card_move', 'personal_kanban',
+  <%= javascript_include_tag 'personal_kanban_lane_states', 'personal_kanban_card_move', 'personal_kanban_detail',
+                             'personal_kanban',
                              plugin: 'redmine_personal_kanban' %>
 <% end %>
 <% html_title l(:label_personal_kanban) %>
@@ -75,17 +76,17 @@
     <% end %>
   <% end %>
 
-  <% content_for :sidebar do %>
-    <%# コメントのサイドバー（設計メモ 4.12）。選んだカードに合わせて personal_kanban.js が出し分ける %>
-    <%= tag.div id: 'personal-kanban-notes', hidden: true,
+  <%# カードの詳細のパネル（設計メモ 4.27）。右端に重ねて固定する。選んだカードに合わせて personal_kanban.js が出し分ける。
+      サイドバーの外に置くので、6.x でサイドバーを折りたたんでも出る %>
+  <%= tag.aside id: 'personal-kanban-detail', class: 'personal-kanban-detail', hidden: true,
+                aria: { label: l(:label_personal_kanban_detail) },
                 data: { url: project_personal_kanban_issue_notes_path(@project, issue_id: '__ISSUE_ID__') } do %>
-      <%# 1枚を選んだときの見出し（チケットの番号付き）は、読み込む部品が出す %>
-      <div class="personal-kanban-notes-multiple" hidden>
-        <h3><%= l(:label_comment_plural) %></h3>
-        <p><%= l(:text_personal_kanban_select_one_issue) %></p>
-      </div>
-      <div class="personal-kanban-notes-body"></div>
-    <% end %>
+    <%= tag.button '×', type: 'button', class: 'personal-kanban-detail-close',
+                   title: l(:label_personal_kanban_close_detail), aria: { label: l(:label_personal_kanban_close_detail) } %>
+    <div class="personal-kanban-detail-body"></div>
+  <% end %>
+
+  <% content_for :sidebar do %>
     <%= render_sidebar_queries(IssueQuery, @project) %>
   <% end %>
 <% end %>
