@@ -113,6 +113,7 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_response :success
     assert_select 'link[href*=?]', 'personal_kanban'
     assert_select 'script[src*=?]', 'personal_kanban'
+    assert_select 'script[src*=?]', 'personal_kanban_detail'
     assert_select "[data-row-user-id='3'] .personal-kanban-row-name", text: 'Dave Lopper'
     assert_select "[data-row-user-id='3'] [data-lane-key]", 4
     assert_select "[data-row-user-id='3'] [data-lane-key='wip'] .personal-kanban-lane-name", text: '枠wip'
@@ -132,29 +133,37 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     end
   end
 
-  # --- コメントのサイドバー（設計メモ 4.12） ---
+  # --- カードの詳細のパネル（設計メモ 4.12・4.27） ---
 
-  def test_sidebar_has_notes_section_above_queries
+  # 右端に重ねる固定のパネル。サイドバーの外に置き、6.x でサイドバーを折りたたんでも出せるようにする
+  def test_board_has_detail_panel_outside_sidebar
     create_board
 
     show
 
-    assert_select '#sidebar #personal-kanban-notes[hidden]' do |section|
-      assert_equal '/projects/ecookbook/personal_kanban/issues/__ISSUE_ID__/notes', section.first['data-url']
-      # 見出しは、1枚を選んだときは部品が番号付きで出し、複数のときは案内と一緒に出す
-      assert_select '.personal-kanban-notes-multiple[hidden]' do
-        assert_select 'h3', text: 'Comments'
-        assert_select 'p', text: 'Select one issue to show its comments.'
-      end
-      assert_select '.personal-kanban-notes-body:empty'
+    assert_select '#personal-kanban #personal-kanban-detail.personal-kanban-detail[hidden]' do |panel|
+      assert_equal '/projects/ecookbook/personal_kanban/issues/__ISSUE_ID__/notes', panel.first['data-url']
+      assert_equal 'Issue details', panel.first['aria-label']
+      assert_select 'button.personal-kanban-detail-close[type=button][title=Close][aria-label=Close]'
+      assert_select '.personal-kanban-detail-body:empty'
     end
-    assert_select '#sidebar #personal-kanban-notes ~ h3', text: 'Custom queries'
+    assert_select '#sidebar #personal-kanban-detail', 0
+    assert_select '#sidebar h3', text: 'Custom queries'
   end
 
-  def test_sidebar_has_no_notes_section_without_board
+  # パネルは、カードのメニューと一括操作の form の外に置く（パネルの中のリンクを送らない）
+  def test_detail_panel_is_outside_context_menu_form
+    create_board
+
     show
 
-    assert_select '#personal-kanban-notes', 0
+    assert_select 'form[data-cm-url] #personal-kanban-detail', 0
+  end
+
+  def test_board_has_no_detail_panel_without_board
+    show
+
+    assert_select '#personal-kanban-detail', 0
   end
 
   # --- 右クリックのメニュー（設計メモ 4.10） ---

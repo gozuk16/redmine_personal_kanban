@@ -105,8 +105,35 @@
 .personal-kanban-card-placeholder { border: 1px dashed #999; border-radius: 3px; background: #fff; }
 .personal-kanban-row.personal-kanban-dragging .personal-kanban-lane { background: #e8f1fa; border-color: #9fc3e6; }
 
-/* コメントのサイドバー（設計メモ 4.12）。カスタムクエリの一覧の上に、選んだカードのコメントを3件まで出す */
-#personal-kanban-notes { margin-bottom: 1.5em; }
+/* カードの詳細のパネル（設計メモ 4.27）。右端に重ねて固定し、中だけをスクロールする。上端は personal_kanban.js が
+   ヘッダーの下に合わせる（スクロールしたら画面の上端）。本体のコンテキストメニュー（z-index 40）より下に置き、
+   パネルの上でも右クリックのメニューが隠れないようにする。狭い画面（599px 以下）では全幅にする。
+   狭い画面で本体のヘッダーが固定されるときは、その下から出す（personal_kanban.js） */
+.personal-kanban-detail {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 30;
+  box-sizing: border-box; width: 400px; max-width: 100%;
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 0.8em 1em 1em; background: #fff; border-left: 1px solid #d7d7d7;
+  box-shadow: -2px 0 8px rgba(0, 0, 0, 0.12);
+}
+.personal-kanban-detail[hidden] { display: none; }
+/* 本体の狭い画面の表示で、右から出るメニュー（ハンバーガー）を開いている間は、メニューを覆わないよう隠す */
+html.flyout-is-active .personal-kanban-detail { display: none; }
+@media all and (max-width: 599px) {
+  .personal-kanban-detail { width: 100%; border-left: none; }
+}
+.personal-kanban-detail-close {
+  float: right; width: 1.8em; height: 1.8em; margin: -0.3em -0.4em 0 0.5em; padding: 0;
+  border: 1px solid transparent; border-radius: 3px; background: transparent; color: #666;
+  font-size: 1.2em; line-height: 1; cursor: pointer;
+}
+.personal-kanban-detail-close:hover, .personal-kanban-detail-close:focus { border-color: #ccc; background: #f6f7f8; color: #333; }
+.personal-kanban-detail-title { margin: 0 0 0.4em; padding: 0; border: none; font-size: 1.1em; overflow-wrap: anywhere; }
+.personal-kanban-detail-attributes { display: flex; flex-wrap: wrap; gap: 0.2em 1em; margin: 0 0 0.8em; color: #555; font-size: 0.9em; }
+.personal-kanban-detail-description { margin: 0 0 1em; }
+.personal-kanban-detail-description > summary { font-weight: bold; cursor: pointer; }
+.personal-kanban-detail-description .wiki { margin-top: 0.4em; overflow-wrap: anywhere; }
+.personal-kanban-detail h4 { margin: 0 0 0.5em; padding-bottom: 0.2em; border-bottom: 1px solid #ddd; }
 .personal-kanban-notes-list { list-style: none; margin: 0; padding: 0; }
 .personal-kanban-note { margin: 0 0 0.8em; padding-bottom: 0.6em; border-bottom: 1px solid #e4e4e4; }
 .personal-kanban-note-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.5em; font-size: 0.9em; }

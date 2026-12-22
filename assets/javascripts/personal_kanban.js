@@ -345,13 +345,15 @@
     });
   }
 
-  // コメントのサイドバー（設計メモ 4.12）。1枚だけ選んでいればそのチケットのコメントを読み込み、
-  // 複数なら案内を出し、選択がなければ欄を隠す。選択は本体の context_menu.js が document の click で変えるので、
-  // その処理が済んでから（setTimeout）数える。右クリックと「…」ボタンでも選択が変わる。
-  function enableNotes($section) {
-    var $multiple = $section.find('.personal-kanban-notes-multiple');
-    var $body = $section.find('.personal-kanban-notes-body');
-    var shownKey = '';
+  // カードの詳細のパネル（設計メモ 4.27）。1 枚だけ選んでいればそのチケットの詳細を読み込んで右端に出し、
+  // 選択がないか複数なら隠す。開け閉めの判定は PersonalKanbanDetail。選択は本体の context_menu.js が document の
+  // click で変えるので、その処理が済んでから（setTimeout）数える。右クリックと「…」ボタンでも選択が変わる。
+  function enableDetail($panel) {
+    var Detail = window.PersonalKanbanDetail;
+    var $body = $panel.find('.personal-kanban-detail-body');
+    var $main = $('#main');
+    var $header = $('#header');
+    var state = Detail.initialState();
     var request = null;
 
     function cancelRequest() {
@@ -360,9 +362,27 @@
       if (old) old.abort();
     }
 
+    // パネルの上端をヘッダーの下に合わせる（スクロールしたら画面の上端）。本体の狭い画面の表示ではヘッダーが
+    // 画面の上に固定され、パネルの × を覆うので、その下に出す
+    function place() {
+      if ($panel.prop('hidden')) return;
+      var fixedTop = $header.css('position') === 'fixed' ? $header[0].getBoundingClientRect().bottom : 0;
+      $panel.css('top', Detail.panelTop($main.offset().top, $(window).scrollTop(), fixedTop) + 'px');
+    }
+
+    function hide() {
+      cancelRequest();
+      $body.empty();
+      $panel.prop('hidden', true).removeAttr('aria-busy');
+    }
+
     function load(issueId) {
+      cancelRequest();
+      $body.empty();
+      $panel.prop('hidden', false).attr('aria-busy', 'true').scrollTop(0);
+      place();
       var current = request = $.ajax({
-        url: $section.attr('data-url').replace('__ISSUE_ID__', encodeURIComponent(issueId)),
+        url: $panel.attr('data-url').replace('__ISSUE_ID__', encodeURIComponent(issueId)),
         dataType: 'html'
       });
       current
@@ -371,42 +391,57 @@
         })
         .fail(function () {
           if (request !== current) return; // 別のカードを選んで捨てた応答
-          // 読めなかったとき（権限の変更、チケットの移動など）は欄を隠し、次の選択で読み直す
-          shownKey = '';
-          $section.prop('hidden', true);
+          // 読めなかったとき（権限の変更、チケットの移動など）は隠し、次の選択で読み直す
+          state = Detail.failed(state);
+          hide();
         })
         .always(function () {
-          if (request === current) request = null;
+          if (request === current) {
+            request = null;
+            $panel.removeAttr('aria-busy');
+          }
         });
     }
 
-    function refresh() {
+    function refresh(onCard) {
       var ids = $('.personal-kanban-card.context-menu-selection').map(function () {
         return $(this).attr('data-issue-id');
       }).get();
-      var key = ids.join(',');
-      if (key === shownKey) return;
-      shownKey = key;
-      cancelRequest();
-      $body.empty();
-      $section.prop('hidden', ids.length === 0);
-      $multiple.prop('hidden', ids.length < 2);
-      if (ids.length === 1) load(ids[0]);
+      var result = Detail.next(state, { ids: ids, onCard: onCard });
+      state = result.state;
+      if (result.action === 'hide') hide();
+      else if (result.action === 'load') load(result.issueId);
     }
 
-    $(document).on('click contextmenu', function () {
-      setTimeout(refresh, 0);
+    // × と Esc で閉じる。選択はそのまま残す（右クリックのメニューで続けて操作できる）。パネルに隠れたカードは、
+    // 閉じれば操作できる。同じカードをもう一度クリックすれば開く
+    function close() {
+      state = Detail.dismiss(state);
+      hide();
+    }
+
+    $(document).on('click contextmenu', function (event) {
+      var onCard = $(event.target).closest('.personal-kanban-card').length > 0;
+      setTimeout(function () { refresh(onCard); }, 0);
     });
-    // 欄の中のクリック（本文の範囲選択を含む）は、本体の選択の解除に届かせない。届くと欄が消えるため。
+    $(document).on('keydown', function (event) {
+      if ($panel.prop('hidden')) return;
+      if (Detail.closesOnKey({ key: event.key, targetTag: event.target.tagName, editable: event.target.isContentEditable })) {
+        close();
+      }
+    });
+    $(window).on('scroll resize', place);
+    $panel.find('.personal-kanban-detail-close').on('click', close);
+    // パネルの中のクリック（本文の範囲選択を含む）は、本体の選択の解除に届かせない。届くとパネルが消えるため。
     // リンクはそのまま開く。
-    $section.on('click', function (event) {
+    $panel.on('click', function (event) {
       event.stopPropagation();
     });
   }
 
   $(function () {
-    var $notes = $('#personal-kanban-notes');
-    if ($notes.length) enableNotes($notes);
+    var $detail = $('#personal-kanban-detail');
+    if ($detail.length) enableDetail($detail);
 
     var $board = $('.personal-kanban-board');
     if (!$board.length) return;
