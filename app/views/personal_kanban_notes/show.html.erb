@@ -1,5 +1,6 @@
 <%# カードの詳細のパネルの中身（設計メモ 4.12・4.27）。personal_kanban.js が #personal-kanban-detail に入れる %>
-<h3 class="personal-kanban-detail-title"><%= link_to "##{@issue.id}", issue_path(@issue), class: 'personal-kanban-detail-issue' %> <%= @issue.subject %></h3>
+<%# チケット番号、コメントの番号、「すべて見る」は別のタブで開き、ボードとパネルを残す。行き先は同じ Redmine なので rel は付けない（本体の内部リンクと同じ） %>
+<h3 class="personal-kanban-detail-title"><%= link_to "##{@issue.id}", issue_path(@issue), class: 'personal-kanban-detail-issue', target: '_blank' %> <%= @issue.subject %></h3>
 <p class="personal-kanban-detail-attributes">
   <span class="personal-kanban-detail-status"><%= l(:field_status) %>: <%= @issue.status.name %></span>
   <span class="personal-kanban-detail-assignee"><%= l(:field_assigned_to) %>: <%= @issue.assigned_to ? link_to_user(@issue.assigned_to) : '-' %></span>
@@ -21,7 +22,7 @@
       <li class="<%= ['personal-kanban-note', ('private-notes' if journal.private_notes?)].compact.join(' ') %>">
         <div class="personal-kanban-note-header">
           <%= link_to "##{journal.indice}", issue_path(@issue, anchor: "note-#{journal.indice}"),
-                      class: 'personal-kanban-note-link' %>
+                      class: 'personal-kanban-note-link', target: '_blank' %>
           <%= link_to_user journal.user %>
           <span class="personal-kanban-note-time"><%= format_time(journal.created_on) %></span>
           <% if journal.private_notes? %>
@@ -33,4 +34,4 @@
     <% end %>
   </ul>
 <% end %>
-<p class="personal-kanban-notes-all"><%= link_to l(:label_personal_kanban_all_notes), issue_path(@issue) %></p>
+<p class="personal-kanban-notes-all"><%= link_to l(:label_personal_kanban_all_notes), issue_path(@issue), target: '_blank' %></p>
