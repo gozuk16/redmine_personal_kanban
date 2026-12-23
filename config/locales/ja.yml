@@ -117,6 +117,9 @@ ja:
   text_personal_kanban_board_not_configured: ボードはまだ設定されていません。
   text_personal_kanban_board_source: "%{project}のボード設定を使っています。"
   text_personal_kanban_over_limit: "チケットが %{count} 件を超えたため、%{count} 件だけを表示しています。フィルターで絞り込んでください。"
+  label_personal_kanban_updated_today: 今日
+  label_personal_kanban_updated_yesterday: 昨日
+  text_personal_kanban_updated_on: "更新日時: %{time}"
   text_personal_kanban_issue_count_html: "検索結果: %{number} 件"
   text_personal_kanban_filter_issue_count_html: "（行のグループと終了済みのチケットで絞る前は %{number} 件）"
   label_personal_kanban_issue_limit: チケットの件数の上限

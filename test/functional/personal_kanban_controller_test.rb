@@ -138,6 +138,59 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     end
   end
 
+  # --- 今日・昨日に更新されたチケットの印（設計メモ 4.30） ---
+
+  # 東京の 2026-12-23（水）10:00。2: 今日、3: 昨日、5: おととい、8: 今日に終了
+  def show_recent_updates
+    User.find(2).pref.update!(time_zone: 'Tokyo')
+    create_board
+    travel_to(Time.utc(2026, 12, 23, 1, 0)) do
+      Issue.where(id: 2).update_all(updated_on: Time.utc(2026, 12, 23, 0, 30))
+      Issue.where(id: 3).update_all(updated_on: Time.utc(2026, 12, 22, 3, 0))
+      Issue.where(id: 5).update_all(updated_on: Time.utc(2026, 12, 21, 3, 0))
+      Issue.where(id: 8).update_all(updated_on: Time.utc(2026, 12, 22, 16, 0))
+      show(closed_range: 'all')
+    end
+  end
+
+  def test_card_updated_today_or_yesterday_has_badge_and_class
+    show_recent_updates
+
+    assert_select ".personal-kanban-card.personal-kanban-updated-today[data-issue-id='2']" do
+      assert_select '.personal-kanban-card-header .issue-id + .personal-kanban-updated-badge',
+                    text: 'Today'
+      assert_select '.personal-kanban-updated-badge[title=?]', 'Updated: 12/23/2026 09:30 AM'
+    end
+    assert_select ".personal-kanban-card.personal-kanban-updated-yesterday[data-issue-id='3']" do
+      assert_select '.personal-kanban-updated-badge', text: 'Yesterday'
+    end
+  end
+
+  def test_card_updated_before_yesterday_has_no_mark
+    show_recent_updates
+
+    assert_select ".personal-kanban-card[data-issue-id='5']" do
+      assert_select '.personal-kanban-updated-badge', 0
+    end
+    assert_select ".personal-kanban-card[data-issue-id='5'][class*='personal-kanban-updated']", 0
+  end
+
+  def test_closed_card_also_has_mark
+    show_recent_updates
+
+    assert_select ".personal-kanban-card.closed.personal-kanban-updated-today[data-issue-id='8']" do
+      assert_select '.personal-kanban-updated-badge', text: 'Today'
+    end
+  end
+
+  def test_updated_badge_is_in_japanese
+    User.find(2).update!(language: 'ja')
+    show_recent_updates
+
+    assert_select ".personal-kanban-card[data-issue-id='2'] .personal-kanban-updated-badge", text: '今日'
+    assert_select ".personal-kanban-card[data-issue-id='3'] .personal-kanban-updated-badge", text: '昨日'
+  end
+
   # --- カードの詳細のパネル（設計メモ 4.12・4.27） ---
 
   # 右端に重ねる固定のパネル。サイドバーの外に置き、6.x でサイドバーを折りたたんでも出せるようにする

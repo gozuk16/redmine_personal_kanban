@@ -39,6 +39,19 @@ module PersonalKanbanHelper
     @personal_kanban_date_urgency ||= RedminePersonalKanban::DateUrgency.new(User.current.today)
   end
 
+  # 今日・昨日に更新されたチケットの印（設計メモ 4.30）。:today・:yesterday か nil。
+  def personal_kanban_recent_update(issue)
+    @personal_kanban_recent_update ||= RedminePersonalKanban::RecentUpdate.new(User.current)
+    @personal_kanban_recent_update.state(issue.updated_on)
+  end
+
+  # 見出しの番号の後ろに出すバッジ。マウスを載せると更新日時が出る。
+  def personal_kanban_recent_update_badge(issue, state)
+    tag.span(l(:"label_personal_kanban_updated_#{state}"), class: 'personal-kanban-updated-badge',
+                                                           title: l(:text_personal_kanban_updated_on,
+                                                                    time: format_time(issue.updated_on)))
+  end
+
   # 表示項目（カードの項目の設定。設計メモ 4.14）のうちカードに並べるもの。
   # 常に出す ID・件名・ステータスと、行の見出しと重なる「行にする項目」は出さない。
   def personal_kanban_card_columns(query, row_field)

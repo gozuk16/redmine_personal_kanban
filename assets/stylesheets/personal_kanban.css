@@ -37,9 +37,12 @@
    「縮める率 × 元のカードの大きさ + 1px」になるように、1px から縮める率を引いた分を足す（例: 0.85em + 0.15px） */
 .personal-kanban-card { background: #fff; border: 1px solid #d7d7d7; border-left: 4px solid var(--pk-status-color, #a0a0a0); border-radius: 3px; padding: 0.3em 0.5em; font-size: calc(0.9em + 1px); }
 .personal-kanban-card.closed { border-left-color: var(--pk-status-color, #6cb36c); }
-.personal-kanban-card-header { display: flex; justify-content: space-between; gap: 0.5em; }
+/* 番号、今日・昨日のバッジ、ステータスのバッジを、上下の真ん中で横一列にそろえる */
+.personal-kanban-card-header { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; }
 /* ヘッダーのステータスは、文字と枠線をカードの左端と同じステータスの色にする（本体の badge-status-open と同じ見せ方）。
    角の丸みは 5.1・6.x の本体の .badge（2px）より少しだけ大きい 3px にそろえる */
+/* 本体の .badge は position: relative と bottom（5.1 は 2px、6.x は 4px）で上にずらす。カードの中ではずらさない */
+.personal-kanban-card .status.badge { position: static; }
 .personal-kanban-card .status.badge { color: var(--pk-status-color, #a0a0a0); border: 1px solid var(--pk-status-color, #a0a0a0); border-radius: 3px; }
 /* ステータスの文字の大きさは本体の .badge が決める（5.1 は 10px、6.x は 0.6875rem = 11px）。どちらも 1px 大きくする。
    6.x は「…」のメニューを SVG のアイコンで描くので、それがあるかで見分ける */
@@ -47,6 +50,15 @@
 .personal-kanban-card-actions:has(svg) .status.badge { font-size: calc(0.6875rem + 1px); }
 .personal-kanban-card.closed .status.badge { color: var(--pk-status-color, #6cb36c); border-color: var(--pk-status-color, #6cb36c); }
 .personal-kanban-card-actions { display: inline-flex; align-items: center; gap: 0.3em; }
+/* 今日・昨日に更新されたチケットの印（設計メモ 4.30）。背景を薄い青にし（今日は少し濃い）、番号の後ろにバッジを出す。
+   バッジは今日が青の塗り、昨日が青の枠。開始日・期日（黄土・橙・赤）、終了（緑）と重ならない青にする。
+   選んだカードの青地（本体の .context-menu-selection。!important）では背景の色は消え、バッジは白の枠にする */
+.personal-kanban-card.personal-kanban-updated-today { background: #e8f1fb; }
+.personal-kanban-card.personal-kanban-updated-yesterday { background: #f3f7fc; }
+.personal-kanban-updated-badge { margin-right: auto; padding: 0 6px; border: 1px solid #3b7fc4; border-radius: 9px; font-size: calc(0.8em + 0.2px); font-weight: bold; line-height: 1.4; white-space: nowrap; align-self: center; }
+.personal-kanban-updated-today .personal-kanban-updated-badge { background: #3b7fc4; color: #fff; }
+.personal-kanban-updated-yesterday .personal-kanban-updated-badge { background: #fff; color: #3b7fc4; }
+.personal-kanban-card.context-menu-selection .personal-kanban-updated-badge { background: transparent; color: inherit; border-color: currentColor; }
 /* 右クリックのメニュー（設計メモ 4.10）。選択したカードは本体の .context-menu-selection で青地に白文字になる。
    カードの項目は自分で色を持つので、白文字にそろえて読めるようにする */
 .personal-kanban-card.context-menu-selection .personal-kanban-card-field,
