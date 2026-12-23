@@ -117,6 +117,8 @@ en:
   text_personal_kanban_board_not_configured: The board is not configured yet.
   text_personal_kanban_board_source: "This project uses the board settings of %{project}."
   text_personal_kanban_over_limit: "More than %{count} issues match. Only %{count} issues are shown. Narrow down the issues with filters."
+  label_personal_kanban_issue_limit: Maximum number of issues
+  text_personal_kanban_issue_limit_hint: "The maximum number of issues shown on the board (%{min} to %{max}). It counts issues after the filters, the rows of group and the closed issues option; beyond it, issues up to the limit are shown in the order of the query (newest first by default) with a warning. Leave it blank to use %{standard}. A higher limit makes the board slower to open."
   label_personal_kanban_closed_issues: Closed issues
   label_personal_kanban_closed_range_board: "Board range (%{range})"
   label_personal_kanban_closed_range_days: "last %{count} days"

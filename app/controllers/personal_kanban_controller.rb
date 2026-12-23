@@ -2,7 +2,6 @@
 
 # ボードの表示（設計メモ 4.5・4.6）。チケットの絞り込みは本体の IssueQuery をそのまま使う。
 class PersonalKanbanController < ApplicationController
-  ISSUE_LIMIT = 500
   # URL の条件に数えないパラメータ（設計メモ 4.11・4.14）。ボード画面だけの選択と、ボードでは効かない表示項目（c）。
   NON_CONDITION_PARAMS = %w[row_field row_group closed_range c].freeze
 
@@ -17,8 +16,9 @@ class PersonalKanbanController < ApplicationController
   helper :personal_kanban_card_fields
   helper :personal_kanban_footer
 
+  # 件数の上限（設計メモ 4.28）。全体設定で変えられる。
   def self.issue_limit
-    ISSUE_LIMIT
+    RedminePersonalKanban::IssueLimit.value
   end
 
   def show

@@ -1022,6 +1022,20 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_equal 2, card_ids.size
   end
 
+  # 上限は全体設定で変えられる（設計メモ 4.28）。設定の下限（100）より少ないチケットで確かめるため、
+  # 範囲の判定だけを外して読む。
+  def test_limit_from_global_setting_is_used_for_cards_and_warning
+    create_board
+    RedminePersonalKanban::IssueLimit.stubs(:range).returns(1..5000)
+
+    with_settings plugin_redmine_personal_kanban: { 'issue_limit' => '2' } do
+      show
+    end
+
+    assert_select '.personal-kanban-over-limit', text: /2/
+    assert_equal 2, card_ids.size
+  end
+
   def test_no_warning_within_limit
     create_board
 

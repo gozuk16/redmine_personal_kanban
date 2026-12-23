@@ -209,4 +209,21 @@ class PersonalKanbanPluginSettingsTest < Redmine::ControllerTest
       assert_equal value, Setting.plugin_redmine_personal_kanban['row_group']
     end
   end
+
+  # --- 件数の上限（設計メモ 4.28） ---
+
+  def test_settings_page_shows_issue_limit_with_default_as_placeholder
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+
+    assert_select 'input[type=number][name=?][min="100"][max="5000"][placeholder="500"]', 'settings[issue_limit]'
+    assert_select 'input[name=?]:not([value])', 'settings[issue_limit]'
+  end
+
+  def test_saved_issue_limit_is_shown
+    post :plugin, params: { id: 'redmine_personal_kanban', settings: { issue_limit: '1200' } }
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+
+    assert_equal '1200', Setting.plugin_redmine_personal_kanban['issue_limit']
+    assert_select 'input[name=?][value="1200"]', 'settings[issue_limit]'
+  end
 end
