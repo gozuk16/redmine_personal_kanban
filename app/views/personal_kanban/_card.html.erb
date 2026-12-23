@@ -1,11 +1,16 @@
 <%# locals: issue, columns（カードに出す表示項目。ID・件名・ステータスは常に出す） %>
 <%# 本体の issue.css_classes は使わない。"issue" が入り、チケット画面の背景色が当たるため %>
 <%# hascontextmenu と表示しない ids[] は、本体の右クリックのメニュー用（設計メモ 4.10） %>
+<%# 今日・昨日に更新されたチケットは、背景の色（class）と見出しのバッジで示す（設計メモ 4.30） %>
+<% recent_update = personal_kanban_recent_update(issue) %>
 <div class="<%= ['personal-kanban-card', 'hascontextmenu', "status-#{issue.status_id}", "priority-#{issue.priority_id}",
-                 ('closed' if issue.closed?)].compact.join(' ') %>" data-issue-id="<%= issue.id %>"
+                 ('closed' if issue.closed?),
+                 ("personal-kanban-updated-#{recent_update}" if recent_update)].compact.join(' ') %>"
+     data-issue-id="<%= issue.id %>"
      <% if (style = personal_kanban_status_color_style(issue)) %>style="<%= style %>"<% end %>>
   <div class="personal-kanban-card-header">
     <%= link_to "##{issue.id}", issue_path(issue), class: 'issue-id' %>
+    <%= personal_kanban_recent_update_badge(issue, recent_update) if recent_update %>
     <span class="personal-kanban-card-actions">
       <span class="status badge"><%= issue.status.name %></span>
       <%= link_to_context_menu %>
