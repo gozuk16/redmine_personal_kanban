@@ -192,6 +192,34 @@ class PersonalKanbanNotesControllerTest < Redmine::ControllerTest
     assert_select '.personal-kanban-notes-all a[href=?]', '/issues/3', text: 'See all'
   end
 
+  # チケット番号、コメントの番号、「すべて見る」は別のタブで開く。ボードとパネルを残したまま読めるように（設計メモ 4.27）。
+  # 行き先はどれも同じ Redmine の画面なので、本体の内部リンク（ヘルプの「詳細」など）と同じく rel は付けない
+  def test_issue_note_and_all_notes_links_open_in_new_tab
+    note('本文', hours: 1)
+
+    show_notes
+
+    assert_select '.personal-kanban-detail-title a[href=?][target=_blank]', '/issues/3', text: '#3'
+    assert_select '.personal-kanban-note-header a[href=?][target=_blank]', '/issues/3#note-1', text: '#1'
+    assert_select '.personal-kanban-notes-all a[href=?][target=_blank]', '/issues/3', text: 'See all'
+    assert_select 'a[rel]', 0
+  end
+
+  # 担当者・コメントを書いた人の名前と、説明・コメントの本文の中のリンクは、今のタブで開く
+  def test_other_links_in_panel_open_in_same_tab
+    @issue.update_columns(assigned_to_id: 3, description: 'See #1')
+    note('Related to #2', hours: 1)
+
+    show_notes
+
+    assert_select '.personal-kanban-detail-assignee a.user', text: 'Dave Lopper'
+    assert_select '.personal-kanban-note-header a.user', text: 'John Smith'
+    assert_select '.personal-kanban-detail-description .wiki a.issue[href=?]', '/issues/1'
+    assert_select '.personal-kanban-note .wiki a.issue[href=?]', '/issues/2'
+    assert_select '.personal-kanban-detail-assignee a[target], .personal-kanban-note-header a.user[target]', 0
+    assert_select '.wiki a[target]', 0
+  end
+
   def test_says_no_data_without_notes
     show_notes
 
