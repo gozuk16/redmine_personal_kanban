@@ -12,8 +12,10 @@ Redmine::Plugin.register :redmine_personal_kanban do
   # card_columns_mode が custom なら card_columns（カードの項目の名前の配列）を使う（RedminePersonalKanban::CardColumns）。
   # row_field は行にする項目の既定値（RedminePersonalKanban::RowField）。nil なら担当者。
   # row_group は行のグループの既定値（RedminePersonalKanban::RowGroup）。nil なら絞らない。
+  # issue_limit はボードに出すチケットの件数の上限（RedminePersonalKanban::IssueLimit）。nil なら 500 件。
   settings default: { 'status_colors' => {}, 'default_template' => nil,
-                      'card_columns_mode' => nil, 'card_columns' => nil, 'row_field' => nil, 'row_group' => nil },
+                      'card_columns_mode' => nil, 'card_columns' => nil, 'row_field' => nil, 'row_group' => nil,
+                      'issue_limit' => nil },
            partial: 'settings/personal_kanban_settings'
 
   project_module :personal_kanban do

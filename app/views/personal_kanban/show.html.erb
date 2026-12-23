@@ -38,6 +38,16 @@
   <%= error_messages_for 'query' %>
 
   <% if @board_view %>
+    <%# 検索結果の件数（設計メモ 4.29）。フィルターだけの件数は、ボードの条件で減ったときだけ出す %>
+    <p class="personal-kanban-issue-count">
+      <%= t(:text_personal_kanban_issue_count_html,
+            number: tag.span(number_with_delimiter(@board_issue_count), class: 'personal-kanban-issue-count-board')) %>
+      <% if @filter_issue_count != @board_issue_count %>
+        <%= t(:text_personal_kanban_filter_issue_count_html,
+              number: tag.span(number_with_delimiter(@filter_issue_count),
+                              class: 'personal-kanban-issue-count-filter')) %>
+      <% end %>
+    </p>
     <% if @over_limit %>
       <p class="warning personal-kanban-over-limit">
         <%= l(:text_personal_kanban_over_limit, count: PersonalKanbanController.issue_limit) %>

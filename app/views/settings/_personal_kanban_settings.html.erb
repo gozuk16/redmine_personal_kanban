@@ -102,6 +102,21 @@
   </p>
 </fieldset>
 
+<%# ボードに出すチケットの件数の上限（設計メモ 4.28）。空欄なら既定の件数 %>
+<fieldset class="box">
+  <legend><%= l(:label_personal_kanban_issue_limit) %></legend>
+  <p><em class="info"><%= l(:text_personal_kanban_issue_limit_hint, min: RedminePersonalKanban::IssueLimit::RANGE.min,
+                            max: RedminePersonalKanban::IssueLimit::RANGE.max,
+                            standard: RedminePersonalKanban::IssueLimit::DEFAULT) %></em></p>
+  <p>
+    <label for="settings_issue_limit"><%= l(:label_personal_kanban_issue_limit) %></label>
+    <%= number_field_tag 'settings[issue_limit]', settings['issue_limit'].presence,
+                         min: RedminePersonalKanban::IssueLimit::RANGE.min,
+                         max: RedminePersonalKanban::IssueLimit::RANGE.max, step: 1,
+                         placeholder: RedminePersonalKanban::IssueLimit::DEFAULT, id: 'settings_issue_limit' %>
+  </p>
+</fieldset>
+
 <%# カードの項目の全体の初期値（設計メモ 4.14）。プロジェクトとその親に設定がないときに使う %>
 <% card_columns_custom = settings['card_columns_mode'] == RedminePersonalKanban::CardColumns::GLOBAL_CUSTOM %>
 <% card_columns = RedminePersonalKanban::CardColumns.resolve_global %>

@@ -2,7 +2,6 @@
 
 # ボードの表示（設計メモ 4.5・4.6）。チケットの絞り込みは本体の IssueQuery をそのまま使う。
 class PersonalKanbanController < ApplicationController
-  ISSUE_LIMIT = 500
   # URL の条件に数えないパラメータ（設計メモ 4.11・4.14）。ボード画面だけの選択と、ボードでは効かない表示項目（c）。
   NON_CONDITION_PARAMS = %w[row_field row_group closed_range c].freeze
 
@@ -17,8 +16,9 @@ class PersonalKanbanController < ApplicationController
   helper :personal_kanban_card_fields
   helper :personal_kanban_footer
 
+  # 件数の上限（設計メモ 4.28）。全体設定で変えられる。
   def self.issue_limit
-    ISSUE_LIMIT
+    RedminePersonalKanban::IssueLimit.value
   end
 
   def show
@@ -111,8 +111,12 @@ class PersonalKanbanController < ApplicationController
   # 行のグループで絞らないときも、読み方を 1 つにするため同じにする（速さは変わらない）。
   def board_issues
     limit = self.class.issue_limit
-    ids = @query.issue_ids(limit: limit + 1, conditions: board_conditions)
+    conditions = board_conditions
+    ids = @query.issue_ids(limit: limit + 1, conditions: conditions)
     @over_limit = ids.size > limit
+    # 検索結果の件数（設計メモ 4.29）
+    @board_issue_count, @filter_issue_count =
+      RedminePersonalKanban::IssueCount.counts(@query, conditions, ids, over_limit: @over_limit)
     return [] if ids.empty?
 
     # トラッカーはカードのフッター（設計メモ 4.18）と、行にするカスタムフィールドを見られるかの判定に使う

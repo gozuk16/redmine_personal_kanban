@@ -1022,6 +1022,78 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_equal 2, card_ids.size
   end
 
+  # 上限は全体設定で変えられる（設計メモ 4.28）。設定の下限（100）より少ないチケットで確かめるため、
+  # 範囲の判定だけを外して読む。
+  def test_limit_from_global_setting_is_used_for_cards_and_warning
+    create_board
+    RedminePersonalKanban::IssueLimit.stubs(:range).returns(1..5000)
+
+    with_settings plugin_redmine_personal_kanban: { 'issue_limit' => '2' } do
+      show
+    end
+
+    assert_select '.personal-kanban-over-limit', text: /2/
+    assert_equal 2, card_ids.size
+  end
+
+  # --- 検索結果の件数（設計メモ 4.29） ---
+
+  def visible_issue_count
+    Issue.visible(User.find(2)).where(project_id: @project.self_and_descendants.ids).count
+  end
+
+  # ボードの条件（フィルター・行のグループ・終了済みのチケット）で絞った件数と、フィルターだけの件数を出す
+  def test_issue_count_shows_board_count_and_filter_only_count
+    show_closed_on_wednesday
+
+    assert_select '.personal-kanban-issue-count-board', text: card_ids.uniq.size.to_s
+    assert_select '.personal-kanban-issue-count-filter', text: visible_issue_count.to_s
+    assert_operator card_ids.uniq.size, :<, visible_issue_count
+  end
+
+  def test_issue_count_without_filter_only_count_when_counts_are_same
+    show_closed_on_wednesday(closed_range: 'all')
+
+    assert_select '.personal-kanban-issue-count-board', text: visible_issue_count.to_s
+    assert_select '.personal-kanban-issue-count-filter', 0
+  end
+
+  # 上限を超えても、件数は上限で切る前の数
+  def test_issue_count_is_counted_before_limit
+    create_board
+    PersonalKanbanController.stubs(:issue_limit).returns(2)
+
+    show(closed_range: 'all')
+
+    assert_select '.personal-kanban-over-limit'
+    assert_equal 2, card_ids.uniq.size
+    assert_select '.personal-kanban-issue-count-board', text: visible_issue_count.to_s
+  end
+
+  def test_issue_count_counts_issues_after_row_group
+    create_board
+    group = selection_group # dlopper（3）
+    Issue.where(project_id: [1, 3]).update_all(assigned_to_id: 2)
+    Issue.where(id: [1, 3]).update_all(assigned_to_id: 3)
+
+    show(row_group: group.id.to_s, closed_range: 'all')
+
+    assert_select '.personal-kanban-issue-count-board', text: '2'
+    assert_select '.personal-kanban-issue-count-filter', text: visible_issue_count.to_s
+  end
+
+  # 区切りは本体のロケールの書式（5.1 の英語は区切りなし）
+  def test_issue_count_is_formatted_with_delimiter_of_locale
+    User.find(2).update!(language: 'ja')
+    create_board
+    RedminePersonalKanban::IssueCount.stubs(:counts).returns([12_345, 67_890])
+
+    show
+
+    assert_select '.personal-kanban-issue-count-board', text: '12,345'
+    assert_select '.personal-kanban-issue-count-filter', text: '67,890'
+  end
+
   def test_no_warning_within_limit
     create_board
 
