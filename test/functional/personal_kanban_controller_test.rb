@@ -20,6 +20,11 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     @request.session[:user_id] = 2 # jsmith: project 1 の Manager
   end
 
+  # 日本語の利用者で開いたテストのあと、要求で切り替わった言語が、後に続く単体テストに残らないようにする
+  def teardown
+    ::I18n.locale = ::I18n.default_locale
+  end
+
   def create_board(project = @project, **attrs)
     PersonalKanbanBoard.create!({
       project: project, columns_count: 2,
