@@ -91,7 +91,7 @@ ja:
   label_personal_kanban_unassigned: 未割り当て
   label_personal_kanban_collapse_lane: 折りたたむ
   label_personal_kanban_expand_lane: 広げる
-  label_personal_kanban_more_cards: "ほか %{number} 件"
+  label_personal_kanban_more_cards: "ほか %{count} 件"
   label_personal_kanban_period: 期間
   label_personal_kanban_period_separator: "〜"
   label_personal_kanban_hours: 予実
