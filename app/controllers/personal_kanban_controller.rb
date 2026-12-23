@@ -111,8 +111,12 @@ class PersonalKanbanController < ApplicationController
   # 行のグループで絞らないときも、読み方を 1 つにするため同じにする（速さは変わらない）。
   def board_issues
     limit = self.class.issue_limit
-    ids = @query.issue_ids(limit: limit + 1, conditions: board_conditions)
+    conditions = board_conditions
+    ids = @query.issue_ids(limit: limit + 1, conditions: conditions)
     @over_limit = ids.size > limit
+    # 検索結果の件数（設計メモ 4.29）
+    @board_issue_count, @filter_issue_count =
+      RedminePersonalKanban::IssueCount.counts(@query, conditions, ids, over_limit: @over_limit)
     return [] if ids.empty?
 
     # トラッカーはカードのフッター（設計メモ 4.18）と、行にするカスタムフィールドを見られるかの判定に使う

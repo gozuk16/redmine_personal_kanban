@@ -4,6 +4,7 @@
 .personal-kanban-lane-grid > label { float: left; width: 175px; margin-left: -180px; text-align: right; font-weight: bold; }
 .personal-kanban-lane-grid th { text-align: right; padding-right: 0.5em; font-weight: normal; white-space: nowrap; }
 .personal-kanban-board-source { margin: 0.5em 0; }
+.personal-kanban-issue-count { margin: 0.5em 0; }
 /* 全体設定のステータスの色の見本（カードの左端の色） */
 .personal-kanban-status-color-sample { display: inline-block; width: 4px; height: 1.6em; margin-left: 0.5em; vertical-align: middle; border-radius: 1px; }
 

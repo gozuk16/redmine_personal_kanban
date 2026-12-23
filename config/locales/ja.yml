@@ -91,7 +91,7 @@ ja:
   label_personal_kanban_unassigned: 未割り当て
   label_personal_kanban_collapse_lane: 折りたたむ
   label_personal_kanban_expand_lane: 広げる
-  label_personal_kanban_more_cards: "ほか %{count} 件"
+  label_personal_kanban_more_cards: "ほか %{number} 件"
   label_personal_kanban_period: 期間
   label_personal_kanban_period_separator: "〜"
   label_personal_kanban_hours: 予実
@@ -117,6 +117,8 @@ ja:
   text_personal_kanban_board_not_configured: ボードはまだ設定されていません。
   text_personal_kanban_board_source: "%{project}のボード設定を使っています。"
   text_personal_kanban_over_limit: "チケットが %{count} 件を超えたため、%{count} 件だけを表示しています。フィルターで絞り込んでください。"
+  text_personal_kanban_issue_count_html: "検索結果: %{number} 件"
+  text_personal_kanban_filter_issue_count_html: "（行のグループと終了済みのチケットで絞る前は %{number} 件）"
   label_personal_kanban_issue_limit: チケットの件数の上限
   text_personal_kanban_issue_limit_hint: "ボード画面に出すチケットの件数の上限です（%{min}〜%{max} 件）。フィルター・行のグループ・終了済みのチケットで絞った後の件数で数え、超えたらクエリの並び順（既定は ID の新しい順）で上限まで出して警告します。空欄なら %{standard} 件です。上げるほど、画面を開くのに時間がかかります。"
   label_personal_kanban_closed_issues: 終了済みのチケット
