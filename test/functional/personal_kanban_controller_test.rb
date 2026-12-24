@@ -191,6 +191,77 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_select ".personal-kanban-card[data-issue-id='3'] .personal-kanban-updated-badge", text: '昨日'
   end
 
+  # 作業時間の日付（spent_on）が今日・昨日のチケットにも印を付ける（設計メモ 4.30。ユーザー要望 2026-12-24）。
+  # 1: 更新は古いが今日の作業時間がある、3: 昨日の更新と今日の作業時間、7: 昨日の作業時間だけ
+  def show_recent_time_entries
+    log_recent_time_entries
+    show_recent_updates
+  end
+
+  def log_recent_time_entries
+    # fixtures の更新日時は実際の今からの相対なので、おとといより前に固定する
+    Issue.where(id: [1, 7]).update_all(updated_on: Time.utc(2026, 12, 1))
+    TimeEntry.generate!(issue: Issue.find(1), spent_on: Date.new(2026, 12, 23), hours: 1)
+    TimeEntry.generate!(issue: Issue.find(3), spent_on: Date.new(2026, 12, 23), hours: 1)
+    TimeEntry.generate!(issue: Issue.find(7), spent_on: Date.new(2026, 12, 22), hours: 1)
+  end
+
+  def test_card_with_time_entry_today_or_yesterday_has_badge
+    show_recent_time_entries
+
+    assert_select ".personal-kanban-card.personal-kanban-updated-today[data-issue-id='1']" do
+      assert_select '.personal-kanban-updated-badge', text: 'Today' do |badge|
+        assert_equal "Updated: 12/01/2026 09:00 AM\nTime logged on: 12/23/2026", badge.first['title']
+      end
+    end
+    assert_select ".personal-kanban-card.personal-kanban-updated-today[data-issue-id='3']" do
+      assert_select '.personal-kanban-updated-badge', text: 'Today'
+    end
+    assert_select ".personal-kanban-card.personal-kanban-updated-yesterday[data-issue-id='7']" do
+      assert_select '.personal-kanban-updated-badge', text: 'Yesterday'
+    end
+  end
+
+  # 更新日時だけで付いた印は、マウスを載せても作業時間の行を出さない
+  def test_badge_title_has_no_time_entry_line_without_time_entry
+    show_recent_time_entries
+
+    assert_select ".personal-kanban-card[data-issue-id='2'] .personal-kanban-updated-badge[title=?]",
+                  'Updated: 12/23/2026 09:30 AM'
+  end
+
+  def test_time_entry_mark_is_in_japanese
+    User.find(2).update!(language: 'ja')
+    show_recent_time_entries
+
+    assert_select ".personal-kanban-card[data-issue-id='1'] .personal-kanban-updated-badge[title*=?]",
+                  '作業時間の日付: 2026/12/23'
+  end
+
+  # 作業時間を見る権限がなければ、作業時間で印は付かない（作業時間があることが分からないように）
+  def test_time_entry_does_not_mark_card_without_view_time_entries
+    Role.find(1).remove_permission!(:view_time_entries)
+    show_recent_time_entries
+
+    assert_select ".personal-kanban-card[data-issue-id='1']"
+    assert_select ".personal-kanban-card[data-issue-id='1'] .personal-kanban-updated-badge", 0
+    assert_select ".personal-kanban-card.personal-kanban-updated-yesterday[data-issue-id='3']"
+  end
+
+  # 印のための作業時間はカードごとに読まず、1 回で読む（上限の 5,000 件でも BATCH_SIZE 件ずつ）。
+  # 表示項目の作業時間（本体がまとめて読む）は数えないよう、spent_on を見るものだけを数える
+  def test_time_entries_for_marks_are_read_at_once
+    count = 0
+    counter = lambda do |*, payload|
+      count += 1 if payload[:sql].match?(/FROM\W+time_entries\W.*spent_on/im) && payload[:name] != 'SCHEMA'
+    end
+    log_recent_time_entries
+    ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { show_recent_updates }
+
+    assert_operator card_ids.size, :>, 3
+    assert_equal 1, count
+  end
+
   # --- カードの詳細のパネル（設計メモ 4.12・4.27） ---
 
   # 右端に重ねる固定のパネル。サイドバーの外に置き、6.x でサイドバーを折りたたんでも出せるようにする

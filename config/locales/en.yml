@@ -120,6 +120,7 @@ en:
   label_personal_kanban_updated_today: Today
   label_personal_kanban_updated_yesterday: Yesterday
   text_personal_kanban_updated_on: "Updated: %{time}"
+  text_personal_kanban_time_logged_on: "Time logged on: %{date}"
   text_personal_kanban_issue_count_html: "Issues found: %{number}"
   text_personal_kanban_filter_issue_count_html: "(%{number} before narrowing down by the rows of group and the closed issues option)"
   label_personal_kanban_issue_limit: Maximum number of issues
