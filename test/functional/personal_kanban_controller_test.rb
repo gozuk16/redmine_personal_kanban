@@ -192,7 +192,8 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
   end
 
   # 作業時間の日付（spent_on）が今日・昨日のチケットにも印を付ける（設計メモ 4.30。ユーザー要望 2026-12-24）。
-  # 1: 更新は古いが今日の作業時間がある、3: 昨日の更新と今日の作業時間、7: 昨日の作業時間だけ
+  # 1: 更新は古いが今日の作業時間がある、3: 昨日の更新と今日の作業時間、7: 昨日の作業時間だけ、
+  # 2: 今日の更新と昨日の作業時間（印は更新日時で決まる）
   def show_recent_time_entries
     log_recent_time_entries
     show_recent_updates
@@ -204,6 +205,7 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     TimeEntry.generate!(issue: Issue.find(1), spent_on: Date.new(2026, 12, 23), hours: 1)
     TimeEntry.generate!(issue: Issue.find(3), spent_on: Date.new(2026, 12, 23), hours: 1)
     TimeEntry.generate!(issue: Issue.find(7), spent_on: Date.new(2026, 12, 22), hours: 1)
+    TimeEntry.generate!(issue: Issue.find(2), spent_on: Date.new(2026, 12, 22), hours: 1)
   end
 
   def test_card_with_time_entry_today_or_yesterday_has_badge
@@ -222,8 +224,8 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     end
   end
 
-  # 更新日時だけで付いた印は、マウスを載せても作業時間の行を出さない
-  def test_badge_title_has_no_time_entry_line_without_time_entry
+  # 更新日時で決まった印は、それより前の作業時間があっても、マウスを載せたときに作業時間の行を出さない
+  def test_badge_title_omits_time_entry_that_does_not_decide_mark
     show_recent_time_entries
 
     assert_select ".personal-kanban-card[data-issue-id='2'] .personal-kanban-updated-badge[title=?]",

@@ -45,11 +45,11 @@ module PersonalKanbanHelper
     @recent_update.state(issue)
   end
 
-  # 見出しの番号の後ろに出すバッジ。マウスを載せると更新日時が出る。昨日・今日の作業時間があれば、
-  # その日付を次の行に出し、作業時間で付いた印だと分かるようにする。
+  # 見出しの番号の後ろに出すバッジ。マウスを載せると更新日時が出る。作業時間の日付で付いた印なら、
+  # その日付を次の行に出す（更新日のほうが新しく、作業時間が印を決めていなければ出さない）。
   def personal_kanban_recent_update_badge(issue, state)
     lines = [l(:text_personal_kanban_updated_on, time: format_time(issue.updated_on))]
-    spent_on = @recent_update.spent_on(issue)
+    spent_on = @recent_update.marking_spent_on(issue)
     lines << l(:text_personal_kanban_time_logged_on, date: format_date(spent_on)) if spent_on
     tag.span(l(:"label_personal_kanban_updated_#{state}"), class: 'personal-kanban-updated-badge',
                                                            title: lines.join("\n"))

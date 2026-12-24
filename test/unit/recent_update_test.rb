@@ -46,9 +46,9 @@ class RecentUpdateTest < ActiveSupport::TestCase
   def test_yesterday_is_calendar_day
     monday = Time.utc(2026, 12, 21, 1, 0) # 東京の月曜 10:00
     travel_to(monday) do
-      recent = RedminePersonalKanban::RecentUpdate.new(user('Tokyo'))
-      assert_equal :yesterday, recent.state(Card.new(nil, Time.utc(2026, 12, 20, 1, 0))) # 日曜
-      assert_nil recent.state(Card.new(nil, Time.utc(2026, 12, 19, 1, 0))) # 金曜
+      result = RedminePersonalKanban::RecentUpdate.new(user('Tokyo'))
+      assert_equal :yesterday, result.state(Card.new(nil, Time.utc(2026, 12, 20, 1, 0))) # 日曜
+      assert_nil result.state(Card.new(nil, Time.utc(2026, 12, 19, 1, 0))) # 金曜
     end
   end
 
@@ -75,11 +75,11 @@ class RecentUpdateTest < ActiveSupport::TestCase
     log_time(yesterday, TODAY - 1)
     log_time(older, TODAY - 2)
 
-    recent = recent([today, yesterday, older])
+    result = recent([today, yesterday, older])
 
-    assert_equal [:today, TODAY], [recent.state(today), recent.spent_on(today)]
-    assert_equal [:yesterday, TODAY - 1], [recent.state(yesterday), recent.spent_on(yesterday)]
-    assert_equal [nil, nil], [recent.state(older), recent.spent_on(older)]
+    assert_equal [:today, TODAY], [result.state(today), result.spent_on(today)]
+    assert_equal [:yesterday, TODAY - 1], [result.state(yesterday), result.spent_on(yesterday)]
+    assert_equal [nil, nil], [result.state(older), result.spent_on(older)]
   end
 
   # 更新日時と作業時間の日付のうち、新しいほうで決める
@@ -91,11 +91,31 @@ class RecentUpdateTest < ActiveSupport::TestCase
     updated_today.update_column(:updated_on, NOW)
     log_time(updated_today, TODAY - 1)
 
-    recent = recent([updated_yesterday, updated_today])
+    result = recent([updated_yesterday, updated_today])
 
-    assert_equal :today, recent.state(updated_yesterday)
-    assert_equal :today, recent.state(updated_today)
-    assert_equal TODAY - 1, recent.spent_on(updated_today)
+    assert_equal :today, result.state(updated_yesterday)
+    assert_equal :today, result.state(updated_today)
+    assert_equal TODAY - 1, result.spent_on(updated_today)
+  end
+
+  # マウスを載せたときに出す作業時間の日付は、印を決めたもの（更新日以上）だけ
+  def test_marking_spent_on_is_time_entry_that_decides_mark
+    by_time_entry, by_update, same_day, future_update = Array.new(4) { Issue.generate!(project_id: 1) }
+    by_time_entry.update_column(:updated_on, NOW - 1.day)
+    log_time(by_time_entry, TODAY)
+    by_update.update_column(:updated_on, NOW)
+    log_time(by_update, TODAY - 1)
+    same_day.update_column(:updated_on, NOW)
+    log_time(same_day, TODAY)
+    future_update.update_column(:updated_on, NOW + 2.days) # 未来の更新日時は今日として扱う
+    log_time(future_update, TODAY)
+
+    result = recent([by_time_entry, by_update, same_day, future_update])
+
+    assert_equal TODAY, result.marking_spent_on(by_time_entry)
+    assert_nil result.marking_spent_on(by_update)
+    assert_equal TODAY, result.marking_spent_on(same_day)
+    assert_equal TODAY, result.marking_spent_on(future_update)
   end
 
   # 作業時間の日付は日付のまま比べる（タイムゾーンで動かさない）。未来の日付は対象にしない
@@ -103,10 +123,10 @@ class RecentUpdateTest < ActiveSupport::TestCase
     issue = old_issue
     log_time(issue, TODAY + 1)
 
-    recent = recent([issue])
+    result = recent([issue])
 
-    assert_nil recent.state(issue)
-    assert_nil recent.spent_on(issue)
+    assert_nil result.state(issue)
+    assert_nil result.spent_on(issue)
   end
 
   def test_latest_time_entry_of_today_and_yesterday_is_used
@@ -133,10 +153,10 @@ class RecentUpdateTest < ActiveSupport::TestCase
     log_time(child, TODAY)
     parent.update_column(:updated_on, NOW - 2.days) # 子を作ると親の更新日時が変わるので戻す
 
-    recent = recent([parent, child])
+    result = recent([parent, child])
 
-    assert_nil recent.state(parent)
-    assert_equal :today, recent.state(child)
+    assert_nil result.state(parent)
+    assert_equal :today, result.state(child)
   end
 
   # 見られない作業時間は数えない。作業時間の閲覧の権限がなければ、作業時間があることも分からない
@@ -155,10 +175,10 @@ class RecentUpdateTest < ActiveSupport::TestCase
     log_time(others, TODAY, user: User.find(3))
     Role.find(1).update!(time_entries_visibility: 'own')
 
-    recent = recent([mine, others])
+    result = recent([mine, others])
 
-    assert_equal :today, recent.state(mine)
-    assert_nil recent.state(others)
+    assert_equal :today, result.state(mine)
+    assert_nil result.state(others)
   end
 
   # 作業時間はチケットごとに読まず、BATCH_SIZE 件ずつまとめて読む

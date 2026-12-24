@@ -32,6 +32,13 @@ module RedminePersonalKanban
       @spent_on[issue.id]
     end
 
+    # 印を決めた作業時間の日付。作業時間の日付が更新日（未来なら今日）より前で、印を決めていなければ nil。
+    def marking_spent_on(issue)
+      spent_on = spent_on(issue)
+      updated = updated_date(issue.updated_on)
+      spent_on if spent_on && (updated.nil? || spent_on >= [updated, @today].min)
+    end
+
     private
 
     def updated_date(updated_on)
