@@ -120,6 +120,7 @@ ja:
   label_personal_kanban_updated_today: 今日
   label_personal_kanban_updated_yesterday: 昨日
   text_personal_kanban_updated_on: "更新日時: %{time}"
+  text_personal_kanban_time_logged_on: "作業時間の日付: %{date}"
   text_personal_kanban_issue_count_html: "検索結果: %{number} 件"
   text_personal_kanban_filter_issue_count_html: "（行のグループと終了済みのチケットで絞る前は %{number} 件）"
   label_personal_kanban_issue_limit: チケットの件数の上限

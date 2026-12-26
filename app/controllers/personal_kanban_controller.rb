@@ -99,6 +99,7 @@ class PersonalKanbanController < ApplicationController
     issues = board_issues
     @root_issues = @board.show_root_issue ? root_issues_of(issues) : {}
     @card_assignees = card_assignees(issues)
+    @recent_update = RedminePersonalKanban::RecentUpdate.new(User.current, issues.map(&:id))
     positions = PersonalKanbanPosition.where(board_project_id: @board.project_id, issue_id: issues.map(&:id))
     RedminePersonalKanban::BoardView.new(board: @board, issues: issues, row_field: @row_field,
                                          positions: positions.to_a, current_user: User.current, row_group: @row_group)
