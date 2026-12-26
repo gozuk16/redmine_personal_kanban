@@ -132,6 +132,13 @@ en:
   label_personal_kanban_closed_range_all: All
   label_personal_kanban_detail: Issue details
   label_personal_kanban_close_detail: Close
+  label_personal_kanban_related_issues: Family and related issues
+  label_personal_kanban_related_ancestor: Ancestor
+  label_personal_kanban_related_parent: Parent
+  label_personal_kanban_related_child: Child
+  label_personal_kanban_related_descendant: Descendant
+  label_personal_kanban_not_on_board: Not on the board
+  text_personal_kanban_not_on_board: No card is shown on this page because of the filters, the maximum number of issues or the scope of projects
   text_personal_kanban_start_date_eve: The start date is coming up (by the next working day)
   text_personal_kanban_start_date_today: The start date is today
   text_personal_kanban_start_date_past: The start date has passed, but the issue has not been started

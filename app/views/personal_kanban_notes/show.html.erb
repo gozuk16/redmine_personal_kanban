@@ -5,6 +5,7 @@
   <span class="personal-kanban-detail-status"><%= l(:field_status) %>: <%= @issue.status.name %></span>
   <span class="personal-kanban-detail-assignee"><%= l(:field_assigned_to) %>: <%= @issue.assigned_to ? link_to_user(@issue.assigned_to) : '-' %></span>
 </p>
+<%= render partial: 'personal_kanban_notes/related', locals: { items: @related_issues } if @related_issues.any? %>
 <% if @issue.description.present? %>
   <%# 長い説明でコメントが下へ押し出されるときは、閉じられる %>
   <details class="personal-kanban-detail-description" open>

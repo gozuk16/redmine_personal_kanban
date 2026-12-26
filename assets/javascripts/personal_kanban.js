@@ -26,6 +26,7 @@
       renderCollapse($board, $(this));
     });
     renderCollectClosed();
+    $(document).trigger('personal-kanban:moved');
   }
 
   // URL に .json を付けない（付けるとセッションが使われず 403 になる）。CSRF トークンはヘッダーで送る。
@@ -278,12 +279,21 @@
       $lane.toggleClass('personal-kanban-lane-collapsed', LaneStates.collapsed(states, collapseId($lane), cardCount, visible));
       renderCollapse($board, $lane);
     });
-    $board.on('click', '.personal-kanban-lane-toggle, .personal-kanban-lane-more', function () {
-      var $lane = $(this).closest('.personal-kanban-lane');
-      var collapsed = $(this).hasClass('personal-kanban-lane-toggle') && !$lane.hasClass('personal-kanban-lane-collapsed');
+    function setCollapsed($lane, collapsed) {
       $lane.toggleClass('personal-kanban-lane-collapsed', collapsed);
       states = LaneStates.remember(storage, key, states, collapseId($lane), collapsed, laneKeys);
       renderCollapse($board, $lane);
+    }
+
+    // パネルの「親子・関連」から、帯にまとめたカードへ移るとき（enableRelated）。ボタンの click を起こすと、
+    // 本体の context_menu.js が選択を外してパネルが消えるので、別のイベントで受ける
+    $board.on('personal-kanban:expand', '.personal-kanban-lane', function () {
+      setCollapsed($(this), false);
+    });
+    $board.on('click', '.personal-kanban-lane-toggle, .personal-kanban-lane-more', function () {
+      var $lane = $(this).closest('.personal-kanban-lane');
+      var collapsed = $(this).hasClass('personal-kanban-lane-toggle') && !$lane.hasClass('personal-kanban-lane-collapsed');
+      setCollapsed($lane, collapsed);
       // 帯から広げると帯が消えるので、キーボードの操作が続けられるようボタンへ移す
       if (!collapsed) $lane.find('.personal-kanban-lane-toggle').trigger('focus');
     });
@@ -345,6 +355,86 @@
     });
   }
 
+  // 選んだカードの親子と関連するチケット（設計メモ 4.31）。パネルに読み込んだ一覧（.personal-kanban-related-item）を
+  // もとに、ボードのカードを強調し、一覧の「ボードにない」をカードの位置（行 / 枠）のボタンに置き換える。
+  // ボタンを押すと、そのカードまで画面を動かす。選択は変えないので、続けてほかのカードへも移れる。
+  function enableRelated($body, closePanel) {
+    var Related = window.PersonalKanbanRelated;
+
+    function boardCards() {
+      return $('.personal-kanban-board .personal-kanban-card');
+    }
+
+    function issueIds($elements) {
+      return $elements.map(function () { return $(this).attr('data-issue-id'); }).get();
+    }
+
+    function highlight($items) {
+      var $cards = boardCards();
+      var items = $items.map(function () {
+        return { issueId: $(this).attr('data-issue-id'), related: $(this).attr('data-related') };
+      }).get();
+      Related.highlights(items, issueIds($cards)).forEach(function (related, index) {
+        $cards.eq(index)
+          .toggleClass('personal-kanban-related-family', related === 'family')
+          .toggleClass('personal-kanban-related-relation', related === 'relation');
+      });
+    }
+
+    function placeButton(card) {
+      var row = $(card).closest('.personal-kanban-row').find('.personal-kanban-row-name').text().trim();
+      var lane = $(card).closest('.personal-kanban-lane').find('.personal-kanban-lane-name').text().trim();
+      return $('<button type="button" class="personal-kanban-related-place"></button>')
+        .text(row + ' / ' + lane).data('card', card);
+    }
+
+    function renderPlaces() {
+      var $cards = boardCards();
+      var ids = issueIds($cards);
+      $body.find('.personal-kanban-related-item').each(function () {
+        var buttons = Related.cardIndexes($(this).attr('data-issue-id'), ids).map(function (index) {
+          return placeButton($cards[index]);
+        });
+        if (buttons.length) $(this).find('.personal-kanban-related-places').empty().append(buttons);
+      });
+    }
+
+    // 移った先のカードの印。別の位置へ移るか、選択が変わるまで残す
+    function markJumped($card) {
+      boardCards().removeClass('personal-kanban-related-jumped');
+      $card.addClass('personal-kanban-related-jumped');
+    }
+
+    function jumpTo(card) {
+      var $card = $(card);
+      if ($card.hasClass('personal-kanban-card-stacked')) {
+        $card.closest('.personal-kanban-lane').trigger('personal-kanban:expand');
+      }
+      // パネルの下に隠れるカードへ移るときは、パネルを閉じる（選択と強調は残る）
+      if (Related.covered(card.getBoundingClientRect(), $body.parent()[0].getBoundingClientRect())) closePanel();
+      var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      card.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+      markJumped($card);
+    }
+
+    $body.on('click', '.personal-kanban-related-place', function () {
+      jumpTo($(this).data('card'));
+    });
+    // カードを動かしたら、一覧の位置を直す
+    $(document).on('personal-kanban:moved', renderPlaces);
+
+    return {
+      show: function () {
+        highlight($body.find('.personal-kanban-related-item'));
+        renderPlaces();
+      },
+      clear: function () {
+        highlight($());
+        markJumped($());
+      }
+    };
+  }
+
   // カードの詳細のパネル（設計メモ 4.27）。1 枚だけ選んでいればそのチケットの詳細を読み込んで右端に出し、
   // 選択がないか複数なら隠す。開け閉めの判定は PersonalKanbanDetail。選択は本体の context_menu.js が document の
   // click で変えるので、その処理が済んでから（setTimeout）数える。右クリックと「…」ボタンでも選択が変わる。
@@ -355,6 +445,7 @@
     var $header = $('#header');
     var state = Detail.initialState();
     var request = null;
+    var related = enableRelated($body, close);
 
     function cancelRequest() {
       var old = request;
@@ -378,6 +469,7 @@
 
     function load(issueId) {
       cancelRequest();
+      related.clear();
       $body.empty();
       $panel.prop('hidden', false).attr('aria-busy', 'true').scrollTop(0);
       place();
@@ -387,7 +479,9 @@
       });
       current
         .done(function (html) {
-          if (request === current) $body.html(html);
+          if (request !== current) return;
+          $body.html(html);
+          related.show();
         })
         .fail(function () {
           if (request !== current) return; // 別のカードを選んで捨てた応答
@@ -409,11 +503,13 @@
       }).get();
       var result = Detail.next(state, { ids: ids, onCard: onCard });
       state = result.state;
-      if (result.action === 'hide') hide();
-      else if (result.action === 'load') load(result.issueId);
+      if (result.action === 'hide') {
+        related.clear();
+        hide();
+      } else if (result.action === 'load') load(result.issueId);
     }
 
-    // × と Esc で閉じる。選択はそのまま残す（右クリックのメニューで続けて操作できる）。パネルに隠れたカードは、
+    // × と Esc で閉じる。選択と、親子・関連の強調はそのまま残す（右クリックのメニューで続けて操作できる）。パネルに隠れたカードは、
     // 閉じれば操作できる。同じカードをもう一度クリックすれば開く
     function close() {
       state = Detail.dismiss(state);
@@ -424,6 +520,8 @@
       var onCard = $(event.target).closest('.personal-kanban-card').length > 0;
       setTimeout(function () { refresh(onCard); }, 0);
     });
+    // カードを動かして折りたたんだ帯に隠れると、選択が外れる（renderCollapse）。click は起きないので、ここで数え直す
+    $(document).on('personal-kanban:moved', function () { refresh(false); });
     $(document).on('keydown', function (event) {
       if ($panel.prop('hidden')) return;
       if (Detail.closesOnKey({ key: event.key, targetTag: event.target.tagName, editable: event.target.isContentEditable })) {

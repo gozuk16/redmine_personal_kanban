@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # カードの詳細のパネル（設計メモ 4.12・4.27）。ボードで1枚だけ選んだカードのチケットの見出し（番号・件名・ステータス・
-# 担当者）、説明、新しいコメントを、HTML の部品で返す。
+# 担当者）、親子と関連するチケット（設計メモ 4.31）、説明、新しいコメントを、HTML の部品で返す。
 class PersonalKanbanNotesController < ApplicationController
   NOTES_LIMIT = 10
 
@@ -12,6 +12,7 @@ class PersonalKanbanNotesController < ApplicationController
     # 古い順なので、末尾の NOTES_LIMIT 件を逆にすると新しい順になる。
     @notes = @issue.visible_journals_with_index.select { |journal| journal.notes.present? }
                    .last(NOTES_LIMIT).reverse
+    @related_issues = RedminePersonalKanban::RelatedIssues.for_issue(@issue, User.current)
     render layout: false
   end
 
