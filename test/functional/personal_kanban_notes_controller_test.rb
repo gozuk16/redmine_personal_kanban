@@ -8,7 +8,7 @@ class PersonalKanbanNotesControllerTest < Redmine::ControllerTest
 
   fixtures :projects, :users, :email_addresses, :roles, :members, :member_roles, :groups_users,
            :enabled_modules, :trackers, :projects_trackers, :issue_statuses, :issue_categories,
-           :enumerations, :issues, :versions, :workflows, :journals, :journal_details
+           :enumerations, :issues, :versions, :workflows, :journals, :journal_details, :issue_relations
 
   def setup
     @project = Project.find(1) # ecookbook > subproject1(3)
@@ -284,6 +284,74 @@ class PersonalKanbanNotesControllerTest < Redmine::ControllerTest
 
     assert_select '.badge-private', 0
     assert_select '.private-notes', 0
+  end
+
+  # --- 親子・関連（設計メモ 4.31） ---
+
+  def related_item(issue)
+    ".personal-kanban-related-item[data-issue-id='#{issue.id}']"
+  end
+
+  def test_shows_family_and_relations_with_kind_and_link_in_new_tab
+    parent = Issue.generate!(project_id: 1, subject: '親の件名')
+    issue = Issue.generate!(project_id: 1, parent_issue_id: parent.id)
+    child = Issue.generate!(project_id: 1, parent_issue_id: issue.id)
+    other = Issue.generate!(project_id: 1)
+    IssueRelation.create!(issue_from: other, issue_to: issue, relation_type: IssueRelation::TYPE_BLOCKS)
+
+    show_notes(issue)
+
+    assert_select 'details.personal-kanban-related[open] summary', text: 'Family and related issues'
+    assert_select '.personal-kanban-related-item', 3
+    assert_select "#{related_item(parent)}[data-related=family]" do
+      assert_select '.personal-kanban-related-kind', text: 'Parent'
+      assert_select 'a.issue[target=_blank][href=?]', "/issues/#{parent.id}", text: "##{parent.id} 親の件名"
+    end
+    assert_select "#{related_item(child)}[data-related=family] .personal-kanban-related-kind", text: 'Child'
+    assert_select "#{related_item(other)}[data-related=relation] .personal-kanban-related-kind", text: 'Blocked by'
+  end
+
+  # 位置は JS がボードのカードを探して入れる。見つからなければ、この文言のまま残る
+  def test_related_issue_is_not_on_board_until_js_finds_card
+    parent = Issue.generate!(project_id: 1)
+
+    show_notes(Issue.generate!(project_id: 1, parent_issue_id: parent.id))
+
+    assert_select "#{related_item(parent)} .personal-kanban-related-places", text: 'Not on the board'
+  end
+
+  def test_closed_related_issue_has_closed_class
+    child = Issue.generate!(project_id: 1, parent_issue_id: @issue.id)
+    child.update_columns(status_id: 5)
+
+    show_notes
+
+    assert_select "#{related_item(child)} a.issue.closed"
+  end
+
+  # 番号だけでも、見えないチケットがあることが伝わるので、どこにも出さない
+  def test_invisible_related_issues_leave_no_trace
+    parent = Issue.generate!(project_id: 1, subject: '見えない親')
+    issue = Issue.generate!(project_id: 1, parent_issue_id: parent.id)
+    other = Issue.generate!(project_id: 1, subject: '見えない関連')
+    IssueRelation.create!(issue_from: issue, issue_to: other, relation_type: IssueRelation::TYPE_RELATES)
+    Role.find(1).update!(issues_visibility: 'default')
+    [parent, other].each { |hidden| hidden.update_columns(is_private: true, author_id: 1, assigned_to_id: nil) }
+
+    show_notes(issue)
+
+    assert_response :success
+    assert_select '.personal-kanban-related', 0
+    [parent, other].each do |hidden|
+      assert_not_includes response.body, hidden.subject
+      assert_no_match(/\b#{hidden.id}\b/, response.body)
+    end
+  end
+
+  def test_no_related_section_without_relatives
+    show_notes(Issue.generate!(project_id: 1))
+
+    assert_select '.personal-kanban-related', 0
   end
 
   # --- 権限と 404 ---

@@ -132,6 +132,13 @@ ja:
   label_personal_kanban_closed_range_all: すべて
   label_personal_kanban_detail: チケットの詳細
   label_personal_kanban_close_detail: 閉じる
+  label_personal_kanban_related_issues: 親子・関連
+  label_personal_kanban_related_ancestor: 祖先
+  label_personal_kanban_related_parent: 親
+  label_personal_kanban_related_child: 子
+  label_personal_kanban_related_descendant: 子孫
+  label_personal_kanban_not_on_board: ボードにない
+  text_personal_kanban_not_on_board: フィルター、件数の上限、プロジェクトの範囲などで、いまの画面にカードが出ていません
   text_personal_kanban_start_date_eve: 開始日が近づいています（次の稼働日まで）
   text_personal_kanban_start_date_today: 開始日は今日です
   text_personal_kanban_start_date_past: 開始日を過ぎていますが、まだ着手していません

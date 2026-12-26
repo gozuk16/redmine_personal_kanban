@@ -59,6 +59,12 @@
 .personal-kanban-updated-today .personal-kanban-updated-badge { background: #3b7fc4; color: #fff; }
 .personal-kanban-updated-yesterday .personal-kanban-updated-badge { background: #fff; color: #3b7fc4; }
 .personal-kanban-card.context-menu-selection .personal-kanban-updated-badge { background: transparent; color: inherit; border-color: currentColor; }
+/* 選んだカードの親子（青の実線）と関連するチケット（灰の点線）の強調（設計メモ 4.31）。
+   カードの大きさと左端のステータスの色を変えないよう、枠線ではなく outline で描く */
+.personal-kanban-card.personal-kanban-related-family { outline: 2px solid #2f6db5; }
+.personal-kanban-card.personal-kanban-related-relation { outline: 2px dotted #777; }
+/* パネルの一覧から移ったカードを、少しの間だけ光らせる（personal_kanban.js が 2 秒で外す） */
+.personal-kanban-card.personal-kanban-flash { box-shadow: 0 0 0 5px #ffd54a; }
 /* 右クリックのメニュー（設計メモ 4.10）。選択したカードは本体の .context-menu-selection で青地に白文字になる。
    カードの項目は自分で色を持つので、白文字にそろえて読めるようにする */
 .personal-kanban-card.context-menu-selection .personal-kanban-card-field,
@@ -146,6 +152,16 @@ html.flyout-is-active .personal-kanban-detail { display: none; }
 .personal-kanban-detail-description { margin: 0 0 1em; }
 .personal-kanban-detail-description > summary { font-weight: bold; cursor: pointer; }
 .personal-kanban-detail-description .wiki { margin-top: 0.4em; overflow-wrap: anywhere; }
+/* 親子・関連（設計メモ 4.31）。多いときは欄の中だけをスクロールし、説明とコメントを下へ押し出しすぎない */
+.personal-kanban-related { margin: 0 0 1em; }
+.personal-kanban-related > summary { font-weight: bold; cursor: pointer; }
+.personal-kanban-related ul { list-style: none; margin: 0.4em 0 0; padding: 0; max-height: 22em; overflow-y: auto; }
+.personal-kanban-related-item { padding: 0.3em 0 0.3em 0.5em; border-left: 3px solid #2f6db5; overflow-wrap: anywhere; }
+.personal-kanban-related-item[data-related="relation"] { border-left: 3px dotted #777; }
+.personal-kanban-related-kind { color: #555; font-size: 0.9em; }
+.personal-kanban-related-places { display: flex; flex-wrap: wrap; gap: 0.2em 0.4em; color: #555; font-size: 0.9em; }
+.personal-kanban-related-place { height: auto; padding: 0 0.5em; border: 1px solid #ccc; border-radius: 3px; background: #f6f7f8; color: #333; font-size: inherit; line-height: 1.6; text-align: left; cursor: pointer; }
+.personal-kanban-related-place:hover, .personal-kanban-related-place:focus { border-color: #2f6db5; }
 .personal-kanban-detail h4 { margin: 0 0 0.5em; padding-bottom: 0.2em; border-bottom: 1px solid #ddd; }
 .personal-kanban-notes-list { list-style: none; margin: 0; padding: 0; }
 .personal-kanban-note { margin: 0 0 0.8em; padding-bottom: 0.6em; border-bottom: 1px solid #e4e4e4; }

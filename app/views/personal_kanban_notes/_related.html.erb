@@ -1,0 +1,17 @@
+<%# パネルの「親子・関連」（設計メモ 4.31）。locals: items（RedminePersonalKanban::RelatedIssues::Item） %>
+<%# ボードの上の位置はサーバーでは分からない（フィルターで変わる）ので、personal_kanban.js がカードを探して
+    「ボードにない」を位置のボタンに置き換え、同じ data 属性でカードを強調する %>
+<details class="personal-kanban-related" open>
+  <summary><%= l(:label_personal_kanban_related_issues) %></summary>
+  <ul>
+    <% items.each do |item| %>
+      <li class="personal-kanban-related-item" data-issue-id="<%= item.issue.id %>"
+          data-related="<%= item.family? ? 'family' : 'relation' %>">
+        <span class="personal-kanban-related-kind"><%= item.family? ? l(:"label_personal_kanban_related_#{item.kind}") : l(item.relation.label_for(@issue)) %></span>
+        <%= link_to "##{item.issue.id} #{item.issue.subject}", issue_path(item.issue),
+                    class: ['issue', ('closed' if item.issue.closed?)].compact.join(' '), target: '_blank' %>
+        <span class="personal-kanban-related-places"><span title="<%= l(:text_personal_kanban_not_on_board) %>"><%= l(:label_personal_kanban_not_on_board) %></span></span>
+      </li>
+    <% end %>
+  </ul>
+</details>
