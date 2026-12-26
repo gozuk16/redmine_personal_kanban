@@ -129,6 +129,36 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     assert_equal [[7, 'next', 1], [1, 'next', 2], [3, 'next', 3]], positions(2)
   end
 
+  # 複数枚のドラッグ（設計メモ 4.33）。別々の枠から集める。移動元の枠の位置は変えない
+  def place_in_three_lanes
+    Issue.where(id: 2).update_all(assigned_to_id: 2)
+    place(2, 1, 'next', 1)
+    place(2, 2, 'next', 2)
+    place(2, 3, 'wip', 1)
+    place(2, 7, 'back', 1)
+  end
+
+  def test_gathers_cards_from_several_lanes
+    @board.update!(group_family: false)
+    place_in_three_lanes
+
+    move(lane_key: 'back', issue_ids: [1, 3], visible_issue_ids: [1, 3, 7])
+
+    assert_response :no_content
+    assert_equal [[1, 'back', 1], [3, 'back', 2], [7, 'back', 3], [2, 'next', 2]], positions(2)
+  end
+
+  # 落とした枠にもともとあるカードも、落とした位置に集める
+  def test_gathers_cards_from_several_lanes_including_destination
+    @board.update!(group_family: false)
+    place_in_three_lanes
+
+    move(lane_key: 'next', issue_ids: [1, 3, 7], visible_issue_ids: [2, 1, 3, 7])
+
+    assert_response :no_content
+    assert_equal [2, 1, 3, 7].each.with_index(1).map { |id, index| [id, 'next', index] }, positions(2)
+  end
+
   def test_duplicated_ids_are_merged
     move(issue_ids: [3], visible_issue_ids: [3, 3, '3', 1])
 
@@ -365,6 +395,19 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
 
     assert_response :success
     assert_equal [[3, 'next', 2], [7, 'next', 3], [1, 'wip', 1]], positions(2)
+  end
+
+  # 親（next）とほかのカード（wip）を、子のいる枠に集める。画面では子が親の下に入る（1, 7, 3）が、
+  # 動かしていない子の位置は前のままで、保存した順（7, 1, 3）を返す
+  def test_gathers_cards_from_several_lanes_around_a_child
+    make_family
+    place_in_three_lanes
+
+    move(lane_key: 'back', issue_ids: [1, 3], visible_issue_ids: [1, 7, 3])
+
+    assert_response :success
+    assert_equal [7, 1, 3], response.parsed_body['issue_ids']
+    assert_equal [[7, 'back', 1], [1, 'back', 2], [3, 'back', 3], [2, 'next', 2]], positions(2)
   end
 
   # 画面の順ではなく、保存した順を返す（画面はこれを覚えて、まとめ直すのに使う）
