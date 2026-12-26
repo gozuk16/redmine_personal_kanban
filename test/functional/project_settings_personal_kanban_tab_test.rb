@@ -193,6 +193,29 @@ class ProjectSettingsPersonalKanbanTabTest < Redmine::ControllerTest
     assert_select 'input[type=checkbox][name=?][checked]', 'board[show_root_issue]', 0
   end
 
+  # --- 親子をまとめる（設計メモ 4.32） ---
+
+  def test_tab_shows_group_family_checked_by_default
+    show_tab
+
+    assert_select 'input[type=hidden][name=?][value="0"]', 'board[group_family]'
+    assert_select 'label[for=board_group_family]', text: ::I18n.t(:field_group_family)
+    assert_select 'label.inline', text: ::I18n.t(:label_personal_kanban_group_family) do
+      assert_select 'input[type=checkbox][name=?][value="1"][checked]', 'board[group_family]'
+    end
+  end
+
+  def test_tab_shows_group_family_unchecked
+    PersonalKanbanBoard.create!(project_id: 1, columns_count: 1, week_start: 1, default_lane_key: 'aaaaaaa1',
+                                group_family: false,
+                                lanes: [{ 'key' => 'aaaaaaa1', 'name' => 'a' }, { 'key' => 'aaaaaaa2', 'name' => 'b' }])
+
+    show_tab
+
+    assert_select 'input[type=checkbox][name=?]', 'board[group_family]'
+    assert_select 'input[type=checkbox][name=?][checked]', 'board[group_family]', 0
+  end
+
   # --- カードの項目（設計メモ 4.14） ---
 
   def assert_source_text(text)

@@ -76,6 +76,11 @@ module PersonalKanbanHelper
     @root_issues[issue.root_id] unless issue.root_id == issue.id
   end
 
+  # 親の下に字下げするカードの class（設計メモ 4.32）。字下げは 2 段まで。personal_kanban.js の arrangeLane と同じ。
+  def personal_kanban_nested_classes(depth)
+    [('personal-kanban-nested' if depth.positive?), ('personal-kanban-nested-deep' if depth > 1)].compact
+  end
+
   # ステータス ID → カードの左端の色（RedminePersonalKanban::StatusColors）。全体設定の画面でも使う。
   def personal_kanban_status_colors
     @personal_kanban_status_colors ||=

@@ -4,7 +4,8 @@ module RedminePersonalKanban
   # チケットを行（行フィールドのユーザーまたはグループ）と枠に振り分ける（設計メモ 4.3・4.5）。
   class BoardView
     # principal が nil なら「未割り当て」行。lanes はボードの全枠を、枠の順に持つ。
-    Row = Struct.new(:principal, :lanes) do
+    # orders は {チケットの ID => 親子をまとめる前の、枠の中での順}。まとめないボードでは空。
+    Row = Struct.new(:principal, :lanes, :orders) do
       def sortable?
         !principal.nil?
       end
@@ -27,7 +28,12 @@ module RedminePersonalKanban
       @rows ||= issues_by_principal
                 .select { |principal, _| in_row_group?(principal) }
                 .sort_by { |principal, _| row_order(principal) }
-                .map { |principal, issues| Row.new(principal, lanes_for(principal, issues)) }
+                .map { |principal, issues| build_row(principal, lanes_for(principal, issues)) }
+    end
+
+    # 同じ枠の親子のまとめ方（設計メモ 4.32）。まとめないボードでは、どのチケットにも親がないものとして扱う。
+    def families
+      @families ||= Families.new(@board.group_family ? @issues : [])
     end
 
     private
@@ -88,6 +94,16 @@ module RedminePersonalKanban
         lanes[@board.resolve_lane(position&.lane_key, closed: issue.closed?)] << issue
       end
       lanes
+    end
+
+    def build_row(principal, lanes)
+      orders = @board.group_family ? lanes.values.flat_map { |issues| issues.map(&:id).each_with_index.to_a }.to_h : {}
+      Row.new(principal, lanes.transform_values { |issues| arrange(issues) }, orders)
+    end
+
+    def arrange(issues)
+      by_id = issues.index_by(&:id)
+      by_id.values_at(*families.arrange(by_id.keys))
     end
 
     # 枠がボードにない位置レコードは、ないものとして扱う（設計メモ 4.3）。

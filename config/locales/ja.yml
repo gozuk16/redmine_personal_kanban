@@ -35,6 +35,7 @@ ja:
   field_week_start: 週の始まり
   field_default_query_id: 既定のクエリ
   field_show_root_issue: ROOT のチケット
+  field_group_family: 親子のチケット
   label_personal_kanban_card_columns: カードの項目
   label_personal_kanban_card_columns_inherit: 親の設定を使う（親に設定がなければ全体の設定）
   label_personal_kanban_card_columns_custom: このプロジェクトで設定する
@@ -78,6 +79,8 @@ ja:
   text_personal_kanban_default_query_unselectable: 選んでいた既定のクエリは、削除されたか公開範囲が変わったため、選べなくなりました。このまま保存すると、既定のクエリは空になります。
   label_personal_kanban_show_root_issue: 表示する
   text_personal_kanban_show_root_issue_hint: 子チケットのカードの件名の上に、最上位の親チケットの番号と件名を出します。見る権限のない親チケットは出しません。
+  label_personal_kanban_group_family: 同じ枠の中でまとめる
+  text_personal_kanban_group_family_hint: 同じ枠に親子のチケットがあれば、子のカードを親の下に字下げして並べます。親を別の枠へ動かしても、子は元の枠に残ります。
   text_personal_kanban_inherited: "%{project}のボード設定を使っています。ここで保存すると、このプロジェクトと配下のプロジェクトは独自のボードを使います。初期値はその設定の複写です。"
   text_personal_kanban_not_configured: ボードはまだ設定されていません。初期値は全体設定のテンプレートです。
   text_personal_kanban_own_board_with_ancestor: "このプロジェクトのボード設定です。削除すると%{project}のボード設定を使います。"

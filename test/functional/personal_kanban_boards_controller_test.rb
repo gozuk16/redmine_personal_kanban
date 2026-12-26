@@ -185,6 +185,17 @@ class PersonalKanbanBoardsControllerTest < Redmine::ControllerTest
     assert PersonalKanbanBoard.find_by!(project_id: 1).show_root_issue
   end
 
+  def test_update_saves_group_family
+    patch :update, params: { project_id: @project.identifier, board: board_params(group_family: '0') }
+
+    assert_redirected_to '/projects/ecookbook/settings/personal_kanban'
+    assert_not PersonalKanbanBoard.find_by!(project_id: 1).group_family
+
+    patch :update, params: { project_id: @project.identifier, board: board_params(group_family: '1') }
+
+    assert PersonalKanbanBoard.find_by!(project_id: 1).group_family
+  end
+
   # --- 進行中チケットの枠と、進行中とみなすステータス（設計メモ 4.20） ---
 
   def test_update_saves_in_progress_lane_and_statuses

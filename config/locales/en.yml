@@ -35,6 +35,7 @@ en:
   field_week_start: First day of week
   field_default_query_id: Default query
   field_show_root_issue: Root issue
+  field_group_family: Subtasks
   label_personal_kanban_card_columns: Card fields
   label_personal_kanban_card_columns_inherit: Use the parent's setting (the global setting if no parent has one)
   label_personal_kanban_card_columns_custom: Set for this project
@@ -78,6 +79,8 @@ en:
   text_personal_kanban_default_query_unselectable: "The selected default query can no longer be selected because it was deleted or its visibility changed. If you save the settings as they are, the default query will be cleared."
   label_personal_kanban_show_root_issue: Show
   text_personal_kanban_show_root_issue_hint: "Shows the number and subject of the top-level parent issue above the subject of subtask cards. Parent issues you cannot see are not shown."
+  label_personal_kanban_group_family: Group within a lane
+  text_personal_kanban_group_family_hint: "When a parent issue and its subtasks are in the same lane, subtask cards are indented below the parent card. Moving a parent to another lane leaves its subtasks where they are."
   text_personal_kanban_inherited: "This project uses the board settings of %{project}. If you save here, this project and its subprojects use their own board. The initial values are a copy of those settings."
   text_personal_kanban_not_configured: No board is configured yet. The initial values come from the default lane template.
   text_personal_kanban_own_board_with_ancestor: "These are the board settings of this project. If you delete them, this project uses the board settings of %{project}."

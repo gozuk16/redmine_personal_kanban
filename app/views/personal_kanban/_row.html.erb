@@ -19,7 +19,9 @@
           </span>
         </header>
         <div class="personal-kanban-cards">
-          <%= render partial: 'personal_kanban/card', collection: issues, as: :issue, locals: { columns: columns } %>
+          <%= render partial: 'personal_kanban/card', collection: issues, as: :issue,
+                     locals: { columns: columns, orders: row.orders,
+                               depths: @board_view.families.depths(issues.map(&:id)) } %>
         </div>
       </section>
     <% end %>

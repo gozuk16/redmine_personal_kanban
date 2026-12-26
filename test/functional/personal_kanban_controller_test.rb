@@ -1838,6 +1838,65 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_equal 1, many - without_root
   end
 
+  # --- 同じ枠の親子（設計メモ 4.32） ---
+
+  def test_family_cards_are_indented_below_their_parent
+    root, child, grandchild = issue_tree
+    create_board
+
+    show
+
+    assert_response :success
+    cards = [root, child, grandchild].map do |issue|
+      css_select(".personal-kanban-card[data-issue-id='#{issue.id}']").first
+    end
+    assert_equal([nil, root.id.to_s, "#{child.id} #{root.id}"], cards.map { |card| card['data-ancestor-ids'] })
+    assert_equal([[], %w[personal-kanban-nested], %w[personal-kanban-nested personal-kanban-nested-deep]],
+                 cards.map { |card| card['class'].split.grep(/nested/) })
+    assert(cards.all? { |card| card['data-lane-order'] })
+    ids = css_select('.personal-kanban-card').map { |card| card['data-issue-id'].to_i }
+    assert_equal [root.id, child.id, grandchild.id], ids[ids.index(root.id), 3]
+  end
+
+  def test_family_cards_are_not_indented_when_turned_off
+    issue_tree
+    create_board(group_family: false)
+
+    show
+
+    assert_response :success
+    assert_select '.personal-kanban-nested', 0
+    assert_select '.personal-kanban-card[data-ancestor-ids]', 0
+    assert_select '.personal-kanban-card[data-lane-order]', 0
+  end
+
+  # 見えない祖先は、番号も出さない
+  def test_invisible_ancestor_is_not_in_card_attributes
+    root, child, grandchild = issue_tree
+    Issue.where(id: child.id).update_all(is_private: true, assigned_to_id: nil)
+    Issue.where(id: [root.id, grandchild.id]).update_all(assigned_to_id: 3)
+    create_board
+    Role.find(2).add_permission!(:view_personal_kanban)
+    @request.session[:user_id] = 3
+
+    show
+
+    card = css_select(".personal-kanban-card[data-issue-id='#{grandchild.id}']").first
+    assert_equal root.id.to_s, card['data-ancestor-ids']
+    assert_select ".personal-kanban-card[data-issue-id='#{child.id}']", 0
+  end
+
+  # 親子をまとめても、チケットを読む回数は増えない
+  def test_grouping_families_reads_no_more_issues
+    board = create_board
+    issue_tree
+    show # 初回だけのクエリを測定から外す
+    grouped = issue_select_count { show }
+    board.update!(group_family: false)
+
+    assert_equal issue_select_count { show }, grouped
+  end
+
   # --- 進行中チケットの枠（設計メモ 4.20） ---
 
   # 表示の置き場は変えない（ユーザー決定 Q-B の B2）。並べていない未完了のカードは、進行中でも新規チケットの枠に出る

@@ -59,6 +59,12 @@
 .personal-kanban-updated-today .personal-kanban-updated-badge { background: #3b7fc4; color: #fff; }
 .personal-kanban-updated-yesterday .personal-kanban-updated-badge { background: #fff; color: #3b7fc4; }
 .personal-kanban-card.context-menu-selection .personal-kanban-updated-badge { background: transparent; color: inherit; border-color: currentColor; }
+/* 同じ枠の親の下に入ったカード（設計メモ 4.32）。字下げと左の線で示し、2 段で止める。
+   上に親が見えているので、ROOT の行（4.13）は隠す */
+.personal-kanban-card.personal-kanban-nested { position: relative; margin-left: 14px; }
+.personal-kanban-card.personal-kanban-nested-deep { margin-left: 28px; }
+.personal-kanban-card.personal-kanban-nested:not(.ui-sortable-helper)::before { content: ""; position: absolute; top: calc(-0.4em - 1px); bottom: -1px; left: -12px; border-left: 2px solid #b8c4d0; pointer-events: none; }
+.personal-kanban-card.personal-kanban-nested .personal-kanban-card-root { display: none; }
 /* 選んだカードの親子（青の実線）と関連するチケット（灰の点線）の強調（設計メモ 4.31）。
    カードの大きさと左端のステータスの色を変えないよう、枠線ではなく outline で描く。
    外側の淡い光は box-shadow。灰の光は影に見えるので、関連の光だけ紫にする。z-index は、光が後ろのカードや隣の枠の下に
