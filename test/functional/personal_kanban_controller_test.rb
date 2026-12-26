@@ -456,6 +456,7 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
       assert_equal 'Collapse', board['data-collapse-label']
       assert_equal 'Expand', board['data-expand-label']
       assert_match(/\A%\{count\} more\z/, board['data-more-cards-label']) # JS が %{count} を件数に置き換える
+      assert_match(/\A%\{count\} cards\z/, board['data-drag-count-label']) # 同じく、枚数（「3 / 5」など）に置き換える
     end
   end
 

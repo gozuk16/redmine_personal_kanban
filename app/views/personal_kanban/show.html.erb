@@ -77,7 +77,9 @@
                             collapsed_visible_cards: PersonalKanbanHelper::LANE_COLLAPSED_VISIBLE_CARDS,
                             collapse_label: l(:label_personal_kanban_collapse_lane),
                             expand_label: l(:label_personal_kanban_expand_lane),
-                            more_cards_label: l(:label_personal_kanban_more_cards) } do %>
+                            more_cards_label: l(:label_personal_kanban_more_cards),
+                            # 複数枚のドラッグで、つかんだカードに出す枚数（設計メモ 4.33）
+                            drag_count_label: l(:label_personal_kanban_drag_count) } do %>
           <%= render partial: 'personal_kanban/row', collection: @board_view.rows,
                      locals: { columns: personal_kanban_card_columns(@query, @row_field) } %>
         <% end %>
