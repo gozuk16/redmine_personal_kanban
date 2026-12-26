@@ -399,6 +399,12 @@
       });
     }
 
+    // 移った先のカードの印。別の位置へ移るか、選択が変わるまで残す
+    function markJumped($card) {
+      boardCards().removeClass('personal-kanban-related-jumped');
+      $card.addClass('personal-kanban-related-jumped');
+    }
+
     function jumpTo(card) {
       var $card = $(card);
       if ($card.hasClass('personal-kanban-card-stacked')) {
@@ -408,10 +414,7 @@
       if (Related.covered(card.getBoundingClientRect(), $body.parent()[0].getBoundingClientRect())) closePanel();
       var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       card.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
-      $('.personal-kanban-flash').removeClass('personal-kanban-flash');
-      $card.addClass('personal-kanban-flash');
-      clearTimeout(jumpTo.timer);
-      jumpTo.timer = setTimeout(function () { $card.removeClass('personal-kanban-flash'); }, 2000);
+      markJumped($card);
     }
 
     $body.on('click', '.personal-kanban-related-place', function () {
@@ -425,7 +428,10 @@
         highlight($body.find('.personal-kanban-related-item'));
         renderPlaces();
       },
-      clear: function () { highlight($()); }
+      clear: function () {
+        highlight($());
+        markJumped($());
+      }
     };
   }
 

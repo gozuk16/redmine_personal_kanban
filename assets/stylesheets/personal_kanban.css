@@ -65,8 +65,8 @@
    隠れて片側だけ切れるのを防ぐ */
 .personal-kanban-card.personal-kanban-related-family { outline: 2px solid #2f6db5; box-shadow: 0 0 9px 2px rgba(47, 109, 181, 0.6); z-index: 1; }
 .personal-kanban-card.personal-kanban-related-relation { outline: 2px dotted #777; box-shadow: 0 0 9px 2px rgba(124, 92, 191, 0.65); z-index: 1; }
-/* パネルの一覧から移ったカードを、少しの間だけ光らせる（personal_kanban.js が 2 秒で外す） */
-.personal-kanban-card.personal-kanban-flash { box-shadow: 0 0 12px 5px rgba(255, 193, 37, 0.9); z-index: 1; }
+/* パネルの一覧から移ったカードの光。別の位置へ移るか、選択が変わるまで残る */
+.personal-kanban-card.personal-kanban-related-jumped { box-shadow: 0 0 12px 5px rgba(255, 193, 37, 0.9); z-index: 1; }
 /* 右クリックのメニュー（設計メモ 4.10）。選択したカードは本体の .context-menu-selection で青地に白文字になる。
    カードの項目は自分で色を持つので、白文字にそろえて読めるようにする */
 .personal-kanban-card.context-menu-selection .personal-kanban-card-field,
