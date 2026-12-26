@@ -123,6 +123,15 @@
       </label>
       <em class="info"><%= l(:text_personal_kanban_show_root_issue_hint) %></em>
     </p>
+    <p>
+      <label for="board_group_family"><%= l(:field_group_family) %></label>
+      <%= hidden_field_tag 'board[group_family]', '0', id: nil %>
+      <label class="inline">
+        <%= check_box_tag 'board[group_family]', '1', board.group_family, id: 'board_group_family' %>
+        <%= l(:label_personal_kanban_group_family) %>
+      </label>
+      <em class="info"><%= l(:text_personal_kanban_group_family_hint) %></em>
+    </p>
   </div>
   <%= submit_tag l(:button_save) %>
 <% end %>

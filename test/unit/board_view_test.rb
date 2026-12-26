@@ -202,4 +202,51 @@ class BoardViewTest < ActiveSupport::TestCase
 
     assert_equal({ @dlopper => { 'next' => [1] } }, layout)
   end
+
+  # --- 同じ枠の親子（設計メモ 4.32） ---
+
+  # 1 > 2 > 3 の木にした、同じ担当者のチケット。7 は関係ない。
+  def family
+    { 1 => [1, 6], 2 => [2, 5], 3 => [3, 4] }.map do |id, (lft, rgt)|
+      issue(id, assigned_to: @jsmith).tap { |member| member.attributes = { root_id: 1, lft: lft, rgt: rgt } }
+    end + [issue(7, assigned_to: @jsmith).tap { |other| other.attributes = { root_id: 7, lft: 1, rgt: 2 } }]
+  end
+
+  def family_positions(issues, ids_by_lane)
+    by_id = issues.index_by(&:id)
+    ids_by_lane.flat_map do |lane, ids|
+      ids.each.with_index(1).map { |id, index| position(@jsmith, by_id[id], lane, index) }
+    end
+  end
+
+  def test_families_are_grouped_in_a_lane
+    issues = family
+    positions = family_positions(issues, 'next' => [3, 1, 7, 2])
+
+    assert_equal({ @jsmith => { 'next' => [1, 2, 3, 7] } }, layout(view(issues, positions: positions)))
+  end
+
+  # 別の枠にある子は、そのままの枠に出す
+  def test_families_are_not_grouped_across_lanes
+    issues = family
+    positions = family_positions(issues, 'next' => [7, 1], 'wip' => [3, 2])
+
+    assert_equal({ @jsmith => { 'next' => [7, 1], 'wip' => [2, 3] } }, layout(view(issues, positions: positions)))
+  end
+
+  def test_unplaced_child_is_shown_below_its_parent
+    issues = family
+    positions = family_positions(issues, 'next' => [1, 7])
+
+    assert_equal [1, 2, 3, 7], layout(view(issues, positions: positions))[@jsmith]['next']
+  end
+
+  def test_families_are_not_grouped_when_turned_off
+    @board.group_family = false
+    issues = family
+    board_view = view(issues, positions: family_positions(issues, 'next' => [3, 1, 7, 2]))
+
+    assert_equal [3, 1, 7, 2], layout(board_view)[@jsmith]['next']
+    assert_equal [], board_view.families.ancestor_ids(3)
+  end
 end

@@ -1,12 +1,17 @@
-<%# locals: issue, columns（カードに出す表示項目。ID・件名・ステータスは常に出す） %>
+<%# locals: issue, columns（カードに出す表示項目。ID・件名・ステータスは常に出す）,
+    depths（{チケットの ID => 枠の中での親子の段}。設計メモ 4.32） %>
 <%# 本体の issue.css_classes は使わない。"issue" が入り、チケット画面の背景色が当たるため %>
 <%# hascontextmenu と表示しない ids[] は、本体の右クリックのメニュー用（設計メモ 4.10） %>
 <%# 今日・昨日に更新されたチケットは、背景の色（class）と見出しのバッジで示す（設計メモ 4.30） %>
 <% recent_update = personal_kanban_recent_update(issue) %>
+<% ancestor_ids = @board_view.families.ancestor_ids(issue.id) %>
 <div class="<%= ['personal-kanban-card', 'hascontextmenu', "status-#{issue.status_id}", "priority-#{issue.priority_id}",
                  ('closed' if issue.closed?),
-                 ("personal-kanban-updated-#{recent_update}" if recent_update)].compact.join(' ') %>"
+                 ("personal-kanban-updated-#{recent_update}" if recent_update),
+                 *personal_kanban_nested_classes(depths[issue.id])].compact.join(' ') %>"
      data-issue-id="<%= issue.id %>"
+     <%# 近い順の祖先。ボードに出しているチケットだけ。動かしたあとに personal_kanban.js がまとめ直すのに使う %>
+     <% if ancestor_ids.any? %>data-ancestor-ids="<%= ancestor_ids.join(' ') %>"<% end %>
      <% if (style = personal_kanban_status_color_style(issue)) %>style="<%= style %>"<% end %>>
   <div class="personal-kanban-card-header">
     <%= link_to "##{issue.id}", issue_path(issue), class: 'issue-id' %>

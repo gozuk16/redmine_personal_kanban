@@ -19,6 +19,53 @@
     }).get().join('|');
   }
 
+  // 同じ枠の親子をまとめる（設計メモ 4.32）。規則は personal_kanban_families.js。親子をまとめないボードでは
+  // カードに data-ancestor-ids がなく、並びも動かすカードも変わらない。部品を読めなかったときも同じ（保存した後の
+  // 並びはサーバーが決めるので、読み直せば正しくまとまる）。
+  function ancestorsOf($cards) {
+    var ancestors = {};
+    $cards.each(function () {
+      var ids = $(this).attr('data-ancestor-ids');
+      if (ids) ancestors[$(this).attr('data-issue-id')] = ids.split(' ').map(Number);
+    });
+    return ancestors;
+  }
+
+  function arrange(ids, ancestors) {
+    var Families = window.PersonalKanbanFamilies;
+    return Families ? Families.arrange(ids, ancestors) : ids;
+  }
+
+  // $card と一緒に動かす、同じ枠の子孫のカード
+  function followers($card) {
+    var Families = window.PersonalKanbanFamilies;
+    if (!Families) return $();
+    var $cards = $card.closest('.personal-kanban-lane').find('.personal-kanban-card');
+    var ids = $cards.map(function () { return Number($(this).attr('data-issue-id')); }).get();
+    var moved = Families.withDescendants(ids, [Number($card.attr('data-issue-id'))], ancestorsOf($cards));
+    return $(moved.map(function (id) { return $cards[ids.indexOf(id)]; })).not($card);
+  }
+
+  // 枠のカードをまとめた並びに置き直し、字下げを直す
+  function arrangeLane($lane) {
+    var Families = window.PersonalKanbanFamilies;
+    if (!Families) return;
+    var $list = $lane.children('.personal-kanban-cards');
+    var $cards = $list.children('.personal-kanban-card');
+    var ancestors = ancestorsOf($cards);
+    var ids = cardIds($lane);
+    var arranged = Families.arrange(ids, ancestors);
+    var cards = arranged.map(function (id) { return $cards[ids.indexOf(id)]; });
+    if (arranged.join() !== ids.join()) $list.prepend(cards); // 帯（ほか N 件）の前に置く
+    Families.depths(arranged, ancestors).forEach(function (depth, index) {
+      $(cards[index]).toggleClass('personal-kanban-nested', depth > 0).toggleClass('personal-kanban-nested-deep', depth > 1);
+    });
+  }
+
+  function arrangeRow($row) {
+    $row.find('.personal-kanban-lane').each(function () { arrangeLane($(this)); });
+  }
+
   // 件数と、件数で変わる折りたたみの見せ方を直す
   function updateCounts($board, $row) {
     $row.find('.personal-kanban-lane').each(function () {
@@ -41,12 +88,13 @@
     });
   }
 
-  function save($board, $card) {
+  // $followers は $card と一緒に動かした子孫
+  function save($board, $card, $followers) {
     var $lane = $card.closest('.personal-kanban-lane');
     return sendJson($board.attr('data-positions-url'), 'PATCH', {
       row_user_id: Number($card.closest('.personal-kanban-row').attr('data-row-user-id')),
       lane_key: $lane.attr('data-lane-key'),
-      issue_ids: [Number($card.attr('data-issue-id'))],
+      issue_ids: $card.add($followers).map(function () { return Number($(this).attr('data-issue-id')); }).get(),
       visible_issue_ids: cardIds($lane),
       row_field: $board.attr('data-row-field')
     });
@@ -121,12 +169,19 @@
   }
 
   function cardSelection($cards) {
+    var Families = window.PersonalKanbanFamilies;
+    var $lane = $cards.first().closest('.personal-kanban-lane');
+    var ancestors = ancestorsOf($lane.find('.personal-kanban-card'));
+    var laneIds = cardIds($lane);
+    var ids = $cards.map(function () { return Number($(this).attr('data-issue-id')); }).get();
     return {
       rowUserIds: $cards.map(function () { return $(this).closest('.personal-kanban-row').attr('data-row-user-id') || ''; }).get(),
       laneKeys: $cards.map(function () { return $(this).closest('.personal-kanban-lane').attr('data-lane-key'); }).get(),
       movable: $cards.closest('.personal-kanban-row').not('.movable').length === 0,
-      laneIds: cardIds($cards.first().closest('.personal-kanban-lane')),
-      movedIds: $cards.map(function () { return Number($(this).attr('data-issue-id')); }).get()
+      laneIds: laneIds,
+      // 親を動かすと、同じ枠の子孫も動く（設計メモ 4.32）
+      movedIds: Families ? Families.withDescendants(laneIds, ids, ancestors) : ids,
+      arrange: function (ids) { return arrange(ids, ancestors); }
     };
   }
 
@@ -169,7 +224,7 @@
         });
       if (!$to.length) return;
       var ids = CardMove.visibleIds(action, selection.laneIds, selection.movedIds, cardIds($to));
-      moveCards($board, $row, $to, selection, ids);
+      moveCards($board, $row, $to, selection, arrange(ids, ancestorsOf($row.find('.personal-kanban-card'))));
     });
   }
 
@@ -192,6 +247,7 @@
         ids.forEach(function (id) {
           $list.append($row.find('.personal-kanban-card[data-issue-id="' + id + '"]'));
         });
+        arrangeRow($row);
         updateCounts($board, $row);
       })
       .fail(function (xhr) {
@@ -308,6 +364,12 @@
   function enableRow($board, $row) {
     var $lists = $row.find('.personal-kanban-cards');
     var before;
+    var cardsBefore; // 動かす前の、枠ごとのカード。保存に失敗したら戻す
+    var $followers = $();
+    function restore() {
+      $lists.each(function (index) { $(this).prepend(cardsBefore[index]); });
+      arrangeRow($row);
+    }
     $lists.sortable({
       connectWith: $lists,
       // 折りたたんで隠したカードはつかめず、その間にも落とせない。落とせるのは見えているカードの間と、その直後
@@ -316,8 +378,12 @@
       forcePlaceholderSize: true,
       tolerance: 'pointer',
       // ドラッグ中だけ、カードを落とせる枠（同じ行の枠）の背景を変える（ユーザー決定 2026-12-12）。
-      start: function () {
+      // 一緒に動く子孫は薄くし、つかんだカードに枚数を出す（設計メモ 4.32）。
+      start: function (event, ui) {
         before = rowOrder($row);
+        cardsBefore = $lists.map(function () { return [$(this).children('.personal-kanban-card').get()]; }).get();
+        $followers = followers(ui.item).addClass('personal-kanban-following');
+        if ($followers.length) ui.item.attr('data-followers', '+' + $followers.length);
         hideError();
         $row.addClass('personal-kanban-dragging');
         $row.find('.personal-kanban-lane').each(function () {
@@ -332,7 +398,14 @@
         var released = inside($row.find('.personal-kanban-lanes'), event);
         $row.removeClass('personal-kanban-dragging');
         $row.find('.personal-kanban-lane').css('min-height', '');
-        if (!released) $origin.sortable('cancel');
+        $followers.removeClass('personal-kanban-following');
+        ui.item.removeAttr('data-followers');
+        if (released) {
+          ui.item.after($followers.get());
+          arrangeRow($row);
+        } else {
+          $origin.sortable('cancel');
+        }
         if (rowOrder($row) === before) return;
 
         updateCounts($board, $row);
@@ -340,9 +413,10 @@
         // 完了をまとめて移すリンクとカードのメニューも止める（saving）。
         $lists.sortable('disable');
         saving = true;
-        save($board, ui.item)
+        save($board, ui.item, $followers)
           .fail(function (xhr) {
             $origin.sortable('cancel');
+            restore();
             updateCounts($board, $row);
             showError(errorMessage($board, xhr));
           })

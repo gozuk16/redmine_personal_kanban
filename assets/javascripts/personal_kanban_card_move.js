@@ -15,14 +15,17 @@
     return values.filter(function (value, index) { return values.indexOf(value) === index; });
   }
 
-  // movedIds が laneIds の先頭（末尾）から続けて並んでいるか
-  function atHead(laneIds, movedIds) {
-    return laneIds.slice(0, movedIds.length).every(function (id) { return movedIds.indexOf(id) >= 0; });
+  // action（'top' か 'bottom'）で動かしても並びが変わらないか
+  function unchanged(action, selection) {
+    var ids = visibleIds(action, selection.laneIds, selection.movedIds);
+    if (selection.arrange) ids = selection.arrange(ids);
+    return ids.every(function (id, index) { return id === selection.laneIds[index]; });
   }
 
   // 本体のコンテキストメニューの要求に添える値（personal_kanban[...]）。項目を出さないときは null。
   // selection: { rowUserIds, laneKeys（選んだカードごと）, movable（行を並べ替えられるか）,
-  //              laneIds（その枠のカードの ID の並び）, movedIds（選んだカードの ID） }
+  //              laneIds（その枠のカードの ID の並び）, movedIds（動かすカードの ID）,
+  //              arrange（並びを親子でまとめ直す関数。設計メモ 4.32。省くとまとめない） }
   function menuFields(selection) {
     var rows = unique(selection.rowUserIds);
     var lanes = unique(selection.laneKeys);
@@ -30,8 +33,8 @@
     return {
       row_user_id: rows[0],
       lane_key: lanes[0],
-      at_top: atHead(selection.laneIds, selection.movedIds) ? '1' : '',
-      at_bottom: atHead(selection.laneIds.slice().reverse(), selection.movedIds) ? '1' : ''
+      at_top: unchanged('top', selection) ? '1' : '',
+      at_bottom: unchanged('bottom', selection) ? '1' : ''
     };
   }
 

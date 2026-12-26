@@ -6,7 +6,7 @@ module RedminePersonalKanban
     # 新しいボードの週の始まり。Redmine の設定や言語に関係なく月曜（ISO の 1。ユーザー決定 2026-12-12）。
     DEFAULT_WEEK_START = 1
     # 祖先のボードからそのまま複写する設定。
-    COPIED_ATTRIBUTES = (%w[closed_range_mode closed_range_days week_start show_root_issue] +
+    COPIED_ATTRIBUTES = (%w[closed_range_mode closed_range_days week_start show_root_issue group_family] +
                          BoardSortOrders::ATTRIBUTES.map(&:to_s)).freeze
     # 枠の役割（新規・進行中・完了チケットの枠）。複写するときは新しいキーに写す。
     ROLE_KEYS = %i[default_lane_key in_progress_lane_key closed_lane_key].freeze

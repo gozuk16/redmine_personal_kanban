@@ -27,7 +27,12 @@ module RedminePersonalKanban
       @rows ||= issues_by_principal
                 .select { |principal, _| in_row_group?(principal) }
                 .sort_by { |principal, _| row_order(principal) }
-                .map { |principal, issues| Row.new(principal, lanes_for(principal, issues)) }
+                .map { |principal, issues| Row.new(principal, arranged_lanes(principal, issues)) }
+    end
+
+    # 同じ枠の親子のまとめ方（設計メモ 4.32）。まとめないボードでは、どのチケットにも親がないものとして扱う。
+    def families
+      @families ||= Families.new(@board.group_family ? @issues : [])
     end
 
     private
@@ -88,6 +93,15 @@ module RedminePersonalKanban
         lanes[@board.resolve_lane(position&.lane_key, closed: issue.closed?)] << issue
       end
       lanes
+    end
+
+    def arranged_lanes(principal, issues)
+      lanes_for(principal, issues).transform_values { |lane_issues| arrange(lane_issues) }
+    end
+
+    def arrange(issues)
+      by_id = issues.index_by(&:id)
+      by_id.values_at(*families.arrange(by_id.keys))
     end
 
     # 枠がボードにない位置レコードは、ないものとして扱う（設計メモ 4.3）。

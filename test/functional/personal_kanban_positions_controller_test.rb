@@ -324,8 +324,53 @@ class PersonalKanbanPositionsControllerTest < Redmine::ControllerTest
     assert_rejected(row_user_id: nil, issue_ids: [3], visible_issue_ids: [3])
   end
 
-  # 動かすカードは、送った並びの中で続いていること（間にほかのカードを挟まない）。
+  # --- 同じ枠の親子（設計メモ 4.32） ---
+
+  # 1 の子を 7 にする。どちらも jsmith の行。
+  def make_family
+    Issue.find(1).update_columns(root_id: 1, lft: 1, rgt: 4)
+    Issue.find(7).update_columns(root_id: 1, parent_id: 1, lft: 2, rgt: 3)
+  end
+
+  # 保存が 1, 3, 7（表示は 1, 7, 3）の枠で、2 を 7 と 3 の間に落とす
+  def test_card_dropped_below_a_family_is_stored_after_the_parent
+    make_family
+    Issue.where(id: 2).update_all(assigned_to_id: 2)
+    [1, 3, 7].each.with_index(1) { |id, index| place(2, id, 'next', index) }
+
+    move(issue_ids: [2], visible_issue_ids: [1, 7, 2, 3])
+
+    assert_response :no_content
+    assert_equal [1, 2, 3, 7], positions(2).map(&:first)
+  end
+
+  def test_same_drop_without_grouping_is_stored_after_the_previous_card
+    make_family
+    @board.update!(group_family: false)
+    Issue.where(id: 2).update_all(assigned_to_id: 2)
+    [1, 3, 7].each.with_index(1) { |id, index| place(2, id, 'next', index) }
+
+    move(issue_ids: [2], visible_issue_ids: [1, 3, 7, 2])
+
+    assert_response :no_content
+    assert_equal [1, 3, 7, 2], positions(2).map(&:first)
+  end
+
+  def test_moves_family_to_other_lane
+    make_family
+    place(2, 1, 'next', 1)
+    place(2, 7, 'next', 2)
+    place(2, 3, 'wip', 1)
+
+    move(lane_key: 'wip', issue_ids: [1, 7], visible_issue_ids: [1, 7, 3])
+
+    assert_response :no_content
+    assert_equal [[1, 'wip', 1], [7, 'wip', 2], [3, 'wip', 3]], positions(2)
+  end
+
+  # 親子をまとめないボードでは、動かすカードは送った並びの中で続いていること（間にほかのカードを挟まない）。
   def test_rejects_moved_issues_that_are_not_contiguous
+    @board.update!(group_family: false)
     assert_rejected(issue_ids: [1, 7], visible_issue_ids: [1, 3, 7])
   end
 

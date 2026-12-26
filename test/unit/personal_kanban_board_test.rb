@@ -551,6 +551,47 @@ class PersonalKanbanBoardTest < ActiveSupport::TestCase
     assert_not target.show_root_issue
   end
 
+  # --- 親子をまとめる（設計メモ 4.32） ---
+
+  def test_group_family_defaults_to_true
+    assert board.group_family
+    assert PersonalKanbanBoard.build_for(Project.find(1)).group_family # テンプレートから作るとき
+  end
+
+  def test_build_for_copies_group_family
+    create_board(1, group_family: false)
+
+    assert_not PersonalKanbanBoard.build_for(Project.find(5)).group_family
+  end
+
+  def test_apply_form_sets_group_family
+    target = two_column_board
+
+    target.apply_form(form(group_family: '0'))
+    assert_not target.group_family
+
+    target.apply_form(form(group_family: '1'))
+    assert target.group_family
+  end
+
+  # 作り込んだリクエストで空が送られても、保存で例外にせず検証で無効にする
+  def test_group_family_must_be_true_or_false
+    invalid = board(group_family: '')
+
+    assert_not invalid.valid?
+    assert invalid.errors.of_kind?(:group_family, :inclusion)
+  end
+
+  # 送られなければ今の値を残す
+  def test_apply_form_without_group_family_keeps_value
+    target = two_column_board
+    target.group_family = false
+
+    target.apply_form(form)
+
+    assert_not target.group_family
+  end
+
   # --- 進行中チケットの枠と、進行中とみなすステータス（設計メモ 4.20） ---
 
   def test_in_progress_lane_key_must_be_a_lane_when_given

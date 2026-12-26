@@ -27,16 +27,15 @@ module RedminePersonalKanban
       move if move.well_formed?
     end
 
-    # visible_ids は移動後に移動先の枠で見えている順で、動かすチケット（issue_ids）を続けて含む。
+    # visible_ids は移動後に移動先の枠で見えている順で、動かすチケット（issue_ids）をすべて含む。
     def well_formed?
       lane_key.is_a?(String) && row_field.is_a?(String) &&
-        [row_user_id, *issue_ids, *visible_ids].none?(&:nil?) && contiguous?
+        [row_user_id, *issue_ids, *visible_ids].none?(&:nil?) && (issue_ids - visible_ids).empty?
     end
 
+    # 動かすチケットが、間にほかのカードを挟まずに続いているか（親子をまとめないボードで確かめる）。
     def contiguous?
       indexes = issue_ids.map { |id| visible_ids.index(id) }
-      return false if indexes.any?(&:nil?)
-
       indexes.max - indexes.min + 1 == issue_ids.size
     end
   end

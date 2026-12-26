@@ -80,8 +80,27 @@ class ReorderTest < ActiveSupport::TestCase
     assert_equal [H, M, N, A], reorder([H, A], [M, N, A], [M, N])
   end
 
-  def test_several_cards_must_be_contiguous_and_visible
-    assert_raises(ArgumentError) { reorder([A], [M, A, N], [M, N]) }
+  def test_several_cards_must_be_visible
     assert_raises(ArgumentError) { reorder([A], [M, A], [M, N]) }
+  end
+
+  # --- 親子（設計メモ 4.32） ---
+
+  def reorder_family(lane_ids, visible_ids, moved_ids, parents)
+    RedminePersonalKanban::Reorder.call(lane_ids: lane_ids, visible_ids: visible_ids, moved_ids: moved_ids,
+                                        parents: parents)
+  end
+
+  # 親（m）と子（n）を、もう 1 人の子（a）のいる枠へ動かす。動かすカードは続かないことがある
+  def test_moved_family_can_surround_a_child_already_in_the_lane
+    parents = { N => M, A => M }
+
+    # 保存は子（a, n）が先でも、表示は b, m, a, n になる
+    assert_equal [A, N, B, M], reorder_family([A, B], [B, M, A, N], [M, N], parents)
+  end
+
+  # 兄弟がいない子は親のすぐ後ろに置く（まとめるのをやめても近くに出る）
+  def test_only_child_is_stored_right_after_its_parent
+    assert_equal [A, M, H, B], reorder_family([A, H, B], [A, M, B], [M], { M => A })
   end
 end
