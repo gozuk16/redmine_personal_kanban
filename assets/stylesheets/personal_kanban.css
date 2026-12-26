@@ -129,9 +129,6 @@
 /* ドラッグアンドドロップ（personal_kanban.js）。並べ替えられる行のカードだけをつかめる */
 .personal-kanban-row.movable .personal-kanban-card { cursor: grab; }
 .personal-kanban-card.ui-sortable-helper { cursor: grabbing; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }
-/* つかんだ親と一緒に動く子孫（設計メモ 4.32）。元の場所で薄くし、つかんだカードの右上に枚数を出す */
-.personal-kanban-card.personal-kanban-following { opacity: 0.4; }
-.personal-kanban-card.ui-sortable-helper[data-followers]::after { content: attr(data-followers); position: absolute; top: -0.7em; right: -0.5em; padding: 0 0.5em; border-radius: 1em; background: #2f6db5; color: #fff; font-size: 0.85em; font-weight: bold; line-height: 1.6; }
 .personal-kanban-card-placeholder { border: 1px dashed #999; border-radius: 3px; background: #fff; }
 .personal-kanban-row.personal-kanban-dragging .personal-kanban-lane { background: #e8f1fa; border-color: #9fc3e6; }
 

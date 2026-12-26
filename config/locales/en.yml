@@ -80,7 +80,7 @@ en:
   label_personal_kanban_show_root_issue: Show
   text_personal_kanban_show_root_issue_hint: "Shows the number and subject of the top-level parent issue above the subject of subtask cards. Parent issues you cannot see are not shown."
   label_personal_kanban_group_family: Group within a lane
-  text_personal_kanban_group_family_hint: "When a parent issue and its subtasks are in the same lane, subtask cards are indented below the parent card. Moving a parent also moves its descendants in that lane."
+  text_personal_kanban_group_family_hint: "When a parent issue and its subtasks are in the same lane, subtask cards are indented below the parent card. Moving a parent to another lane leaves its subtasks where they are."
   text_personal_kanban_inherited: "This project uses the board settings of %{project}. If you save here, this project and its subprojects use their own board. The initial values are a copy of those settings."
   text_personal_kanban_not_configured: No board is configured yet. The initial values come from the default lane template.
   text_personal_kanban_own_board_with_ancestor: "These are the board settings of this project. If you delete them, this project uses the board settings of %{project}."

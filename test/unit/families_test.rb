@@ -69,15 +69,17 @@ class FamiliesTest < ActiveSupport::TestCase
     assert_equal [1, 4, 13, 11, 12], families.arrange(order)
   end
 
-  # 無作為の木と並び（隠れたカード、並べていないカードを含む）で、保存して表示し直した順が落とした順と同じになり、
-  # 動かしたカード以外の相対順が変わらないこと
+  # 無作為の木と並び（隠れたカード、並べていないカード、別の枠から来たカードを含む）で 1〜3 枚を動かし、保存して
+  # 表示し直した順が落とした順と同じになり、動かしたカード以外の相対順が変わらないこと。子孫は一緒に動かさない
   def test_saved_order_shows_what_was_dropped
     random = Random.new(1)
     2000.times do |round|
       nodes = random_nodes(random)
       families = families(nodes)
+      moved = nodes.map(&:id).sample(random.rand(1..3), random: random)
       stored, shown = random_lane(nodes, families, random)
-      moved, wanted = random_drop(shown, families, random)
+      stored, shown = [stored, shown].map { |ids| ids - moved } if random.rand < 0.5 # 別の枠から来た
+      wanted = random_drop(shown, moved, families, random)
       order = reorder(stored, wanted, moved, families)
       message = "round #{round}: #{nodes.map(&:to_a)} stored=#{stored} shown=#{shown} moved=#{moved} wanted=#{wanted}"
 
@@ -111,11 +113,9 @@ class FamiliesTest < ActiveSupport::TestCase
     [stored, families.arrange((stored & ids) + unplaced)]
   end
 
-  # 1 枚を選び、子孫と一緒に無作為の位置へ落とす。画面と同じく、落とした後にまとめ直す
-  def random_drop(shown, families, random)
-    card = shown.sample(random: random)
-    moved = shown.select { |id| id == card || families.ancestor_ids(id).include?(card) }
+  # 動かすカードを無作為の位置へ落とす。画面と同じく、落とした後にまとめ直す
+  def random_drop(shown, moved, families, random)
     rest = shown - moved
-    [moved, families.arrange(rest.insert(random.rand(0..rest.size), *moved))]
+    families.arrange(rest.insert(random.rand(0..rest.size), *moved))
   end
 end

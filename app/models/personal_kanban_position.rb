@@ -7,7 +7,7 @@ class PersonalKanbanPosition < (defined?(ApplicationRecord) ? ApplicationRecord 
   validates :issue_id, uniqueness: { scope: %i[board_project_id user_id] }
 
   # issue を lane_key の枠へ動かし、移動先の枠の position を 1 から振り直す。移動元の枠は振り直さない。
-  # parents は visible_ids の中の親子（RedminePersonalKanban::Families#parents）。
+  # parents は visible_ids の中の親子（RedminePersonalKanban::Families#parents）。移動先の枠の新しい全順序を返す。
   def self.move!(board:, user:, issues:, lane_key:, visible_ids:, parents: {})
     raise ArgumentError, "unknown lane: #{lane_key.inspect}" unless board.lane?(lane_key)
 
@@ -19,6 +19,7 @@ class PersonalKanbanPosition < (defined?(ApplicationRecord) ? ApplicationRecord 
       order = RedminePersonalKanban::Reorder.call(lane_ids: lane_ids, visible_ids: visible_ids,
                                                   moved_ids: issues.map(&:id), parents: parents)
       save_order!(scope, lane_key, order)
+      order
     end
   end
 

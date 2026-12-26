@@ -1853,6 +1853,7 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_equal([nil, root.id.to_s, "#{child.id} #{root.id}"], cards.map { |card| card['data-ancestor-ids'] })
     assert_equal([[], %w[personal-kanban-nested], %w[personal-kanban-nested personal-kanban-nested-deep]],
                  cards.map { |card| card['class'].split.grep(/nested/) })
+    assert(cards.all? { |card| card['data-lane-order'] })
     ids = css_select('.personal-kanban-card').map { |card| card['data-issue-id'].to_i }
     assert_equal [root.id, child.id, grandchild.id], ids[ids.index(root.id), 3]
   end
@@ -1866,6 +1867,7 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     assert_response :success
     assert_select '.personal-kanban-nested', 0
     assert_select '.personal-kanban-card[data-ancestor-ids]', 0
+    assert_select '.personal-kanban-card[data-lane-order]', 0
   end
 
   # 見えない祖先は、番号も出さない

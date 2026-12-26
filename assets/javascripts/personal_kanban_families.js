@@ -42,13 +42,11 @@
     return ids.map(function (id) { return ancestorsIn(id, members, ancestors).length; });
   }
 
-  // movedIds と、同じ枠（laneIds）にあるその子孫。枠の中の並びのまま返す。
-  function withDescendants(laneIds, movedIds, ancestors) {
-    var moved = new Set(movedIds);
-    return laneIds.filter(function (id) {
-      return moved.has(id) || ancestorsIn(id, moved, ancestors).length > 0;
-    });
+  // 保存した順（orders は { カードの ID: まとめる前の順 }）に戻してから、まとめた並び。サーバーが返す画面の順と同じになる。
+  function displayOrder(ids, orders, ancestors) {
+    var stored = ids.slice().sort(function (a, b) { return orders[a] - orders[b]; });
+    return arrange(stored, ancestors);
   }
 
-  return { arrange: arrange, depths: depths, withDescendants: withDescendants };
+  return { arrange: arrange, depths: depths, displayOrder: displayOrder };
 });

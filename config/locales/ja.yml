@@ -80,7 +80,7 @@ ja:
   label_personal_kanban_show_root_issue: 表示する
   text_personal_kanban_show_root_issue_hint: 子チケットのカードの件名の上に、最上位の親チケットの番号と件名を出します。見る権限のない親チケットは出しません。
   label_personal_kanban_group_family: 同じ枠の中でまとめる
-  text_personal_kanban_group_family_hint: 同じ枠に親子のチケットがあれば、子のカードを親の下に字下げして並べます。親を動かすと、同じ枠の子孫も一緒に動きます。
+  text_personal_kanban_group_family_hint: 同じ枠に親子のチケットがあれば、子のカードを親の下に字下げして並べます。親を別の枠へ動かしても、子は元の枠に残ります。
   text_personal_kanban_inherited: "%{project}のボード設定を使っています。ここで保存すると、このプロジェクトと配下のプロジェクトは独自のボードを使います。初期値はその設定の複写です。"
   text_personal_kanban_not_configured: ボードはまだ設定されていません。初期値は全体設定のテンプレートです。
   text_personal_kanban_own_board_with_ancestor: "このプロジェクトのボード設定です。削除すると%{project}のボード設定を使います。"

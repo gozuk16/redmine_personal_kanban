@@ -15,9 +15,9 @@ class PersonalKanbanPositionsController < ApplicationController
       principal, issues, parents = find_cards
       next render_invalid_move unless principal
 
-      PersonalKanbanPosition.move!(board: @board, user: principal, issues: issues, lane_key: @move.lane_key,
-                                   visible_ids: @move.visible_ids, parents: parents)
-      head :no_content
+      order = PersonalKanbanPosition.move!(board: @board, user: principal, issues: issues, lane_key: @move.lane_key,
+                                           visible_ids: @move.visible_ids, parents: parents)
+      render_moved(order)
     end
   end
 
@@ -88,6 +88,13 @@ class PersonalKanbanPositionsController < ApplicationController
     lane_ids = row.lanes[@move.lane_key].map(&:id)
     (@move.issue_ids - row.lanes.values.flatten.map(&:id)).empty? &&
       (@move.visible_ids - @move.issue_ids - lane_ids).empty?
+  end
+
+  # 親子をまとめるボードでは、送られたカードの保存した順を返す（設計メモ 4.32）。画面の順は、これをまとめたもの。
+  def render_moved(order)
+    return head :no_content unless @board.group_family
+
+    render json: { issue_ids: order & @move.visible_ids }
   end
 
   # :unprocessable_entity は Rack 3.1 で :unprocessable_content に名前が変わったので、数値で書く。

@@ -241,6 +241,18 @@ class BoardViewTest < ActiveSupport::TestCase
     assert_equal [1, 2, 3, 7], layout(view(issues, positions: positions))[@jsmith]['next']
   end
 
+  # まとめる前の順。画面は、親が出ていった枠をこの順からまとめ直す（1 が別の枠へ出ると、7, 2, 3 になる）
+  def test_orders_are_positions_before_grouping
+    issues = family
+    row = view(issues, positions: family_positions(issues, 'next' => [1, 7, 2], 'wip' => [])).rows.first
+
+    assert_equal [1, 2, 3, 7], row.lanes['next'].map(&:id)
+    assert_equal({ 1 => 0, 7 => 1, 2 => 2, 3 => 3 }, row.orders)
+
+    moved = view(issues, positions: family_positions(issues, 'next' => [7, 2], 'wip' => [1])).rows.first
+    assert_equal [7, 2, 3], moved.lanes['next'].map(&:id)
+  end
+
   def test_families_are_not_grouped_when_turned_off
     @board.group_family = false
     issues = family
@@ -248,5 +260,6 @@ class BoardViewTest < ActiveSupport::TestCase
 
     assert_equal [3, 1, 7, 2], layout(board_view)[@jsmith]['next']
     assert_equal [], board_view.families.ancestor_ids(3)
+    assert_equal({}, board_view.rows.first.orders)
   end
 end
