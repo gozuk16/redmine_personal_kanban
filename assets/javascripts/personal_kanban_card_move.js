@@ -1,6 +1,8 @@
 /*
- * パーソナルカンバン: カードのメニュー（一番上へ・一番下へ・枠へ移動。設計メモ 4.26）。DOM に触れない部分だけを置き、
- * node --test で確かめる。選んだカードが同じ行・同じ枠にあるときだけ項目を出し、今の並びを保ったまま、まとめて動かす。
+ * パーソナルカンバン: カードのメニュー（一番上へ・一番下へ・枠へ移動。設計メモ 4.26）と、複数枚のドラッグ（4.33）。
+ * DOM に触れない部分だけを置き、node --test で確かめる。
+ * メニューは、選んだカードが同じ行・同じ枠にあるときだけ項目を出し、今の並びを保ったまま、まとめて動かす。
+ * ドラッグは、つかんだカードと同じ行の選んだカードを、枠が別々でも、落とした位置に集める。
  * カードは、行の中で枠の DOM の順（折りたたんで隠したカードを含む）に並んだ ID で扱う。
  */
 (function (root, factory) {
@@ -49,5 +51,34 @@
     throw new Error('unknown action: ' + action);
   }
 
-  return { menuFields: menuFields, visibleIds: visibleIds };
+  // ドラッグで動かすカード。grabbed（つかんだカード）と selected（選んだカード。画面の並びの順）は { row, id }。
+  // 同じチケットが複数の行に出るので、行と ID の組で見分ける。
+  // 戻り値の ids は動かすカードの ID（画面の並びの順）、selected は選んだ枚数（別の行のカードを含む）。
+  function dragged(grabbed, selected) {
+    var inRow = selected.filter(function (card) { return card.row === grabbed.row; });
+    var ids = inRow.map(function (card) { return card.id; });
+    if (ids.indexOf(grabbed.id) < 0) return { ids: [grabbed.id], selected: 1 };
+    return { ids: ids, selected: selected.length };
+  }
+
+  // 落とした枠の新しい並び。laneIds は、つかんだカードだけを落とした並び。その位置に movedIds を続けて入れる
+  function droppedIds(laneIds, grabbedId, movedIds) {
+    var ids = [];
+    laneIds.forEach(function (id) {
+      if (id === grabbedId) ids = ids.concat(movedIds);
+      else if (movedIds.indexOf(id) < 0) ids.push(id);
+    });
+    return ids;
+  }
+
+  // つかんだカードを元の位置で離したか。動かさないカードとの前後で決める。
+  // laneIdsBefore は、離した枠の、つかむ前の並び（別の枠から来たなら、つかんだカードは入っていない）
+  function samePlace(laneIdsBefore, laneIdsAfter, grabbedId, movedIds) {
+    function restBefore(laneIds) {
+      return laneIds.slice(0, laneIds.indexOf(grabbedId)).filter(function (id) { return movedIds.indexOf(id) < 0; }).length;
+    }
+    return laneIdsBefore.indexOf(grabbedId) >= 0 && restBefore(laneIdsBefore) === restBefore(laneIdsAfter);
+  }
+
+  return { menuFields: menuFields, visibleIds: visibleIds, dragged: dragged, droppedIds: droppedIds, samePlace: samePlace };
 });

@@ -1,6 +1,7 @@
 /*
  * パーソナルカンバン: ドラッグアンドドロップと、カードのメニュー（設計メモ 4.26）でカードを並べ替える（設計メモ 4.7）。
  * 並べ替えられる行（.movable）の中だけで、枠をまたいで動かせる。別の行へは動かせない。
+ * 選んだカードをつかむと、同じ行の選んだカードをまとめて動かす（設計メモ 4.33）。
  * 1回のドロップにつき並べ替え API を1回呼び、失敗したらカードを元の位置に戻してエラーを出す。
  */
 (function ($) {
@@ -95,12 +96,11 @@
     });
   }
 
-  function save($board, $card) {
-    var $lane = $card.closest('.personal-kanban-lane');
+  function save($board, $lane, movedIds) {
     return sendJson($board.attr('data-positions-url'), 'PATCH', {
-      row_user_id: Number($card.closest('.personal-kanban-row').attr('data-row-user-id')),
+      row_user_id: Number($lane.closest('.personal-kanban-row').attr('data-row-user-id')),
       lane_key: $lane.attr('data-lane-key'),
-      issue_ids: [Number($card.attr('data-issue-id'))],
+      issue_ids: movedIds,
       visible_issue_ids: cardIds($lane),
       row_field: $board.attr('data-row-field')
     });
@@ -370,15 +370,64 @@
       event.pageY >= offset.top && event.pageY <= offset.top + $element.outerHeight();
   }
 
+  // 複数枚のドラッグ（設計メモ 4.33）。sortable が動かすのは、つかんだ 1 枚だけ。同じ行の選んだほかのカードは、
+  // ドラッグ中は元の場所で薄くし、離したときに落とした位置へ集める。動かすカードの計算は personal_kanban_card_move.js。
+  function cardRef($card) {
+    return { row: $card.closest('.personal-kanban-row').attr('data-row-user-id') || '', id: Number($card.attr('data-issue-id')) };
+  }
+
+  // ドラッグで動かすカード（{ ids, selected }）。部品を読めなかったときは、つかんだ 1 枚だけ
+  function draggedCards($board, $card) {
+    var grabbed = cardRef($card);
+    if (!window.PersonalKanbanCardMove) return { ids: [grabbed.id], selected: 1 };
+    var selected = $board.find('.personal-kanban-card.context-menu-selection').map(function () { return cardRef($(this)); }).get();
+    return window.PersonalKanbanCardMove.dragged(grabbed, selected);
+  }
+
+  function cardsOf($row, ids) {
+    return ids.map(function (id) { return $row.find('.personal-kanban-card[data-issue-id="' + id + '"]')[0]; });
+  }
+
+  // つかんだカードに枚数を出し、一緒に動くカードを薄くする。別の行のカードも選んでいれば「3 / 5 枚」のように出す
+  function markDragged($board, $row, $card, dragged) {
+    if (dragged.selected < 2) return;
+    var count = dragged.ids.length === dragged.selected ? dragged.selected : dragged.ids.length + ' / ' + dragged.selected;
+    $card.attr('data-drag-count', $board.attr('data-drag-count-label').replace('%{count}', count));
+    $(cardsOf($row, dragged.ids)).not($card).addClass('personal-kanban-drag-companion');
+  }
+
+  function unmarkDragged($row, $card) {
+    $card.removeAttr('data-drag-count');
+    $row.find('.personal-kanban-drag-companion').removeClass('personal-kanban-drag-companion');
+  }
+
+  // 落としたカードが折りたたんだ帯に隠れるなら、枠を広げる。隠れると選択が外れ、続けて動かしたときに一部だけが動くため
+  function expandIfHidden($board, $lane, movedIds) {
+    if (!$lane.hasClass('personal-kanban-lane-collapsed')) return;
+    var hidden = cardIds($lane).slice(Number($board.attr('data-collapsed-visible-cards')));
+    if (hidden.some(function (id) { return movedIds.indexOf(id) >= 0; })) $lane.trigger('personal-kanban:expand');
+  }
+
   function enableRow($board, $row) {
     var $lists = $row.find('.personal-kanban-cards');
     var before;
     var cardsBefore; // 動かす前の、枠ごとのカード。保存に失敗したら戻す
+    var dragged; // 動かすカード。つかんだときに決める（保存中に選択を変えても影響しない）
     function restore() {
       $lists.each(function (index) {
         $(this).prepend(cardsBefore[index]);
         arrangeStored($(this).closest('.personal-kanban-lane'));
       });
+    }
+    // 複数枚のドラッグで、つかんだカードを元の位置で離したか。わずかに動いただけで、ほかの枠のカードが集まるのを防ぐ
+    function droppedInPlace($card, $lane) {
+      var idsBefore = cardsBefore[$lists.index($card.parent())].map(function (card) { return cardRef($(card)).id; });
+      return window.PersonalKanbanCardMove.samePlace(idsBefore, cardIds($lane), cardRef($card).id, dragged.ids);
+    }
+    // 一緒に動かすカードを、つかんだカードの落ちた位置に集める
+    function gather($card, $lane) {
+      var ids = window.PersonalKanbanCardMove.droppedIds(cardIds($lane), cardRef($card).id, dragged.ids);
+      $lane.children('.personal-kanban-cards').prepend(cardsOf($row, ids)); // 帯（ほか N 件）の前に置く
     }
     $lists.sortable({
       connectWith: $lists,
@@ -388,8 +437,10 @@
       forcePlaceholderSize: true,
       tolerance: 'pointer',
       // ドラッグ中だけ、カードを落とせる枠（同じ行の枠）の背景を変える（ユーザー決定 2026-12-12）。
-      start: function () {
+      start: function (event, ui) {
         before = rowOrder($row);
+        dragged = draggedCards($board, ui.item);
+        markDragged($board, $row, ui.item, dragged);
         cardsBefore = $lists.map(function () { return [$(this).children('.personal-kanban-card').get()]; }).get();
         hideError();
         $row.addClass('personal-kanban-dragging');
@@ -404,22 +455,28 @@
         // 枠の高さを戻す前に確かめる。戻すと枠が縮み、枠の中で離した位置が外に出ることがあるため。
         var released = inside($row.find('.personal-kanban-lanes'), event);
         $row.removeClass('personal-kanban-dragging');
+        unmarkDragged($row, ui.item);
         $row.find('.personal-kanban-lane').css('min-height', '');
         var $lane = ui.item.closest('.personal-kanban-lane');
-        if (!released) {
+        var several = dragged.ids.length > 1;
+        if (!released || (several && droppedInPlace(ui.item, $lane))) {
           $origin.sortable('cancel');
         } else {
+          // カードが出ていった枠（集める前に調べる）
+          var $left = $origin.add($(cardsOf($row, dragged.ids)).parent()).closest('.personal-kanban-lane').not($lane);
+          if (several) gather(ui.item, $lane);
           arrangeDropped($lane);
-          if (!$lane.is($origin.closest('.personal-kanban-lane'))) arrangeStored($origin.closest('.personal-kanban-lane'));
+          $left.each(function () { arrangeStored($(this)); });
         }
         if (rowOrder($row) === before) return;
 
+        if (several) expandIfHidden($board, $lane, dragged.ids);
         updateCounts($board, $row);
         // 応答を待つ間は動かせない。続けて動かすと、失敗したときに戻す位置がずれるため。
         // 完了をまとめて移すリンクとカードのメニューも止める（saving）。
         $lists.sortable('disable');
         saving = true;
-        save($board, ui.item)
+        save($board, $lane, dragged.ids)
           .done(function (response) {
             if (!response) return;
             applySaved($row, $lane, response);
