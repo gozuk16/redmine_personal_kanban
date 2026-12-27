@@ -129,6 +129,13 @@ ja:
   text_personal_kanban_filter_issue_count_html: "（行のグループと終了済みのチケットで絞る前は %{number} 件）"
   label_personal_kanban_issue_limit: チケットの件数の上限
   text_personal_kanban_issue_limit_hint: "ボード画面に出すチケットの件数の上限です（%{min}〜%{max} 件）。フィルター・行のグループ・終了済みのチケットで絞った後の件数で数え、超えたらクエリの並び順（既定は ID の新しい順）で上限まで出して警告します。空欄なら %{standard} 件です。上げるほど、画面を開くのに時間がかかります。"
+  label_personal_kanban_labels: カードのラベル
+  text_personal_kanban_labels_hint: "選んだカスタムフィールドの値を、カードの件名の下に色付きの札で出します。選べるのは、チケットのカスタムフィールドのうち、形式が「キー・バリュー リスト」で「複数選択可」のものです。色は値ごとに #rrggbb の形式で指定します。空欄なら薄い灰（%{color}）です。文字の色は、背景に合わせて黒か白になります。"
+  text_personal_kanban_labels_no_fields: ラベルにできるカスタムフィールドがありません。チケットのカスタムフィールドを、形式「キー・バリュー リスト」・「複数選択可」で作ってください。
+  text_personal_kanban_label_field_not_multiple: 「複数選択可」でないため、ラベルとして出ません。
+  label_personal_kanban_use_as_label: ラベルにする
+  label_personal_kanban_label_colors: "「%{field}」の値の色"
+  label_personal_kanban_label_inactive: （無効）
   label_personal_kanban_closed_issues: 終了済みのチケット
   label_personal_kanban_closed_range_board: "ボード設定の範囲（%{range}）"
   label_personal_kanban_closed_range_days: "直近 %{count} 日"

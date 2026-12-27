@@ -226,4 +226,103 @@ class PersonalKanbanPluginSettingsTest < Redmine::ControllerTest
     assert_equal '1200', Setting.plugin_redmine_personal_kanban['issue_limit']
     assert_select 'input[name=?][value="1200"]', 'settings[issue_limit]'
   end
+
+  # --- ラベル（設計メモ 4.34） ---
+
+  def label_field(name = '分類', values = %w[急ぎ 調査], **attrs)
+    field = IssueCustomField.create!({ name: name, field_format: 'enumeration', multiple: true,
+                                       is_for_all: true }.merge(attrs))
+    values.each_with_index { |value, index| field.enumerations.create!(name: value, position: index + 1) }
+    field.reload
+  end
+
+  def test_settings_page_shows_label_fields_and_colors
+    field = label_field
+    single = label_field('単一', %w[甲], multiple: false)
+    field.enumerations.last.update!(active: false)
+
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+
+    assert_select 'input[type=checkbox][name=?]', 'settings[label_field_ids][]', 1
+    assert_select 'input[type=checkbox][name=?][value=?]:not([checked])', 'settings[label_field_ids][]', field.id.to_s
+    field.enumerations.each do |value|
+      assert_select 'input[name=?][placeholder="#e0e0e0"]:not([value])', "settings[label_colors][#{value.id}]"
+    end
+    # 無効にした値も、付いているカードには出るので色を決められる
+    assert_select "#settings_label_colors_#{field.enumerations.last.id} ~ em", text: '(inactive)'
+    assert_select 'input[name=?]', "settings[label_colors][#{single.enumerations.first.id}]", 0
+  end
+
+  def test_settings_page_without_label_fields_tells_how_to_create
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+
+    assert_select 'input[type=checkbox][name=?]', 'settings[label_field_ids][]', 0
+    assert_select '.personal-kanban-label-settings .nodata a[href=?]', '/custom_fields?tab=IssueCustomField'
+  end
+
+  def test_saved_label_settings_are_shown_and_name_is_escaped
+    field = label_field('<i>分類</i>', ['<b>急ぎ</b>'])
+    value = field.enumerations.first
+    post :plugin, params: { id: 'redmine_personal_kanban', settings: {
+      label_field_ids: ['', field.id.to_s], label_colors: { value.id.to_s => '#c02020' }
+    } }
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+
+    assert_select 'input[type=checkbox][name=?][value=?][checked]', 'settings[label_field_ids][]', field.id.to_s
+    assert_select 'input[name=?][value=?]', "settings[label_colors][#{value.id}]", '#c02020'
+    assert_select '.personal-kanban-label[style=?]', 'background-color: #c02020; color: #fff', text: '<b>急ぎ</b>'
+    assert_select '.personal-kanban-label-settings b, .personal-kanban-label-settings i', 0
+  end
+
+  # 画面のフォームが送る値。
+  def form_values
+    fields = css_select('#settings [name^="settings["]').reject do |field|
+      %w[checkbox radio].include?(field['type']) && !field['checked']
+    end
+    pairs = fields.flat_map { |field| values_of(field).map { |value| [field['name'], value] } }
+    Rack::Utils.parse_nested_query(URI.encode_www_form(pairs))['settings']
+  end
+
+  # 複数選択の一覧（card_columns）は、本体の JS が送る直前に全部選ぶ
+  def values_of(field)
+    return [field['value'].to_s] unless field.name == 'select'
+
+    options = field.css(field['multiple'] ? 'option' : 'option[selected]')
+    options.map { |option| option['value'] || option.text }
+  end
+
+  # 設定の保存は、プラグインの設定を丸ごと置き換える。画面を開いてそのまま保存しても、どの設定も消えない
+  def test_saving_the_page_keeps_all_settings
+    field = label_field
+    unselected = label_field('部署', %w[営業])
+    row = IssueCustomField.create!(name: 'Reviewer', field_format: 'user', is_for_all: true)
+    saved = {
+      'default_template' => { 'columns_count' => '2', 'lanes' => %w[a b c d], 'default_lane_index' => '1',
+                              'in_progress_lane_index' => '2', 'closed_lane_index' => '3',
+                              'in_progress_status_ids' => ['', '2'], 'default_sort_order' => 'id_desc',
+                              'in_progress_sort_order' => 'id_asc', 'closed_sort_order' => 'updated_on_asc' },
+      'status_colors' => IssueStatus.pluck(:id).to_h { |id| [id.to_s, '#123456'] },
+      'card_columns_mode' => 'custom', 'card_columns' => %w[due_date tracker], 'row_field' => "cf_#{row.id}",
+      'row_group' => '11', 'issue_limit' => '1200', 'label_field_ids' => ['', field.id.to_s],
+      'label_colors' => { field.enumerations.first.id.to_s => '#c02020', field.enumerations.last.id.to_s => '',
+                          unselected.enumerations.first.id.to_s => '#ffe066' }
+    }
+    Setting.plugin_redmine_personal_kanban = saved
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+
+    post :plugin, params: { id: 'redmine_personal_kanban', settings: form_values }
+
+    assert_equal saved, Setting.plugin_redmine_personal_kanban.to_h
+  end
+
+  # ラベルの欄がない前の版で保存した設定でも、画面が開く
+  def test_settings_saved_by_older_version_are_readable
+    label_field
+    Setting.plugin_redmine_personal_kanban = { 'issue_limit' => '1200' }
+
+    get :plugin, params: { id: 'redmine_personal_kanban' }
+
+    assert_response :success
+    assert_select 'input[type=checkbox][name=?][checked]', 'settings[label_field_ids][]', 0
+  end
 end
