@@ -50,6 +50,9 @@
 .personal-kanban-card-actions:has(svg) .status.badge { font-size: calc(0.6875rem + 1px); }
 .personal-kanban-card.closed .status.badge { color: var(--pk-status-color, #6cb36c); border-color: var(--pk-status-color, #6cb36c); }
 .personal-kanban-card-actions { display: inline-flex; align-items: center; gap: 0.3em; }
+/* 6.x の「…」は中が SVG。本体の context_menu.js は、SVG を押すとリンクを押したと見なさず、複数の選択をその 1 枚に戻す。
+   SVG を素通しにして、5.1 と同じくリンクそのものを押したことにする（設計メモ 4.10） */
+.personal-kanban-card .js-contextmenu svg { pointer-events: none; }
 /* 今日・昨日に更新されたチケットの印（設計メモ 4.30）。背景を薄い青にし（今日は少し濃い）、番号の後ろにバッジを出す。
    バッジは今日が青の塗り、昨日が青の枠。開始日・期日（黄土・橙・赤）、終了（緑）と重ならない青にする。
    選んだカードの青地（本体の .context-menu-selection。!important）では背景の色は消え、バッジは白の枠にする */
