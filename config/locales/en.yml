@@ -129,6 +129,13 @@ en:
   text_personal_kanban_filter_issue_count_html: "(%{number} before narrowing down by the rows of group and the closed issues option)"
   label_personal_kanban_issue_limit: Maximum number of issues
   text_personal_kanban_issue_limit_hint: "The maximum number of issues shown on the board (%{min} to %{max}). It counts issues after the filters, the rows of group and the closed issues option; beyond it, issues up to the limit are shown in the order of the query (newest first by default) with a warning. Leave it blank to use %{standard}. A higher limit makes the board slower to open."
+  label_personal_kanban_labels: Card labels
+  text_personal_kanban_labels_hint: "Values of the selected custom fields are shown as colored labels below the subject of each card. Issue custom fields with the format \"Key/value list\" and \"Multiple values\" can be selected. Enter a color for each value as #rrggbb. Values without a color are light gray (%{color}). The text is black or white, whichever is easier to read on the color."
+  text_personal_kanban_labels_no_fields: No custom field can be used as labels. Create an issue custom field with the format "Key/value list" and "Multiple values".
+  text_personal_kanban_label_field_not_multiple: Not shown as labels because the field does not allow multiple values.
+  label_personal_kanban_use_as_label: Use as labels
+  label_personal_kanban_label_colors: "Colors of the values of %{field}"
+  label_personal_kanban_label_inactive: (inactive)
   label_personal_kanban_closed_issues: Closed issues
   label_personal_kanban_closed_range_board: "Board range (%{range})"
   label_personal_kanban_closed_range_days: "last %{count} days"

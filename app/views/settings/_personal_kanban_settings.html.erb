@@ -158,3 +158,46 @@
     </p>
   <% end %>
 </fieldset>
+
+<%# カードのラベル（設計メモ 4.34）。選んでいないフィールドの色も送り、選び直したときに戻るようにする %>
+<fieldset class="box personal-kanban-label-settings">
+  <legend><%= l(:label_personal_kanban_labels) %></legend>
+  <p><em class="info"><%= l(:text_personal_kanban_labels_hint, color: RedminePersonalKanban::Labels::UNSET_COLOR) %></em></p>
+  <%= hidden_field_tag 'settings[label_field_ids][]', '', id: nil %>
+  <% selected_label_field_ids = RedminePersonalKanban::Labels.selected_ids %>
+  <% label_fields = RedminePersonalKanban::Labels.selectable_fields %>
+  <% if label_fields.empty? %>
+    <p class="nodata">
+      <%= l(:text_personal_kanban_labels_no_fields) %>
+      <%= link_to l(:label_custom_field_plural), custom_fields_path(tab: 'IssueCustomField') %>
+    </p>
+  <% end %>
+  <%# 閉じた欄の中に形の違う色があると、ブラウザは何も出さずに送信を止めるので、そのときは開く（oninvalid） %>
+  <% label_fields.each do |field| %>
+    <% selected = selected_label_field_ids.include?(field.id) %>
+    <p>
+      <label for="settings_label_field_ids_<%= field.id %>"><%= field.name %></label>
+      <%= check_box_tag 'settings[label_field_ids][]', field.id, selected, id: "settings_label_field_ids_#{field.id}" %>
+      <%= l(:label_personal_kanban_use_as_label) %>
+      <% unless field.multiple? %>
+        <em class="info"><%= l(:text_personal_kanban_label_field_not_multiple) %></em>
+      <% end %>
+    </p>
+    <%= tag.details open: selected do %>
+      <summary><%= l(:label_personal_kanban_label_colors, field: field.name) %></summary>
+      <% field.enumerations.each do |value| %>
+        <% label = RedminePersonalKanban::Labels.label(value) %>
+        <p>
+          <label for="settings_label_colors_<%= value.id %>"><%= value.name %></label>
+          <%= text_field_tag "settings[label_colors][#{value.id}]",
+                             (settings['label_colors'].is_a?(Hash) ? settings['label_colors'] : {})[value.id.to_s].presence,
+                             size: 8, placeholder: RedminePersonalKanban::Labels::UNSET_COLOR,
+                             pattern: '#[0-9a-fA-F]{6}', id: "settings_label_colors_#{value.id}",
+                             oninvalid: "this.closest('details').open = true" %>
+          <%= tag.span label.name, class: 'personal-kanban-label', style: label.style, title: label.name %>
+          <% unless value.active? %><em><%= l(:label_personal_kanban_label_inactive) %></em><% end %>
+        </p>
+      <% end %>
+    <% end %>
+  <% end %>
+</fieldset>

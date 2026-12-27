@@ -787,6 +787,118 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
     end
   end
 
+  # --- ラベル（設計メモ 4.34） ---
+
+  def label_field(name = '分類', values = %w[急ぎ 調査], **attrs)
+    field = IssueCustomField.create!({ name: name, field_format: 'enumeration', multiple: true, is_for_all: true,
+                                       trackers: Tracker.all }.merge(attrs))
+    values.each_with_index { |value, index| field.enumerations.create!(name: value, position: index + 1) }
+    field.reload
+  end
+
+  def attach_label(issue_id, field, *enumerations)
+    enumerations.each do |enumeration|
+      CustomValue.new(customized_type: 'Issue', customized_id: issue_id, custom_field: field,
+                      value: enumeration.id.to_s).save!(validate: false)
+    end
+  end
+
+  def with_labels(*fields, colors: {}, &block)
+    with_settings(plugin_redmine_personal_kanban: { 'label_field_ids' => fields.map { |field| field.id.to_s },
+                                                    'label_colors' => colors }, &block)
+  end
+
+  def test_labels_are_shown_between_subject_and_fields
+    set_card_columns(1, %w[author])
+    field = label_field
+    urgent, research = field.enumerations.to_a
+    attach_label(2, field, research, urgent)
+    create_board
+
+    with_labels(field, colors: { urgent.id.to_s => '#c02020' }) { show }
+
+    assert_select '.personal-kanban-card[data-issue-id="2"] .subject + .personal-kanban-labels' do
+      assert_select '.personal-kanban-label', 2
+      assert_select '.personal-kanban-label:first-child[style=?][title=?]', 'background-color: #c02020; color: #fff',
+                    '急ぎ', text: '急ぎ'
+      assert_select '.personal-kanban-label:last-child[style=?]', 'background-color: #e0e0e0; color: #000',
+                    text: '調査'
+    end
+    assert_select '.personal-kanban-card[data-issue-id="2"] .personal-kanban-labels + .personal-kanban-card-field'
+    assert_select '.personal-kanban-labels', 1 # ラベルのないカードには、欄ごと出さない
+  end
+
+  def test_label_name_is_escaped
+    field = label_field('分類', ['<b>"急ぎ"</b>'])
+    attach_label(2, field, field.enumerations.first)
+    create_board
+
+    with_labels(field) { show }
+
+    assert_select '.personal-kanban-label b', 0
+    assert_select '.personal-kanban-label[title=?]', '<b>"急ぎ"</b>', text: '<b>"急ぎ"</b>'
+  end
+
+  # ラベルにしたフィールドは、カードの項目に入っていても項目の行には出さない。ラベルにしなければ、前と同じく出す
+  def test_label_field_is_not_repeated_in_card_fields
+    field = label_field
+    set_card_columns(1, ['author', "cf_#{field.id}"])
+    attach_label(2, field, field.enumerations.first)
+    create_board
+
+    with_labels(field) { show }
+    assert_equal %w[author], card_field_classes(2)
+
+    with_labels { show }
+    assert_equal ['author', "cf_#{field.id}"], card_field_classes(2)
+    assert_select '.personal-kanban-labels', 0
+  end
+
+  # 行にする項目がカスタムフィールドのとき、本体は見えないフィールドの値も一緒に読む。それを出さない
+  def test_hidden_label_field_is_not_shown
+    field = label_field('分類', %w[急ぎ], visible: false, role_ids: [3])
+    reviewer = IssueCustomField.create!(name: 'レビュアー', field_format: 'user', is_for_all: true,
+                                        trackers: Tracker.all)
+    attach_label(2, field, field.enumerations.first)
+    create_board
+
+    with_labels(field) { show(row_field: "cf_#{reviewer.id}") }
+
+    assert_includes card_ids, 2
+    assert_select '.personal-kanban-labels', 0
+    assert_not_includes response.body, '急ぎ'
+  end
+
+  # 本体の設定の読み込みは数えない。MySQL では更新日時が秒単位で、設定のキャッシュを読み直すかどうかがタイミングで変わるため
+  def count_queries(&block)
+    count = 0
+    ignored = ['SCHEMA', 'TRANSACTION', 'Setting Load']
+    callback = ->(*, payload) { count += 1 unless ignored.include?(payload[:name]) }
+    ActiveSupport::Notifications.subscribed(callback, 'sql.active_record', &block)
+    count
+  end
+
+  # カードとラベルが増えても、画面を開くクエリの回数は増えない
+  def test_labels_do_not_query_per_card
+    fields = [label_field, label_field('部署', %w[営業 開発], visible: false, role_ids: [1])]
+    issue = Issue.find(2)
+    fields.each { |field| attach_label(2, field, field.enumerations.first) }
+    create_board
+    with_labels(*fields) { show } # 本体の「プロジェクトへ移動」の分を先に済ませる
+    before = with_labels(*fields) { count_queries { show } }
+    cards = card_ids.size
+    5.times do
+      added = Issue.generate!(project_id: 1, assigned_to_id: issue.assigned_to_id, tracker_id: issue.tracker_id,
+                              priority_id: issue.priority_id, author_id: issue.author_id)
+      fields.each { |field| attach_label(added.id, field, *field.enumerations) }
+    end
+    after = with_labels(*fields) { count_queries { show } }
+
+    assert_equal cards + 5, card_ids.size
+    assert_select '.personal-kanban-label', 2 + (5 * 4)
+    assert_equal before, after
+  end
+
   # --- 開始日・期日、工数の1行化（設計メモ 4.17） ---
 
   def card_field(issue_id, css)
