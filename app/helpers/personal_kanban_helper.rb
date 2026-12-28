@@ -45,6 +45,14 @@ module PersonalKanbanHelper
     @recent_update.state(issue)
   end
 
+  # カードの class のうち、チケットの今の状態で決まるもの。ラベルを変えたカードを差し替えるときは、personal_kanban_labels.js が
+  # これらだけを入れ替える。種類を足すときは、そちらの STATE_CLASS も直す。
+  def personal_kanban_card_state_classes(issue)
+    recent_update = personal_kanban_recent_update(issue)
+    ["status-#{issue.status_id}", "priority-#{issue.priority_id}", ('closed' if issue.closed?),
+     ("personal-kanban-updated-#{recent_update}" if recent_update)].compact
+  end
+
   # 見出しの番号の後ろに出すバッジ。マウスを載せると更新日時が出る。作業時間の日付で付いた印なら、
   # その日付を次の行に出す（更新日のほうが新しく、作業時間が印を決めていなければ出さない）。
   def personal_kanban_recent_update_badge(issue, state)

@@ -2,13 +2,19 @@
 
 module RedminePersonalKanban
   module Hooks
-    # 本体のコンテキストメニューの先頭に、カードのメニューの項目を足す（設計メモ 4.26）。
+    # 本体のコンテキストメニューの先頭に、カードのメニューの項目を足す（並べ替えは設計メモ 4.26、ラベルは 4.34）。
     class CardMenuHook < Redmine::Hook::ViewListener
       def view_issues_context_menu_start(context)
-        menu = CardMenu.build(context[:controller].params[:personal_kanban], User.current)
-        return '' unless menu
+        fields = context[:controller].params[:personal_kanban]
+        view = context[:hook_caller]
+        view.safe_join([render_menu(view, 'card_menu', CardMenu.build(fields, User.current)),
+                        render_menu(view, 'label_menu', LabelMenu.build(fields, context[:issues], User.current))])
+      end
 
-        context[:hook_caller].render(partial: 'personal_kanban/card_menu', locals: { menu: menu })
+      private
+
+      def render_menu(view, partial, menu)
+        view.render(partial: "personal_kanban/#{partial}", locals: { menu: menu }) if menu
       end
     end
   end

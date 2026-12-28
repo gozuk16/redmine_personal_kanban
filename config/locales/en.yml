@@ -166,3 +166,14 @@ en:
   label_personal_kanban_move_to_top: Move to top
   label_personal_kanban_move_to_bottom: Move to bottom
   label_personal_kanban_move_to_lane: Move to lane
+  label_personal_kanban_label_menu: Labels
+  error_personal_kanban_invalid_labels: Could not change the labels. Reload the page and select them again.
+  error_personal_kanban_labels_unknown: Could not confirm whether the labels were saved. Reload the page to check.
+  error_personal_kanban_labels_partly_saved: "Changed %{changed} of %{total} issue(s)."
+  error_personal_kanban_labels_partly_saved_with_unchanged: "Changed %{changed} of %{total} issue(s) (%{unchanged} needed no change)."
+  error_personal_kanban_labels_issue_not_found: The issue was not found or does not belong to this board
+  error_personal_kanban_labels_unusable: The label cannot be used for this issue
+  error_personal_kanban_labels_project_closed: The project is closed
+  error_personal_kanban_labels_not_editable: You are not allowed to edit the issue
+  error_personal_kanban_labels_read_only: The labels are read-only in the current status
+  error_personal_kanban_labels_conflict: The issue was changed at the same time. Apply the labels again

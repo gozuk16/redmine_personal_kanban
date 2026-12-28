@@ -1,0 +1,60 @@
+# frozen_string_literal: true
+
+module RedminePersonalKanban
+  # カードのメニューの「ラベル」（設計メモ 4.34）。選んだカードの今の値から、フィールドごとに出す値を決める。
+  # 並べ替えの項目（CardMenu）と違い、行や枠をまたいだ選択と、並べ替えられない行でも出す。
+  # 保存するときに API がもう一度すべてを確かめるので、ここでは出してよいかだけを見る。
+  class LabelMenu
+    # state は aria-checked の値: true（全部に付いている）・mixed（一部だけ）・false（付いていない）
+    Item = Struct.new(:id, :label, :state, :active)
+
+    attr_reader :issue_ids, :groups
+
+    # 出してよければ LabelMenu、だめなら nil。params はボードの form が添える値（personal_kanban[...]）。
+    # labels は、personal_kanban.js がラベルを変えられるとき（部品を読めて、保存中でない）に書く印。
+    def self.build(params, issues, user)
+      return unless params.is_a?(ActionController::Parameters) && params[:labels] == '1'
+
+      project = CardMenu.viewable_project(params[:project_id], user)
+      return unless project && PersonalKanbanBoard.for_project(project)
+
+      menu = new(issues, user)
+      menu if menu.groups.any?
+    end
+
+    # groups は [[フィールド, [Item, ...]], ...]
+    def initialize(issues, user)
+      @issue_ids = issues.map(&:id)
+      @card_labels = CardLabels.new(user, issues)
+      changeable = @card_labels.fields.select do |field|
+        issues.any? { |issue| LabelSaver.obstacle(issue, field, user).nil? }
+      end
+      @groups = changeable.map { |field| [field, items(field, issues)] }.reject { |_, items| items.empty? }
+    end
+
+    # ラベルにするフィールドが 1 つなら、どのフィールドかを書かなくても分かる
+    def single_field?
+      @card_labels.fields.one?
+    end
+
+    private
+
+    # フィールドを使えないカードは、付いているかどうかに数えない。
+    # 無効にした値は新しく付けられないので、どれかに付いているときだけ出す。
+    def items(field, issues)
+      values = issues.filter_map { |issue| @card_labels.value_ids(field, issue) }
+      field.enumerations.filter_map do |enumeration|
+        state = state(enumeration.id.to_s, values)
+        next if state == 'false' && !enumeration.active?
+
+        Item.new(enumeration.id, Labels.label(enumeration), state, enumeration.active?)
+      end
+    end
+
+    def state(id, values)
+      return 'false' if values.none? { |ids| ids.include?(id) }
+
+      values.all? { |ids| ids.include?(id) } ? 'true' : 'mixed'
+    end
+  end
+end
