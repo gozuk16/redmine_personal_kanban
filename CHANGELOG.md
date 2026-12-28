@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-28
+
+ドラッグ中に移動先パレットを出して、離れた枠へ 1 回で動かせるようにした。同じ枠の親子の字下げは 3 段までに増やした。
+
+### 上げるときの注意
+- 0.5.0 から上げるときは、プラグインのファイルを入れ替えて、Redmine を再起動してください。マイグレーションはありません
+- 0.6.0 では画面の JavaScript が 1 ファイル増えます（`personal_kanban_palette.js`）。既定の設定なら、再起動だけで反映されます。自動の反映を止めている場合は、次の操作も必要です
+  - Redmine 5.1 で、`config/configuration.yml` の `mirror_plugins_assets_on_startup` を `false` にしているとき: 再起動の前に `bin/rails redmine:plugins:assets RAILS_ENV=production` を実行してください
+  - Redmine 6.x で、`config.assets.redmine_detect_update` を `false` にしているとき: 再起動の前に `bin/rails assets:precompile RAILS_ENV=production` を実行してください
+
 ### 追加
 - ドラッグ中だけ、つかんだ場所の斜め上に、同じ行の枠の名前を画面と同じ 2 段に並べた「移動先パレット」を出すようにした。枠の名前の上で離すと、その枠の先頭へ動く。移動先の枠の見出しが画面の外にあっても、1 回で動かせる。今の枠と折りたたんだ枠にも、複数枚のドラッグでも使える。盤面の枠へ直接落とすのは、これまでどおり。マイグレーションはない。設計メモに 4.35 を書いた
 - ドラッグ中に Esc キーを押すと、取り消して元の位置に戻すようにした
