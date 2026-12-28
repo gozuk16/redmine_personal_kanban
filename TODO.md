@@ -730,4 +730,7 @@
 - [x] アセットの反映（公式イメージ `redmine:5.1`・`redmine:6`、production、SQLite の使い捨てコンテナで v0.5.0 → main。後で消した）: 既定の設定はどちらも再起動だけで反映される。5.1 で `mirror_plugins_assets_on_startup: false` なら `redmine:plugins:assets`、6.x で `redmine_detect_update = false`（`production.rb`）なら `assets:precompile` が要る。やらないと `personal_kanban_palette.js` が 404 になる
 - [x] make test（5.1・6.x 各 867 件）、JS のテスト（70 件）、make lint（113 ファイル、指摘なし）、make test-mysql（5.1.13・6.x 各 867 件。後で make down-mysql で止めた）
 - [x] ローカルのコミットまで
-- [ ] push と PR の作成、マージ、タグ v0.6.0（ユーザーの承認後）
+- [x] ユーザー承認（2026-12-28）: push と PR の作成。マージはユーザー。タグ v0.6.0 の push も承認済み（マージ後にあらためて頼まれてから）
+- [ ] push と PR の作成
+- [ ] PR のマージ（ユーザー）
+- [ ] マージコミットに注釈付きタグ v0.6.0 を付けて push
