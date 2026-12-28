@@ -2,7 +2,7 @@
   <%= stylesheet_link_tag 'personal_kanban', plugin: 'redmine_personal_kanban' %>
   <%= javascript_include_tag 'personal_kanban_lane_states', 'personal_kanban_card_move', 'personal_kanban_detail',
                              'personal_kanban_related', 'personal_kanban_families', 'personal_kanban_labels',
-                             'personal_kanban',
+                             'personal_kanban_palette', 'personal_kanban',
                              plugin: 'redmine_personal_kanban' %>
 <% end %>
 <% html_title l(:label_personal_kanban) %>
@@ -81,6 +81,8 @@
                             more_cards_label: l(:label_personal_kanban_more_cards),
                             # 複数枚のドラッグで、つかんだカードに出す枚数（設計メモ 4.33）
                             drag_count_label: l(:label_personal_kanban_drag_count),
+                            # ドラッグ中の移動先パレットの見出し（設計メモ 4.35）
+                            palette_label: l(:label_personal_kanban_palette),
                             # ラベルの付け外し（設計メモ 4.34）
                             labels_url: project_personal_kanban_labels_path(@project),
                             labels_error_message: l(:error_personal_kanban_labels_unknown) } do %>

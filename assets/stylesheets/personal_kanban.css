@@ -151,6 +151,17 @@
 .personal-kanban-card.personal-kanban-drag-companion { opacity: 0.45; }
 .personal-kanban-card.ui-sortable-helper[data-drag-count] { z-index: 2; }
 .personal-kanban-card[data-drag-count]::after { content: attr(data-drag-count); position: absolute; top: -0.9em; right: -0.6em; padding: 0 0.6em; border: 2px solid #fff; border-radius: 1em; background: #c2410c; color: #fff; font-size: 0.95em; font-weight: bold; line-height: 1.6; white-space: nowrap; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); pointer-events: none; }
+/* ドラッグ中の移動先パレット（設計メモ 4.35）。つかんだカード（sortable の z-index 1000）より上に描き、
+   ポインタが載っている間は、カードを薄くし、下の盤面の落とす場所の点線を隠す */
+.personal-kanban-palette { position: fixed; z-index: 1001; box-sizing: border-box; padding: 6px; background: rgba(255, 255, 255, 0.96); border: 1px solid #6d9ecb; border-radius: 6px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28); pointer-events: none; }
+.personal-kanban-palette-label { margin: 0 2px 4px; color: #555; font-size: 11px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.personal-kanban-palette-lanes { display: grid; grid-template-columns: repeat(var(--pk-columns, 4), minmax(0, 1fr)); gap: 4px; }
+.personal-kanban-palette-lane { box-sizing: border-box; display: flex; align-items: center; justify-content: center; height: 38px; padding: 0 4px; border: 1px solid #9fc3e6; border-radius: 4px; background: #e8f1fa; color: #333; font-size: 12px; line-height: 1.25; text-align: center; }
+.personal-kanban-palette-lane span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.personal-kanban-palette-lane.current { border-style: dashed; background: #f6f7f8; }
+.personal-kanban-palette-lane.over { border-color: #2f6db5; background: #2f6db5; color: #fff; font-weight: bold; }
+.personal-kanban-over-palette .personal-kanban-card.ui-sortable-helper { opacity: 0.6; }
+.personal-kanban-over-palette .personal-kanban-card-placeholder { visibility: hidden; }
 
 /* カードの詳細のパネル（設計メモ 4.27）。右端に重ねて固定し、中だけをスクロールする。上端は personal_kanban.js が
    ヘッダーの下に合わせる（スクロールしたら画面の上端）。本体のコンテキストメニュー（z-index 40）より下に置き、
