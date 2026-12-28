@@ -43,7 +43,8 @@
 .personal-kanban-card { background: #fff; border: 1px solid #d7d7d7; border-left: 4px solid var(--pk-status-color, #a0a0a0); border-radius: 3px; padding: 0.3em 0.5em; font-size: calc(0.9em + 1px); }
 .personal-kanban-card.closed { border-left-color: var(--pk-status-color, #6cb36c); }
 /* 番号、今日・昨日のバッジ、ステータスのバッジを、上下の真ん中で横一列にそろえる */
-.personal-kanban-card-header { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; }
+/* 枠が狭く（字下げしたカードは特に）1 行に入らないときだけ、見出しを折り返す。折り返しても「…」は右に寄せる */
+.personal-kanban-card-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.2em 0.5em; }
 /* ヘッダーのステータスは、文字と枠線をカードの左端と同じステータスの色にする（本体の badge-status-open と同じ見せ方）。
    角の丸みは 5.1・6.x の本体の .badge（2px）より少しだけ大きい 3px にそろえる */
 /* 本体の .badge は position: relative と bottom（5.1 は 2px、6.x は 4px）で上にずらす。カードの中ではずらさない */
@@ -54,7 +55,7 @@
 .personal-kanban-card .status.badge { font-size: 11px; }
 .personal-kanban-card-actions:has(svg) .status.badge { font-size: calc(0.6875rem + 1px); }
 .personal-kanban-card.closed .status.badge { color: var(--pk-status-color, #6cb36c); border-color: var(--pk-status-color, #6cb36c); }
-.personal-kanban-card-actions { display: inline-flex; align-items: center; gap: 0.3em; }
+.personal-kanban-card-actions { display: inline-flex; align-items: center; gap: 0.3em; margin-left: auto; }
 /* 6.x の「…」は中が SVG。本体の context_menu.js は、SVG を押すとリンクを押したと見なさず、複数の選択をその 1 枚に戻す。
    SVG を素通しにして、5.1 と同じくリンクそのものを押したことにする（設計メモ 4.10） */
 .personal-kanban-card .js-contextmenu svg { pointer-events: none; }
@@ -67,10 +68,11 @@
 .personal-kanban-updated-today .personal-kanban-updated-badge { background: #3b7fc4; color: #fff; }
 .personal-kanban-updated-yesterday .personal-kanban-updated-badge { background: #fff; color: #3b7fc4; }
 .personal-kanban-card.context-menu-selection .personal-kanban-updated-badge { background: transparent; color: inherit; border-color: currentColor; }
-/* 同じ枠の親の下に入ったカード（設計メモ 4.32）。字下げと左の線で示し、2 段で止める。
+/* 同じ枠の親の下に入ったカード（設計メモ 4.32）。字下げと左の線で示し、3 段で止める。
    上に親が見えているので、ROOT の行（4.13）は隠す */
 .personal-kanban-card.personal-kanban-nested { position: relative; margin-left: 14px; }
 .personal-kanban-card.personal-kanban-nested-deep { margin-left: 28px; }
+.personal-kanban-card.personal-kanban-nested-deeper { margin-left: 42px; }
 .personal-kanban-card.personal-kanban-nested:not(.ui-sortable-helper)::before { content: ""; position: absolute; top: calc(-0.4em - 1px); bottom: -1px; left: -12px; border-left: 2px solid #b8c4d0; pointer-events: none; }
 .personal-kanban-card.personal-kanban-nested .personal-kanban-card-root { display: none; }
 /* 選んだカードの親子（青の実線）と関連するチケット（灰の点線）の強調（設計メモ 4.31）。
