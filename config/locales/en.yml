@@ -96,6 +96,7 @@ en:
   label_personal_kanban_expand_lane: Expand
   label_personal_kanban_more_cards: "%{count} more"
   label_personal_kanban_drag_count: "%{count} cards"
+  label_personal_kanban_palette: Drop to move to the top
   label_personal_kanban_period: Period
   label_personal_kanban_period_separator: " – "
   label_personal_kanban_hours: Actual/Estimated

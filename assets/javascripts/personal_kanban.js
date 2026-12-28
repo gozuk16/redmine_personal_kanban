@@ -554,11 +554,82 @@
     if (hidden.some(function (id) { return movedIds.indexOf(id) >= 0; })) $lane.trigger('personal-kanban:expand');
   }
 
+  // ドラッグ中の移動先パレット（設計メモ 4.35）。行の枠の名前を画面と同じ並びで、つかんだ場所の斜め上に出す。
+  // つかんだカードはパレットの下を通るので、要素のイベントでなく、ポインタの座標で当たりを決める。
+  // 部品を読めなかったときは null（パレットなしでドラッグできる）
+  function openPalette($board, $row, $card, event) {
+    var Palette = window.PersonalKanbanPalette;
+    if (!Palette) return null;
+    var $lanes = $row.find('.personal-kanban-lane');
+    var columns = Number($row.find('.personal-kanban-lanes')[0].style.getPropertyValue('--pk-columns'));
+    var viewport = { width: document.documentElement.clientWidth, height: window.innerHeight };
+    var $cells = $($lanes.map(function () {
+      return $('<div class="personal-kanban-palette-lane"></div>')
+        .toggleClass('current', $.contains(this, $card[0]))
+        .append($('<span></span>').text($(this).find('.personal-kanban-lane-name').text()))[0];
+    }).get());
+    var $palette = $('<div class="personal-kanban-palette" aria-hidden="true"></div>')
+      .append($('<div class="personal-kanban-palette-label"></div>').text($board.attr('data-palette-label')))
+      .append($('<div class="personal-kanban-palette-lanes"></div>').css('--pk-columns', columns).append($cells))
+      .css('width', Palette.width(columns, viewport.width))
+      .appendTo('body');
+    var size = { width: $palette.outerWidth(), height: $palette.outerHeight() };
+    $palette.css(Palette.position({ x: event.clientX, y: event.clientY }, size, viewport));
+
+    function indexAt(event, $elements) {
+      var rects = $elements.map(function () { return this.getBoundingClientRect(); }).get();
+      return Palette.cellAt({ x: event.clientX, y: event.clientY }, rects);
+    }
+    function covers(event) {
+      return indexAt(event, $palette) === 0;
+    }
+    return {
+      covers: covers,
+      laneAt: function (event) {
+        var index = indexAt(event, $cells);
+        return index < 0 ? $() : $lanes.eq(index);
+      },
+      highlight: function (event) {
+        var index = indexAt(event, $cells);
+        $cells.each(function (i) { $(this).toggleClass('over', i === index); });
+        $row.toggleClass('personal-kanban-over-palette', covers(event));
+      },
+      close: function () {
+        $palette.remove();
+        $row.removeClass('personal-kanban-over-palette');
+      }
+    };
+  }
+
+  // ドラッグ中の Esc で取り消す。本体と詳細のパネルの Esc より先に受ける。戻り値は、受けるのをやめる関数。
+  // 取り消した後にボタンを離すと click が起き、戻ったカードのリンクが開いたり選択が変わったりするので、その 1 回を止める
+  function onDragEscape(cancel) {
+    function swallowClick(event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    function onKeydown(event) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      document.addEventListener('click', swallowClick, true);
+      document.addEventListener('mouseup', function () {
+        // click は mouseup のすぐ後に起きる
+        setTimeout(function () { document.removeEventListener('click', swallowClick, true); }, 0);
+      }, { capture: true, once: true });
+      cancel();
+    }
+    document.addEventListener('keydown', onKeydown, true);
+    return function () { document.removeEventListener('keydown', onKeydown, true); };
+  }
+
   function enableRow($board, $row) {
     var $lists = $row.find('.personal-kanban-cards');
     var before;
     var cardsBefore; // 動かす前の、枠ごとのカード。保存に失敗したら戻す
     var dragged; // 動かすカード。つかんだときに決める（保存中に選択を変えても影響しない）
+    var palette; // 移動先パレット。ドラッグ中だけある
+    var stopEscape; // ドラッグ中の Esc を受けるのをやめる関数
     function restore() {
       $lists.each(function (index) {
         $(this).prepend(cardsBefore[index]);
@@ -593,19 +664,32 @@
         $row.find('.personal-kanban-lane').each(function () {
           $(this).css('min-height', $(this).height());
         });
+        var $origin = $(this);
+        palette = openPalette($board, $row, ui.item, event);
+        stopEscape = onDragEscape(function () { $origin.sortable('cancel'); });
+      },
+      sort: function (event) {
+        if (palette) palette.highlight(event);
       },
       // stop は、動かし始めた枠でだけ1回起きる。cancel もその枠に対して呼ぶ。
+      // Esc で取り消したときも起き、そのイベントには座標がないので、枠の外で離したのと同じになる。
       stop: function (event, ui) {
         var $origin = $(this);
         // 枠の並びの外（行の見出しを含む）で離したら元に戻す。途中で通った枠に落ちると、狙っていない枠へ動いてしまうため。
         // 枠の高さを戻す前に確かめる。戻すと枠が縮み、枠の中で離した位置が外に出ることがあるため。
-        var released = inside($row.find('.personal-kanban-lanes'), event);
+        // パレットの上で離したときは、下に隠れた枠でなく、マスの枠の先頭に入れる。マスの外なら元に戻す。
+        var $picked = palette ? palette.laneAt(event) : $();
+        var released = $picked.length > 0 ||
+          (inside($row.find('.personal-kanban-lanes'), event) && !(palette && palette.covers(event)));
+        stopEscape();
+        if (palette) palette.close();
+        if ($picked.length) $picked.children('.personal-kanban-cards').prepend(ui.item);
         $row.removeClass('personal-kanban-dragging');
         unmarkDragged($row, ui.item);
         $row.find('.personal-kanban-lane').css('min-height', '');
         var $lane = ui.item.closest('.personal-kanban-lane');
         var several = dragged.ids.length > 1;
-        if (!released || (several && droppedInPlace(ui.item, $lane))) {
+        if (!released || (several && !$picked.length && droppedInPlace(ui.item, $lane))) {
           $origin.sortable('cancel');
         } else {
           // カードが出ていった枠（集める前に調べる）

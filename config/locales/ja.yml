@@ -96,6 +96,7 @@ ja:
   label_personal_kanban_expand_lane: 広げる
   label_personal_kanban_more_cards: "ほか %{count} 件"
   label_personal_kanban_drag_count: "%{count} 枚"
+  label_personal_kanban_palette: 離した枠の先頭へ移動
   label_personal_kanban_period: 期間
   label_personal_kanban_period_separator: "〜"
   label_personal_kanban_hours: 予実
