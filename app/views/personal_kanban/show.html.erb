@@ -1,7 +1,8 @@
 <% content_for :header_tags do %>
   <%= stylesheet_link_tag 'personal_kanban', plugin: 'redmine_personal_kanban' %>
   <%= javascript_include_tag 'personal_kanban_lane_states', 'personal_kanban_card_move', 'personal_kanban_detail',
-                             'personal_kanban_related', 'personal_kanban_families', 'personal_kanban',
+                             'personal_kanban_related', 'personal_kanban_families', 'personal_kanban_labels',
+                             'personal_kanban',
                              plugin: 'redmine_personal_kanban' %>
 <% end %>
 <% html_title l(:label_personal_kanban) %>
@@ -63,7 +64,7 @@
         <%# カードのメニュー（設計メモ 4.26）。行・枠と、一番上・一番下にあるかは、メニューを開くときに
             personal_kanban.js が書く。値があれば、本体のメニューの先頭に項目が出る（Hooks::CardMenuHook） %>
         <%= hidden_field_tag 'personal_kanban[project_id]', @project.id, id: nil %>
-        <% %w[row_user_id lane_key at_top at_bottom].each do |name| %>
+        <% %w[row_user_id lane_key at_top at_bottom labels].each do |name| %>
           <%= hidden_field_tag "personal_kanban[#{name}]", nil, id: nil %>
         <% end %>
         <%# ドラッグで並べ替えたときに呼ぶ API と、送る値（personal_kanban.js） %>
@@ -79,7 +80,10 @@
                             expand_label: l(:label_personal_kanban_expand_lane),
                             more_cards_label: l(:label_personal_kanban_more_cards),
                             # 複数枚のドラッグで、つかんだカードに出す枚数（設計メモ 4.33）
-                            drag_count_label: l(:label_personal_kanban_drag_count) } do %>
+                            drag_count_label: l(:label_personal_kanban_drag_count),
+                            # ラベルの付け外し（設計メモ 4.34）
+                            labels_url: project_personal_kanban_labels_path(@project),
+                            labels_error_message: l(:error_personal_kanban_labels_unknown) } do %>
           <%= render partial: 'personal_kanban/row', collection: @board_view.rows,
                      locals: { columns: personal_kanban_card_columns(@query, @row_field) } %>
         <% end %>

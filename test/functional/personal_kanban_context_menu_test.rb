@@ -165,4 +165,147 @@ class PersonalKanbanContextMenuTest < Redmine::ControllerTest
 
     assert_select 'a.personal-kanban-move[data-lane-key=next]', text: '枠next'
   end
+
+  # --- ラベル（設計メモ 4.34）---
+
+  def label_field(name, values, **attrs)
+    field = IssueCustomField.create!({ name: name, field_format: 'enumeration', multiple: true, is_for_all: true,
+                                       trackers: Tracker.all }.merge(attrs))
+    values.each_with_index { |value, index| field.enumerations.create!(name: value, position: index + 1) }
+    field.reload
+  end
+
+  def attach(issue_id, field, *names)
+    names.each do |name|
+      CustomValue.new(customized_type: 'Issue', customized_id: issue_id, custom_field: field,
+                      value: field.enumerations.find_by!(name: name).id.to_s).save!(validate: false)
+    end
+  end
+
+  def with_labels(*fields, colors: {}, &block)
+    with_settings(plugin_redmine_personal_kanban: { 'label_field_ids' => fields.map { |field| field.id.to_s },
+                                                    'label_colors' => colors }, &block)
+  end
+
+  # labels は、JS がラベルのメニューを出してよいとき（部品を読めて、保存中でない）に書く印
+  def open_label_menu(ids: [1], **fields)
+    open_menu(ids: ids, personal_kanban: board_fields(labels: '1', **fields))
+  end
+
+  # {名前 => aria-checked}
+  def label_states
+    css_select('a.personal-kanban-label-item').to_h { |item| [item.text.strip, item['aria-checked']] }
+  end
+
+  def test_label_menu_shows_states
+    field = label_field('分類', %w[全部 一部 なし])
+    attach(1, field, '全部', '一部')
+    attach(3, field, '全部')
+
+    with_labels(field, colors: { field.enumerations.first.id.to_s => '#c02020' }) { open_label_menu(ids: [1, 3]) }
+
+    assert_equal({ '全部' => 'true', '一部' => 'mixed', 'なし' => 'false' }, label_states)
+    assert_select 'li.personal-kanban-label-menu[data-field-id=?]', field.id.to_s do
+      assert_select '> a.submenu', text: ::I18n.t(:label_personal_kanban_label_menu)
+      assert_select '.personal-kanban-label-swatch[style*=?]', '#c02020'
+      assert_select 'a.personal-kanban-label-apply.disabled', text: ::I18n.t(:button_apply)
+    end
+    assert_equal [1, 3], JSON.parse(css_select('li.personal-kanban-label-menu').first['data-issue-ids']).sort
+    # 「枠へ移動」の下、本体の項目の上
+    assert_select 'ul:first-of-type > li:nth-child(4).personal-kanban-label-menu'
+  end
+
+  # 行や枠をまたいだ選択、未割り当ての行、並べ替えの権限のない行でも出す
+  def test_label_menu_without_row_and_lane
+    field = label_field('分類', %w[A])
+
+    with_labels(field) { open_label_menu(row_user_id: '', lane_key: '') }
+
+    assert_no_card_menu
+    assert_select 'li.personal-kanban-label-menu', 1
+  end
+
+  def test_label_menu_per_field_when_several_fields_are_configured
+    fields = [label_field('分類', %w[A]), label_field('部署', %w[B])]
+
+    with_labels(*fields) { open_label_menu }
+
+    assert_equal %w[分類 部署], css_select('li.personal-kanban-label-menu > a.submenu').map(&:text)
+  end
+
+  # 無効にした値は、選んだカードのどれかに付いているときだけ出す
+  def test_label_menu_with_inactive_values
+    field = label_field('分類', %w[A 無効1 無効2])
+    attach(1, field, '無効1')
+    field.enumerations.where(name: %w[無効1 無効2]).update_all(active: false)
+
+    with_labels(field) { open_label_menu(ids: [1, 3]) }
+
+    assert_equal %w[A 無効1], css_select('.personal-kanban-label-name').map(&:text)
+    assert_select 'a.personal-kanban-label-item[data-inactive]', 1
+  end
+
+  # 出しても何もできないとき（権限なし・読み取り専用・使えない・見えない）は出さない
+  def test_no_label_menu_when_nothing_can_be_changed
+    field = label_field('分類', %w[A])
+    with_labels(field) do
+      field.update!(tracker_ids: [2])
+      open_label_menu
+      assert_select 'li.personal-kanban-label-menu', 0
+
+      field.update!(tracker_ids: [1], visible: false, role_ids: [3])
+      open_label_menu
+      assert_select 'li.personal-kanban-label-menu', 0
+
+      field.update!(visible: true)
+      WorkflowPermission.create!(role_id: 1, tracker_id: 1, old_status_id: 1, field_name: field.id.to_s,
+                                 rule: 'readonly')
+      open_label_menu
+      assert_select 'li.personal-kanban-label-menu', 0
+
+      WorkflowPermission.delete_all
+      Role.find(1).remove_permission!(:edit_issues, :edit_own_issues)
+      open_label_menu
+      assert_select 'li.personal-kanban-label-menu', 0
+    end
+  end
+
+  # 一部のカードだけ変えられるときは出す（変えられないカードは、保存したときに理由を出す）
+  def test_label_menu_when_some_issues_can_be_changed
+    field = label_field('分類', %w[A], trackers: [Tracker.find(1)])
+    attach(1, field, 'A')
+
+    with_labels(field) { open_label_menu(ids: [1, 2]) } # 2 はトラッカー 2
+
+    # フィールドを使えないカードは、数えない
+    assert_equal({ 'A' => 'true' }, label_states)
+  end
+
+  def test_no_label_menu_without_mark_board_field_or_permission
+    field = label_field('分類', %w[A])
+    with_labels(field) do
+      open_menu
+      assert_select 'li.personal-kanban-label-menu', 0
+      open_menu(personal_kanban: nil)
+      assert_select 'li.personal-kanban-label-menu', 0
+      Role.find(1).remove_permission!(:view_personal_kanban)
+      open_label_menu
+      assert_select 'li.personal-kanban-label-menu', 0
+    end
+  end
+
+  def test_no_label_menu_without_label_fields
+    with_labels { open_label_menu }
+
+    assert_select 'li.personal-kanban-label-menu', 0
+  end
+
+  def test_label_name_is_escaped_in_menu
+    field = label_field('分類', ['<b>x</b>'])
+
+    with_labels(field) { open_label_menu }
+
+    assert_match '&lt;b&gt;x&lt;/b&gt;', response.body
+    assert_no_match(/<b>x/, response.body)
+  end
 end

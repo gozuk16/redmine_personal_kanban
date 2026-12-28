@@ -7,6 +7,8 @@ module RedminePersonalKanban
     # 値を読むときの IN 句の大きさ（表示件数の上限は 5,000 件）
     BATCH_SIZE = 1000
 
+    attr_reader :fields
+
     def initialize(user, issues, batch_size: BATCH_SIZE)
       @user = user
       @fields = Labels.fields
@@ -21,6 +23,12 @@ module RedminePersonalKanban
         values = @values[[issue.id, field.id]]
         values && usable?(field, issue) ? labels_of(field).values_at(*(labels_of(field).keys & values)) : []
       end
+    end
+
+    # チケットに付いている値の ID（文字列）の配列。フィールドを使えないか、見る人に見えなければ nil。
+    # 値がなければ空の配列。空の値や消えた値の ID も、そのまま入る。
+    def value_ids(field, issue)
+      @values.fetch([issue.id, field.id], []) if usable?(field, issue)
     end
 
     # カードの項目の行に出さない項目の名前（:cf_<ID>）

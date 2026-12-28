@@ -166,3 +166,14 @@ ja:
   label_personal_kanban_move_to_top: 一番上へ
   label_personal_kanban_move_to_bottom: 一番下へ
   label_personal_kanban_move_to_lane: 枠へ移動
+  label_personal_kanban_label_menu: ラベル
+  error_personal_kanban_invalid_labels: ラベルを変更できませんでした。画面を再読み込みしてから、もう一度選んでください。
+  error_personal_kanban_labels_unknown: ラベルの変更を保存できたか確認できませんでした。画面を再読み込みして確かめてください。
+  error_personal_kanban_labels_partly_saved: "%{total} 枚中 %{changed} 枚を変更しました。"
+  error_personal_kanban_labels_partly_saved_with_unchanged: "%{total} 枚中 %{changed} 枚を変更しました（%{unchanged} 枚は変更の必要がありませんでした）。"
+  error_personal_kanban_labels_issue_not_found: チケットが見つからないか、このボードの対象ではありません
+  error_personal_kanban_labels_unusable: このチケットでは使えないラベルです
+  error_personal_kanban_labels_project_closed: プロジェクトが終了しています
+  error_personal_kanban_labels_not_editable: チケットを編集する権限がありません
+  error_personal_kanban_labels_read_only: いまのステータスでは、ラベルを変えられません
+  error_personal_kanban_labels_conflict: ほかの変更と重なりました。もう一度適用してください

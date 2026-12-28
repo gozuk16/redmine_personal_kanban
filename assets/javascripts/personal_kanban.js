@@ -108,9 +108,9 @@
 
   // 本文に errors がある 422 は入力不正（画面が古い）。本文のない 422 は CSRF 検査の失敗（セッション切れなど）。
   // どちらも、ほかの失敗（権限、通信）も、再読み込みを促す。$source の data-error-message が既定の文言。
-  function errorMessage($source, xhr) {
+  function errorMessage($source, xhr, attribute) {
     var errors = xhr.responseJSON && xhr.responseJSON.errors;
-    return errors && errors.length ? errors.join(' ') : $source.attr('data-error-message');
+    return errors && errors.length ? errors.join(' ') : $source.attr(attribute || 'data-error-message');
   }
 
   // 完了したチケットを完了の枠へまとめて移す（設計メモ 4.25）。対象は、並べ替えられる行の、完了の枠の外にある
@@ -119,7 +119,7 @@
     return $('.personal-kanban-collect-closed');
   }
 
-  // 保存中（ドラッグ・カードのメニュー・完了をまとめて移す要求の応答待ち）。その間は、完了をまとめて移すリンクと
+  // 保存中（ドラッグ・カードのメニュー・ラベル・完了をまとめて移す要求の応答待ち）。その間は、完了をまとめて移すリンクと
   // カードのメニューの項目を押しても何もしない。保存より先に届くと画面と違う結果になり、二度押すと同じ要求を二度送るため。
   var saving = false;
 
@@ -194,6 +194,16 @@
     };
   }
 
+  // 「枠へ移動」と「ラベル」のサブメニューは、本体の CSS では :hover でしか開かない。タッチ（とペン）では、タップで
+  // 開け閉めする。開くのは 1 つだけ
+  function enableSubmenuTap() {
+    var submenus = '#context-menu li.personal-kanban-move-lanes > a.submenu, #context-menu li.personal-kanban-label-menu > a.submenu';
+    $(document).on('pointerup', submenus, function (event) {
+      if (event.originalEvent.pointerType === 'mouse') return;
+      $(this).parent().toggleClass('personal-kanban-open').siblings().removeClass('personal-kanban-open');
+    });
+  }
+
   function enableCardMenu($board) {
     var CardMove = window.PersonalKanbanCardMove;
     // 部品を読めなかったときは、値を書かない（本体のメニューだけが出る）
@@ -213,12 +223,6 @@
     }
     $board.on('contextmenu', onOpen).on('click', '.js-contextmenu', onOpen);
 
-    // 「枠へ移動」のサブメニューは、本体の CSS では :hover でしか開かない。タッチ（とペン）では、タップで開け閉めする
-    $(document).on('pointerup', '#context-menu li.personal-kanban-move-lanes > a.submenu', function (event) {
-      if (event.originalEvent.pointerType === 'mouse') return;
-      $(this).parent().toggleClass('personal-kanban-open');
-    });
-
     $(document).on('click', '#context-menu a.personal-kanban-move', function (event) {
       event.preventDefault();
       var $link = $(this);
@@ -235,6 +239,145 @@
       var ids = CardMove.visibleIds(action, selection.laneIds, selection.movedIds, cardIds($to));
       moveCards($board, $row, $to, selection, selection.arrange(ids));
     });
+  }
+
+  // カードのメニューの「ラベル」（設計メモ 4.34）。項目は本体のコンテキストメニューの先頭にサーバーが描く（LabelMenu）。
+  // 続けて選び、「適用」で 1 回だけ保存する。メニューを閉じれば、本体がメニューの中身を捨てるので、選んだ内容も残らない。
+  function enableLabelMenu($board) {
+    var Labels = window.PersonalKanbanLabels;
+    // 部品を読めなかったときは、印を書かない（項目が出ない）
+    if (!Labels) return;
+    var $mark = $board.closest('form').find('input[name="personal_kanban[labels]"]');
+    var opener = null; // メニューを開いたカード。キーボードで適用か Esc を押したら、フォーカスを戻す
+
+    function onOpen(event) {
+      var $card = $(event.target).closest('.personal-kanban-card.hascontextmenu');
+      opener = $card[0] || null;
+      $mark.val($card.length && !saving ? '1' : '');
+    }
+    $board.on('contextmenu', onOpen).on('click', '.js-contextmenu', onOpen);
+
+    // 保存に失敗したときに見せたエラーから、画面を動かさない（preventScroll）
+    function focusOpener() {
+      var button = $(opener).find('.js-contextmenu')[0];
+      if (button) button.focus({ preventScroll: true });
+    }
+
+    function changesOf($menu) {
+      return Labels.changes($menu.find('.personal-kanban-label-item').map(function () {
+        return { id: Number($(this).attr('data-value-id')), initial: $(this).attr('data-state'), state: $(this).attr('aria-checked') };
+      }).get());
+    }
+
+    function toggle($item) {
+      $item.attr('aria-checked', Labels.next($item.attr('data-state'), $item.attr('aria-checked'), $item.is('[data-inactive]')));
+      var $menu = $item.closest('.personal-kanban-label-menu');
+      var any = changesOf($menu).any;
+      $menu.find('.personal-kanban-label-apply').toggleClass('disabled', !any).attr('aria-disabled', String(!any));
+    }
+
+    function apply($menu, byKeyboard) {
+      var changes = changesOf($menu);
+      if (!changes.any || saving) return;
+      $('#context-menu').hide();
+      saveLabels($board, {
+        issue_ids: JSON.parse($menu.attr('data-issue-ids')),
+        field_id: Number($menu.attr('data-field-id')),
+        add_value_ids: changes.add,
+        remove_value_ids: changes.remove,
+        row_field: $board.attr('data-row-field')
+      }, byKeyboard ? focusOpener : $.noop);
+    }
+
+    function openMenu($menu) {
+      $menu.addClass('personal-kanban-open').siblings().removeClass('personal-kanban-open');
+      $menu.find('.personal-kanban-label-item').first().trigger('focus');
+    }
+
+    function activate($menu, $link, byKeyboard) {
+      if ($link.hasClass('personal-kanban-label-item')) toggle($link);
+      else if ($link.hasClass('personal-kanban-label-apply')) apply($menu, byKeyboard);
+      else if ($link.hasClass('submenu') && byKeyboard) openMenu($menu);
+    }
+
+    // 本体の document の処理は、メニューの中を押しても、メニューを閉じるか選択を外す。その手前の #content で止める
+    // （#context-menu は、本体があとから #content の中に作る）。detail が 0 の click は、読み上げソフトなどの操作
+    $('#content').on('click', '#context-menu .personal-kanban-label-menu', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      activate($(this), $(event.target).closest('a'), event.originalEvent.detail === 0);
+    });
+
+    // Enter は、リンクの click に任せず、ここで受ける（Firefox では click の detail が 1 になり、マウスと見分けられない）。
+    // サブメニューの中では、↑↓ で移り、スペースでも選び、← で「ラベル」に戻る。Esc は選んだ内容を捨てて閉じる
+    $('#content').on('keydown', '#context-menu .personal-kanban-label-menu', function (event) {
+      var $menu = $(this);
+      var $link = $(event.target).closest('a');
+      var $items = $menu.find('ul a');
+      var index = $items.index($link);
+      if (event.key === 'Enter' || event.key === ' ') activate($menu, $link, true);
+      else if (event.key === 'Escape') {
+        $('#context-menu').hide();
+        focusOpener();
+      } else if (index < 0) return;
+      else if (event.key === 'ArrowDown') $items.eq((index + 1) % $items.length).trigger('focus');
+      else if (event.key === 'ArrowUp') $items.eq(index - 1).trigger('focus');
+      else if (event.key === 'ArrowLeft') $menu.removeClass('personal-kanban-open').children('a.submenu').trigger('focus');
+      else return;
+      event.preventDefault();
+      event.stopPropagation(); // Esc で右端のパネルまで閉じない
+    });
+  }
+
+  function cardsOfIssue($board, issueId) {
+    return $board.find('.personal-kanban-card[data-issue-id="' + issueId + '"]');
+  }
+
+  // 保存できたカードだけを差し替え、できなかったカードは番号と理由を出す。並びと件数は、次に読み直すまで変えない。
+  function saveLabels($board, body, finished) {
+    var $lists = $.fn.sortable ? $board.find('.personal-kanban-cards.ui-sortable') : $();
+    var $cards = $(body.issue_ids.map(function (id) { return cardsOfIssue($board, id).get(); })
+      .reduce(function (all, cards) { return all.concat(cards); }, []));
+    hideError();
+    saving = true;
+    $lists.sortable('disable');
+    $cards.addClass('personal-kanban-saving').attr('aria-busy', 'true');
+    sendJson($board.attr('data-labels-url'), 'PATCH', body)
+      .done(function (response) {
+        response.cards.forEach(function (card) {
+          cardsOfIssue($board, card.id).each(function () { replaceCard($(this), card); });
+        });
+        if (response.error) showError(response.error);
+      })
+      .fail(function (xhr) {
+        showError(errorMessage($board, xhr, 'data-labels-error-message'));
+      })
+      .always(function () {
+        $cards.removeClass('personal-kanban-saving').removeAttr('aria-busy');
+        $lists.sortable('enable');
+        saving = false;
+        renderCollectClosed();
+        finished();
+      });
+  }
+
+  // 本体は、画面を開いたときにある要素だけに吹き出し（jQuery UI の tooltip）を付ける。後から入れた中身にも、同じ形で付ける
+  function enableTooltips($element) {
+    if (typeof window.setupHoverTooltips === 'function') window.setupHoverTooltips($element); // 6.x
+    else if ($.fn.tooltip) {
+      $element.find('[title]:not(.no-tooltip)')
+        .tooltip({ show: { delay: 400 }, position: { my: 'center bottom-5', at: 'center top' } });
+    }
+  }
+
+  // カードの外側の要素は残して、中身と、チケットの状態で決まる class・色だけを差し替える。選択・字下げ・折りたたみ・
+  // 並びの情報は外側の要素にあり、ドラッグとメニューの処理もそこで受けるので、そのまま使える。
+  function replaceCard($card, card) {
+    $card.html(card.html)
+      .attr({ 'class': window.PersonalKanbanLabels.cardClasses($card.attr('class').split(/\s+/), card.classes).join(' '), style: card.style });
+    // 本体のメニューが送る ids[]。選択に合わせる
+    $card.find('input[name="ids[]"]').prop('checked', $card.hasClass('context-menu-selection'));
+    enableTooltips($card);
   }
 
   // 保存できたら、移動先の枠のカードを送った並びに置き直す。失敗したら動かさずにエラーを出す。
@@ -687,7 +830,9 @@
     if (!$board.length) return;
     enableCollapse($board);
     enableCollectClosed();
+    enableSubmenuTap();
     enableCardMenu($board);
+    enableLabelMenu($board);
     if (!$.fn.sortable) return;
 
     $board.find('.personal-kanban-row.movable').each(function () {

@@ -21,7 +21,9 @@ Redmine::Plugin.register :redmine_personal_kanban do
            partial: 'settings/personal_kanban_settings'
 
   project_module :personal_kanban do
-    permission :view_personal_kanban, { personal_kanban: [:show], personal_kanban_notes: [:show] }, read: true
+    # ラベルの付け外し（personal_kanban_labels）は、チケットごとの本体の編集の権限もコントローラーの中で確かめる。
+    permission :view_personal_kanban, { personal_kanban: [:show], personal_kanban_notes: [:show],
+                                        personal_kanban_labels: [:update] }, read: true
     # どちらも並べ替え API と、完了をまとめて移す API を呼べる。行が自分（または自分が属するグループ）以外なら
     # others が要る（コントローラで判定）。
     manage_actions = { personal_kanban_positions: [:update], personal_kanban_collect_closed: [:create] }

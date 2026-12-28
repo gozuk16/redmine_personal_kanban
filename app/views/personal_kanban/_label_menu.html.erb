@@ -1,0 +1,26 @@
+<%# カードのメニューの「ラベル」（設計メモ 4.34）。本体のコンテキストメニューの中で、_card_menu の後に描く。フィールドごとに 1 項目。
+    続けて選び、「適用」で 1 回だけ保存する。印（✓・−）は aria-checked をもとに CSS で描き、押したときの処理は personal_kanban.js。
+    data-state は開いたときの状態。元に戻したかの判定に使う %>
+<% menu.groups.each do |field, items| %>
+  <% caption = menu.single_field? ? l(:label_personal_kanban_label_menu) : field.name %>
+  <%= tag.li class: 'folder personal-kanban-label-menu', data: { field_id: field.id, issue_ids: menu.issue_ids } do %>
+    <a href="#" class="submenu"><%= caption %></a>
+    <% if respond_to?(:sprite_icon) %><span class="icon-only"><%= sprite_icon('angle-right', rtl: true) %></span><% end %>
+    <%= tag.ul role: 'menu', aria: { label: caption } do %>
+      <% items.each do |item| %>
+        <li role="none">
+          <%= tag.a href: '#', class: 'personal-kanban-label-item', role: 'menuitemcheckbox', title: item.label.name,
+                    aria: { checked: item.state },
+                    data: { value_id: item.id, state: item.state, inactive: (true unless item.active) } do %>
+            <%= tag.span class: 'personal-kanban-label-swatch', style: "background-color: #{item.label.color}" %>
+            <span class="personal-kanban-label-name"><%= item.label.name %></span>
+            <% unless item.active %><em><%= l(:label_personal_kanban_label_inactive) %></em><% end %>
+          <% end %>
+        </li>
+      <% end %>
+      <li role="none" class="personal-kanban-label-apply-item">
+        <a href="#" class="personal-kanban-label-apply disabled" role="menuitem" aria-disabled="true"><%= l(:button_apply) %></a>
+      </li>
+    <% end %>
+  <% end %>
+<% end %>
