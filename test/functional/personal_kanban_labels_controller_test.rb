@@ -130,6 +130,23 @@ class PersonalKanbanLabelsControllerTest < Redmine::ControllerTest
     assert_equal 'ほかの人が変えた件名', Issue.find(1).subject
   end
 
+  # 子を保存すると、本体が親の優先度や日付を計算し直して親も保存することがある。その親も同じ要求で変えられる
+  def test_parent_and_child_in_one_request
+    child = Issue.generate!(project_id: 1, parent_issue_id: 1, author_id: 2)
+    grandchild = Issue.generate!(project_id: 1, parent_issue_id: child.id, author_id: 2)
+    attach(1, @research)
+
+    [[grandchild.id, 1, child.id], [1, child.id, grandchild.id]].each_with_index do |ids, index|
+      value = [@urgent, @customer][index]
+      change(issue_ids: ids, add_value_ids: [value.id])
+      assert_nil json['error']
+    end
+
+    assert_equal %w[急ぎ 調査 顧客], label_names(1)
+    assert_equal %w[急ぎ 顧客], label_names(child.id)
+    assert_equal %w[急ぎ 顧客], label_names(grandchild.id)
+  end
+
   def test_removes_the_last_label
     attach(1, @urgent)
 
