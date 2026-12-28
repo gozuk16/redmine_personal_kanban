@@ -1955,20 +1955,24 @@ class PersonalKanbanControllerTest < Redmine::ControllerTest
 
   def test_family_cards_are_indented_below_their_parent
     root, child, grandchild = issue_tree
+    great = Issue.generate!(project_id: 1, subject: '曾孫', assigned_to_id: 2, parent_issue_id: grandchild.id)
+    fifth = Issue.generate!(project_id: 1, subject: '5 段目', assigned_to_id: 2, parent_issue_id: great.id)
+    family = [root, child, grandchild, great, fifth]
     create_board
 
     show
 
     assert_response :success
-    cards = [root, child, grandchild].map do |issue|
-      css_select(".personal-kanban-card[data-issue-id='#{issue.id}']").first
-    end
-    assert_equal([nil, root.id.to_s, "#{child.id} #{root.id}"], cards.map { |card| card['data-ancestor-ids'] })
-    assert_equal([[], %w[personal-kanban-nested], %w[personal-kanban-nested personal-kanban-nested-deep]],
+    cards = family.map { |issue| css_select(".personal-kanban-card[data-issue-id='#{issue.id}']").first }
+    assert_equal([nil, root.id.to_s, "#{child.id} #{root.id}"],
+                 cards.first(3).map { |card| card['data-ancestor-ids'] })
+    # 字下げは 3 段で止め、それより深いカードは 3 段目と同じにする
+    three = %w[personal-kanban-nested personal-kanban-nested-deep personal-kanban-nested-deeper]
+    assert_equal([[], three.first(1), three.first(2), three, three],
                  cards.map { |card| card['class'].split.grep(/nested/) })
     assert(cards.all? { |card| card['data-lane-order'] })
     ids = css_select('.personal-kanban-card').map { |card| card['data-issue-id'].to_i }
-    assert_equal [root.id, child.id, grandchild.id], ids[ids.index(root.id), 3]
+    assert_equal family.map(&:id), ids[ids.index(root.id), 5]
   end
 
   def test_family_cards_are_not_indented_when_turned_off

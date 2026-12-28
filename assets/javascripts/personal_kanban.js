@@ -35,6 +35,9 @@
     return ancestors;
   }
 
+  // 段ごとに足していく class。字下げは 3 段まで。サーバーの PersonalKanbanHelper::NESTED_CLASSES と同じ。
+  var NESTED_CLASSES = ['personal-kanban-nested', 'personal-kanban-nested-deep', 'personal-kanban-nested-deeper'];
+
   // 枠のカードをまとめた並びに置き直し、字下げを直す。toOrder が新しい並びを返す
   function placeLane($lane, toOrder) {
     var $list = $lane.children('.personal-kanban-cards');
@@ -46,7 +49,7 @@
     var cards = order.map(function (id) { return $cards[ids.indexOf(id)]; });
     if (order.join() !== ids.join()) $list.prepend(cards); // 帯（ほか N 件）の前に置く
     window.PersonalKanbanFamilies.depths(order, ancestors).forEach(function (depth, index) {
-      $(cards[index]).toggleClass('personal-kanban-nested', depth > 0).toggleClass('personal-kanban-nested-deep', depth > 1);
+      NESTED_CLASSES.forEach(function (name, level) { $(cards[index]).toggleClass(name, depth > level); });
     });
   }
 
