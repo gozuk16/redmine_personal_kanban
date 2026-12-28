@@ -284,37 +284,41 @@
       }, byKeyboard ? focusOpener : $.noop);
     }
 
+    function openMenu($menu) {
+      $menu.addClass('personal-kanban-open').siblings().removeClass('personal-kanban-open');
+      $menu.find('.personal-kanban-label-item').first().trigger('focus');
+    }
+
+    function activate($menu, $link, byKeyboard) {
+      if ($link.hasClass('personal-kanban-label-item')) toggle($link);
+      else if ($link.hasClass('personal-kanban-label-apply')) apply($menu, byKeyboard);
+      else if ($link.hasClass('submenu') && byKeyboard) openMenu($menu);
+    }
+
     // 本体の document の処理は、メニューの中を押しても、メニューを閉じるか選択を外す。その手前の #content で止める
-    // （#context-menu は、本体があとから #content の中に作る）。キーボードの Enter で起きた click は detail が 0 になる
+    // （#context-menu は、本体があとから #content の中に作る）。detail が 0 の click は、読み上げソフトなどの操作
     $('#content').on('click', '#context-menu .personal-kanban-label-menu', function (event) {
       event.preventDefault();
       event.stopPropagation();
-      var $menu = $(this);
-      var $link = $(event.target).closest('a');
-      var byKeyboard = event.originalEvent ? event.originalEvent.detail === 0 : false;
-      if ($link.hasClass('submenu') && byKeyboard) {
-        $menu.addClass('personal-kanban-open').siblings().removeClass('personal-kanban-open');
-        $menu.find('.personal-kanban-label-item').first().trigger('focus');
-      } else if ($link.hasClass('personal-kanban-label-item')) {
-        toggle($link);
-      } else if ($link.hasClass('personal-kanban-label-apply')) {
-        apply($menu, byKeyboard);
-      }
+      activate($(this), $(event.target).closest('a'), event.originalEvent.detail === 0);
     });
 
-    // サブメニューの中のキー: ↑↓ で移り、スペースで選び、← で「ラベル」に戻り、Esc で捨てて閉じる。Enter はリンクの click になる
-    $('#content').on('keydown', '#context-menu .personal-kanban-label-menu > ul', function (event) {
-      var $menu = $(this).parent();
-      var $items = $(this).find('a');
-      var index = $items.index(event.target);
-      if (event.key === 'ArrowDown') $items.eq((index + 1) % $items.length).trigger('focus');
-      else if (event.key === 'ArrowUp') $items.eq(index - 1).trigger('focus');
-      else if (event.key === ' ') event.target.click();
-      else if (event.key === 'ArrowLeft') $menu.removeClass('personal-kanban-open').children('a.submenu').trigger('focus');
+    // Enter は、リンクの click に任せず、ここで受ける（Firefox では click の detail が 1 になり、マウスと見分けられない）。
+    // サブメニューの中では、↑↓ で移り、スペースでも選び、← で「ラベル」に戻る。Esc は選んだ内容を捨てて閉じる
+    $('#content').on('keydown', '#context-menu .personal-kanban-label-menu', function (event) {
+      var $menu = $(this);
+      var $link = $(event.target).closest('a');
+      var $items = $menu.find('ul a');
+      var index = $items.index($link);
+      if (event.key === 'Enter' || event.key === ' ') activate($menu, $link, true);
       else if (event.key === 'Escape') {
         $('#context-menu').hide();
         focusOpener();
-      } else return;
+      } else if (index < 0) return;
+      else if (event.key === 'ArrowDown') $items.eq((index + 1) % $items.length).trigger('focus');
+      else if (event.key === 'ArrowUp') $items.eq(index - 1).trigger('focus');
+      else if (event.key === 'ArrowLeft') $menu.removeClass('personal-kanban-open').children('a.submenu').trigger('focus');
+      else return;
       event.preventDefault();
       event.stopPropagation(); // Esc で右端のパネルまで閉じない
     });
