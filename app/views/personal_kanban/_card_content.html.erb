@@ -16,11 +16,11 @@
   </div>
 <% end %>
 <div class="subject"><%= link_to issue.subject, issue_path(issue) %></div>
-<%# ラベル（設計メモ 4.34）。長い名前は CSS で省くので、title で全体を出す %>
+<%# ラベル（設計メモ 4.34） %>
 <% if (labels = @card_labels.for(issue)).any? %>
   <div class="personal-kanban-labels">
     <% labels.each do |label| %>
-      <%= tag.span label.name, class: 'personal-kanban-label', style: label.style, title: label.name %>
+      <%= tag.span label.name, **label.html_options %>
     <% end %>
   </div>
 <% end %>

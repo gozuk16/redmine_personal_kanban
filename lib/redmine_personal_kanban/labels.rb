@@ -15,6 +15,11 @@ module RedminePersonalKanban
         "background-color: #{color}; color: #{text_color}"
       end
 
+      # 札の要素の属性。長い名前は CSS で省くので、title で全体を出す。
+      def html_options
+        { class: 'personal-kanban-label', style: style, title: name }
+      end
+
       # 黒と白のうち、背景とのコントラスト比（WCAG 2）が高いほう。
       def text_color
         1.05 / (luminance + 0.05) > (luminance + 0.05) / 0.05 ? '#fff' : '#000'

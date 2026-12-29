@@ -1,5 +1,5 @@
 <% content_for :header_tags do %>
-  <%= stylesheet_link_tag 'personal_kanban', plugin: 'redmine_personal_kanban' %>
+  <%= stylesheet_link_tag 'personal_kanban', 'personal_kanban_labels', plugin: 'redmine_personal_kanban' %>
 <% end %>
 <% template = RedminePersonalKanban::Template.normalize(settings['default_template']) %>
 <% columns = template['columns_count'] %>
@@ -194,7 +194,7 @@
                              size: 8, placeholder: RedminePersonalKanban::Labels::UNSET_COLOR,
                              pattern: '#[0-9a-fA-F]{6}', id: "settings_label_colors_#{value.id}",
                              oninvalid: "this.closest('details').open = true" %>
-          <%= tag.span label.name, class: 'personal-kanban-label', style: label.style, title: label.name %>
+          <%= tag.span label.name, **label.html_options %>
           <% unless value.active? %><em><%= l(:label_personal_kanban_label_inactive) %></em><% end %>
         </p>
       <% end %>
