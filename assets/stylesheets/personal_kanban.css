@@ -109,11 +109,8 @@
 .personal-kanban-card.context-menu-selection .personal-kanban-card-root a,
 .personal-kanban-card.context-menu-selection .personal-kanban-card-root a:hover { color: inherit; }
 .personal-kanban-card .subject { margin: 0.2em 0; overflow-wrap: anywhere; }
-/* ラベル（設計メモ 4.34）。背景と文字の色は札ごとの style。多ければ折り返して全部出し、長い名前は省く。
-   白に近い色でも形が分かるよう、薄い枠を付ける。選んだカードでは、青地に近い色の札が紛れないよう白い枠にする */
+/* ラベル（設計メモ 4.34）。多ければ折り返して全部出す。札の見た目は personal_kanban_labels.css */
 .personal-kanban-labels { display: flex; flex-wrap: wrap; gap: 3px; margin: 0.2em 0; }
-.personal-kanban-label { display: inline-block; box-sizing: border-box; max-width: min(12em, 100%); padding: 0 0.5em; border: 1px solid rgba(0, 0, 0, 0.15); border-radius: 3px; font-size: calc(0.85em + 0.15px); line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.personal-kanban-card.context-menu-selection .personal-kanban-label { border-color: #fff; }
 .personal-kanban-card-field { color: #555; font-size: calc(0.9em + 0.1px); }
 .personal-kanban-card-field .label { color: #888; }
 /* 項目の値は本体の column_content で描く。進捗率のプログレスバー（table.progress）は本体の CSS で左に浮くので、

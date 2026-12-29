@@ -1,0 +1,10 @@
+/* ラベルの札（設計メモ 4.34・4.36）。カード、全体設定の見本、本体の画面（チケット一覧、詳細など）で使う。
+   本体の画面でも読み込むので、ここには札の規則だけを書く。
+   背景と文字の色は札ごとの style。白に近い色でも形が分かるよう、薄い枠を付ける。長い名前は省く */
+.personal-kanban-label { display: inline-block; box-sizing: border-box; max-width: min(12em, 100%); padding: 0 0.5em; border: 1px solid rgba(0, 0, 0, 0.15); border-radius: 3px; font-size: calc(0.85em + 0.15px); line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+/* 選んだカードと行では、青地に近い色の札が紛れないよう白い枠にする */
+.context-menu-selection .personal-kanban-label { border-color: #fff; }
+/* 本体の表のセルは折り返さないので、札が多いときに列が広がりすぎないよう折り返す */
+.personal-kanban-label-list { white-space: normal; }
+/* 値にリンクの URL を設定したフィールド。札の色に合わせる。選んだ行では、本体がリンクを !important で白くする */
+span.personal-kanban-label a, span.personal-kanban-label a:hover { color: inherit !important; }
