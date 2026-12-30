@@ -203,6 +203,33 @@ class LabelBadgesTest < Redmine::IntegrationTest
     end
   end
 
+  # 6.x ではファイル名の後にハッシュ、5.1 では URL にプラグイン名も入る
+  def script_names
+    scripts = css_select('head script[src*=personal_kanban]')
+    scripts.map { |script| File.basename(script['src'])[/\Apersonal_kanban[a-z_]*/] }
+  end
+
+  # 一覧の付け外しの JS は、本体のメニューが出るほかのプラグインの画面でも要るので、画面を限らない。
+  # ボードは自分の JS だけを、1 回ずつ読み込む
+  def test_label_menu_scripts
+    scripts = %w[personal_kanban_labels personal_kanban_label_menu personal_kanban_list_labels]
+    ['/issues', '/issues/1'].each do |path|
+      get path
+      assert_equal scripts, script_names, path
+    end
+
+    Project.find(1).enable_module!(:personal_kanban)
+    Role.find(1).add_permission!(:view_personal_kanban)
+    get '/projects/ecookbook/personal_kanban'
+    assert_equal script_names.uniq, script_names
+    assert_includes script_names, 'personal_kanban_label_menu'
+    assert_not_includes script_names, 'personal_kanban_list_labels'
+
+    configure
+    get '/issues'
+    assert_empty script_names
+  end
+
   # 画面の表と属性欄のほかは、文字のまま
   def test_csv_history_mail_and_pdf_stay_text
     open_list('/issues.csv', encoding: 'UTF-8')
