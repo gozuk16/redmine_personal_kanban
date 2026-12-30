@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module RedminePersonalKanban
-  # カードのメニューの「ラベル」（設計メモ 4.34）。選んだカードの今の値から、フィールドごとに出す値を決める。
+  # カードのメニューとチケット一覧のメニューの「ラベル」（設計メモ 4.34・4.36）。選んだカード（チケット）の今の値から、フィールドごとに出す値を決める。
   # 並べ替えの項目（CardMenu）と違い、行や枠をまたいだ選択と、並べ替えられない行でも出す。
   # 保存するときに API がもう一度すべてを確かめるので、ここでは出してよいかだけを見る。
   class LabelMenu
@@ -10,26 +10,38 @@ module RedminePersonalKanban
 
     attr_reader :issue_ids, :groups
 
-    # 出してよければ LabelMenu、だめなら nil。params はボードの form が添える値（personal_kanban[...]）。
-    # labels は、personal_kanban.js がラベルを変えられるとき（部品を読めて、保存中でない）に書く印。
+    # 出してよければ LabelMenu、だめなら nil。params は、一覧やボードの form が添える値（personal_kanban[...]）。
+    # labels は、personal_kanban_label_menu.js がラベルを変えられるとき（部品を読めて、保存中でない）に書く印。
+    # project_id はボードの form だけにある。なければ、チケット一覧など、ボード以外の画面（設計メモ 4.36）。
     def self.build(params, issues, user)
       return unless params.is_a?(ActionController::Parameters) && params[:labels] == '1'
 
-      project = CardMenu.viewable_project(params[:project_id], user)
-      return unless project && PersonalKanbanBoard.for_project(project)
+      on_board = params.key?(:project_id)
+      return if on_board && !board?(params[:project_id], user)
 
-      menu = new(issues, user)
+      menu = new(issues, user, on_board: on_board)
       menu if menu.groups.any?
     end
 
+    def self.board?(project_id, user)
+      project = CardMenu.viewable_project(project_id, user)
+      project.present? && PersonalKanbanBoard.for_project(project).present?
+    end
+    private_class_method :board?
+
     # groups は [[フィールド, [Item, ...]], ...]
-    def initialize(issues, user)
+    def initialize(issues, user, on_board:)
+      @on_board = on_board
       @issue_ids = issues.map(&:id)
       @card_labels = CardLabels.new(user, issues)
       changeable = @card_labels.fields.select do |field|
         issues.any? { |issue| LabelSaver.obstacle(issue, field, user).nil? }
       end
       @groups = changeable.map { |field| [field, items(field, issues)] }.reject { |_, items| items.empty? }
+    end
+
+    def on_board?
+      @on_board
     end
 
     # ラベルにするフィールドが 1 つなら、どのフィールドかを書かなくても分かる

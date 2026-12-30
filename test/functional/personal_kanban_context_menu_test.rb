@@ -288,10 +288,48 @@ class PersonalKanbanContextMenuTest < Redmine::ControllerTest
       assert_select 'li.personal-kanban-label-menu', 0
       open_menu(personal_kanban: nil)
       assert_select 'li.personal-kanban-label-menu', 0
+      open_menu(personal_kanban: { labels: '' })
+      assert_select 'li.personal-kanban-label-menu', 0
       Role.find(1).remove_permission!(:view_personal_kanban)
       open_label_menu
       assert_select 'li.personal-kanban-label-menu', 0
     end
+  end
+
+  # --- ボード以外の画面（設計メモ 4.36）。JS が labels だけを添える ---
+
+  # プロジェクトをまたいだ選択でも、モジュールとボードがなくても出す。並べ替えの項目は出さない
+  def test_label_menu_outside_board
+    @board.destroy
+    @project.disable_module!(:personal_kanban)
+    field = label_field('分類', %w[A B])
+    attach(1, field, 'A', 'B')
+    attach(4, field, 'A') # プロジェクト 2
+
+    with_labels(field) { open_menu(ids: [1, 4], personal_kanban: { labels: '1' }) }
+
+    assert_no_card_menu
+    assert_equal({ 'A' => 'true', 'B' => 'mixed' }, label_states)
+    assert_select 'ul:first-of-type > li:nth-child(1).personal-kanban-label-menu[data-url=?][data-error-message=?]',
+                  '/personal_kanban/labels', ::I18n.t(:error_personal_kanban_labels_unknown)
+  end
+
+  def test_no_label_menu_outside_board_without_edit_permission
+    Role.find(1).remove_permission!(:edit_issues, :edit_own_issues)
+    field = label_field('分類', %w[A])
+
+    with_labels(field) { open_menu(personal_kanban: { labels: '1' }) }
+
+    assert_select 'li.personal-kanban-label-menu', 0
+  end
+
+  # ボードのメニューは、ボードの API を使う
+  def test_board_label_menu_has_no_url
+    field = label_field('分類', %w[A])
+
+    with_labels(field) { open_label_menu }
+
+    assert_select 'li.personal-kanban-label-menu:not([data-url])', 1
   end
 
   def test_no_label_menu_without_label_fields

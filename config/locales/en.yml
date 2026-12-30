@@ -172,6 +172,10 @@ en:
   error_personal_kanban_labels_unknown: Could not confirm whether the labels were saved. Reload the page to check.
   error_personal_kanban_labels_partly_saved: "Changed %{changed} of %{total} issue(s)."
   error_personal_kanban_labels_partly_saved_with_unchanged: "Changed %{changed} of %{total} issue(s) (%{unchanged} needed no change)."
+  error_personal_kanban_labels_issues_partly_saved: "Changed %{changed} of %{total} issue(s)."
+  error_personal_kanban_labels_issues_partly_saved_with_unchanged: "Changed %{changed} of %{total} issue(s) (%{unchanged} needed no change)."
+  error_personal_kanban_labels_too_many: "You can change the labels of up to %{count} issues at a time. Select fewer issues."
+  error_personal_kanban_labels_issue_not_visible: The issue was not found or you are not allowed to view it
   error_personal_kanban_labels_issue_not_found: The issue was not found or does not belong to this board
   error_personal_kanban_labels_unusable: The label cannot be used for this issue
   error_personal_kanban_labels_project_closed: The project is closed

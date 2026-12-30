@@ -24,12 +24,13 @@ module RedminePersonalKanban
       issue.visible_custom_field_values(user).any? { |value| value.custom_field_id == field.id }
     end
 
+    # project があれば、その配下のチケットだけを変える（ボード）。nil なら、見えるチケットをどれでも変える（チケット一覧など）。
     def initialize(user:, project:, field:, change:)
       @user = user
       @field = field
       @change = change
       @known_ids = field.enumerations.map(&:id)
-      @project_ids = project.self_and_descendants.pluck(:id)
+      @project_ids = project&.self_and_descendants&.pluck(:id)
     end
 
     # 行をロックしてから読むので、同時に編集されても、ほかの人が付けたラベルは消えない。ロックは、トランザクションの
@@ -48,7 +49,7 @@ module RedminePersonalKanban
 
     def change(issue)
       # ないチケット、見えないチケット、表示中のプロジェクトの外のチケットを、同じ理由にする
-      return failed(:issue_not_found) unless issue && on_board?(issue)
+      return failed(@project_ids ? :issue_not_found : :issue_not_visible) unless issue && in_scope?(issue)
       return failed(:unusable) unless self.class.usable?(issue, @field, @user)
 
       current = value_ids(issue)
@@ -60,8 +61,8 @@ module RedminePersonalKanban
       obstacle ? failed(obstacle) : save_values(issue, wanted)
     end
 
-    def on_board?(issue)
-      @project_ids.include?(issue.project_id) && issue.visible?(@user)
+    def in_scope?(issue)
+      (@project_ids.nil? || @project_ids.include?(issue.project_id)) && issue.visible?(@user)
     end
 
     # 付いている値。空の値と、消えた値の ID は除く。

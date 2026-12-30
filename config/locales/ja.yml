@@ -172,6 +172,10 @@ ja:
   error_personal_kanban_labels_unknown: ラベルの変更を保存できたか確認できませんでした。画面を再読み込みして確かめてください。
   error_personal_kanban_labels_partly_saved: "%{total} 枚中 %{changed} 枚を変更しました。"
   error_personal_kanban_labels_partly_saved_with_unchanged: "%{total} 枚中 %{changed} 枚を変更しました（%{unchanged} 枚は変更の必要がありませんでした）。"
+  error_personal_kanban_labels_issues_partly_saved: "%{total} 件中 %{changed} 件を変更しました。"
+  error_personal_kanban_labels_issues_partly_saved_with_unchanged: "%{total} 件中 %{changed} 件を変更しました（%{unchanged} 件は変更の必要がありませんでした）。"
+  error_personal_kanban_labels_too_many: "ラベルを一度に変えられるのは %{count} 件までです。選ぶチケットを減らしてください。"
+  error_personal_kanban_labels_issue_not_visible: チケットが見つからないか、見る権限がありません
   error_personal_kanban_labels_issue_not_found: チケットが見つからないか、このボードの対象ではありません
   error_personal_kanban_labels_unusable: このチケットでは使えないラベルです
   error_personal_kanban_labels_project_closed: プロジェクトが終了しています
