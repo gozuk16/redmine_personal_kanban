@@ -37,6 +37,17 @@ test('元と違う値だけを、付ける値と外す値に分ける', () => {
   assert.strictEqual(Labels.changes([{ id: 1, initial: 'mixed', state: 'mixed' }]).any, false);
 });
 
+test('ボタンのメニューは、ボタンの下に出し、入らなければ上か画面の端に寄せる', () => {
+  const menu = { width: 200, height: 300 };
+  const at = (left, top, view) => Labels.menuPosition({ left: left, top: top, bottom: top + 20 }, menu, view);
+  const view = { width: 1000, height: 800 };
+  assert.deepStrictEqual(at(100, 200, view), { left: 100, top: 220 });
+  assert.deepStrictEqual(at(900, 200, view), { left: 800, top: 220 });
+  assert.deepStrictEqual(at(100, 700, view), { left: 100, top: 400 });
+  assert.deepStrictEqual(at(100, 200, { width: 1000, height: 400 }), { left: 100, top: 100 });
+  assert.deepStrictEqual(at(100, 200, { width: 150, height: 250 }), { left: 0, top: 0 });
+});
+
 test('差し替えるときは、サーバーが決める class だけを入れ替え、選択・字下げ・折りたたみの class は残す', () => {
   const current = ['personal-kanban-card', 'hascontextmenu', 'status-1', 'priority-4', 'closed', 'personal-kanban-updated-yesterday',
                    'personal-kanban-nested', 'context-menu-selection', 'personal-kanban-card-stacked', 'personal-kanban-related-family'];

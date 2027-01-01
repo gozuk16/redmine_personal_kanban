@@ -14,7 +14,7 @@ span.personal-kanban-label a, span.personal-kanban-label a:hover { color: inheri
 /* 「ラベル」の値（設計メモ 4.34）。左に印（✓ は全部に、− は一部に付いている）、色の見本、名前。「適用」は、値が多くて
    スクロールするときも下端に見せておく */
 #context-menu .personal-kanban-label-menu > ul { width: 190px; padding-bottom: 0; }
-#context-menu li.folder.personal-kanban-label-menu ul[role] li > a { display: flex; align-items: center; gap: 0.4em; min-width: 0; padding: 3px 8px 3px 4px; background-image: none; }
+#context-menu .personal-kanban-label-menu ul[role] li > a[role] { display: flex; align-items: center; gap: 0.4em; min-width: 0; padding: 3px 8px 3px 4px; background-image: none; }
 #context-menu .personal-kanban-label-item::before { content: ""; flex: none; width: 1.2em; text-align: center; font-weight: bold; }
 #context-menu .personal-kanban-label-item[aria-checked="true"]::before { content: "✓"; }
 #context-menu .personal-kanban-label-item[aria-checked="mixed"]::before { content: "−"; }
@@ -23,8 +23,15 @@ span.personal-kanban-label a, span.personal-kanban-label a:hover { color: inheri
 .personal-kanban-label-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .personal-kanban-label-item em { flex: none; }
 #context-menu .personal-kanban-label-menu li.personal-kanban-label-apply-item { position: sticky; z-index: 41; bottom: 0; background: #fff; border-top: 1px solid #ccc; }
-#context-menu li.folder.personal-kanban-label-menu ul[role] li > a.personal-kanban-label-apply { justify-content: center; font-weight: bold; }
-/* 保存の応答を待っているカードと行 */
-.hascontextmenu.personal-kanban-saving { opacity: 0.5; }
+#context-menu .personal-kanban-label-menu ul[role] li > a.personal-kanban-label-apply[role] { justify-content: center; font-weight: bold; }
+/* 詳細の属性欄のボタンから開くラベルだけのメニュー。高さの上限は、本体のサブメニューと同じ。低い画面では
+   「適用」が画面の外に出ないよう縮める */
+#context-menu div.personal-kanban-label-menu > ul { max-height: min(300px, calc(100vh - 10px)); overflow-y: auto; }
+/* 詳細の属性欄の、付け外しのボタン。5.1 の鉛筆は背景の画像で、本体の .icon-only は左の余白で幅を作るので、幅を決めておく */
+.personal-kanban-label-button { box-sizing: content-box; width: 16px; height: 16px; margin: 0; padding: 2px; border: 0; background-color: transparent; background-position: center; vertical-align: middle; cursor: pointer; }
+.personal-kanban-label-button[hidden] { display: none; }
+.personal-kanban-label-button:focus-visible { outline: 2px solid #628db6; outline-offset: -2px; }
+/* 保存の応答を待っているカードと行と、詳細の属性欄の札 */
+.hascontextmenu.personal-kanban-saving, .personal-kanban-label-edit.personal-kanban-saving { opacity: 0.5; }
 /* 保存できなかったカード（チケット）の番号と理由を、1 行ずつ出す */
 .personal-kanban-error { white-space: pre-line; }

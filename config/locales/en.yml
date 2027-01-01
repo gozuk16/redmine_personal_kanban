@@ -168,6 +168,7 @@ en:
   label_personal_kanban_move_to_bottom: Move to bottom
   label_personal_kanban_move_to_lane: Move to lane
   label_personal_kanban_label_menu: Labels
+  label_personal_kanban_edit_labels: "Change %{field}"
   error_personal_kanban_invalid_labels: Could not change the labels. Reload the page and select them again.
   error_personal_kanban_labels_unknown: Could not confirm whether the labels were saved. Reload the page to check.
   error_personal_kanban_labels_partly_saved: "Changed %{changed} of %{total} issue(s)."

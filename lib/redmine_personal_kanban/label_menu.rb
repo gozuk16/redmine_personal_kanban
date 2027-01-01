@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module RedminePersonalKanban
-  # カードのメニューとチケット一覧のメニューの「ラベル」（設計メモ 4.34・4.36）。選んだカード（チケット）の今の値から、フィールドごとに出す値を決める。
+  # カードのメニューとチケット一覧のメニューの「ラベル」、詳細の属性欄のボタンのメニュー（設計メモ 4.34・4.36）。選んだカード（チケット）の今の値から、フィールドごとに出す値を決める。
   # 並べ替えの項目（CardMenu）と違い、行や枠をまたいだ選択と、並べ替えられない行でも出す。
   # 保存するときに API がもう一度すべてを確かめるので、ここでは出してよいかだけを見る。
   class LabelMenu
@@ -38,6 +38,11 @@ module RedminePersonalKanban
         issues.any? { |issue| LabelSaver.obstacle(issue, field, user).nil? }
       end
       @groups = changeable.map { |field| [field, items(field, issues)] }.reject { |_, items| items.empty? }
+    end
+
+    # フィールドの値（Item の配列）。変えられないフィールドなら nil
+    def items_of(field)
+      groups.assoc(field)&.last
     end
 
     def on_board?

@@ -168,6 +168,7 @@ ja:
   label_personal_kanban_move_to_bottom: 一番下へ
   label_personal_kanban_move_to_lane: 枠へ移動
   label_personal_kanban_label_menu: ラベル
+  label_personal_kanban_edit_labels: "「%{field}」を付け外しする"
   error_personal_kanban_invalid_labels: ラベルを変更できませんでした。画面を再読み込みしてから、もう一度選んでください。
   error_personal_kanban_labels_unknown: ラベルの変更を保存できたか確認できませんでした。画面を再読み込みして確かめてください。
   error_personal_kanban_labels_partly_saved: "%{total} 枚中 %{changed} 枚を変更しました。"

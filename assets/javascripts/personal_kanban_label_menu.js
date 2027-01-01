@@ -1,5 +1,5 @@
 /*
- * パーソナルカンバン: 本体のコンテキストメニューの「ラベル」の操作（設計メモ 4.34・4.36）。ボードと、チケット一覧などの画面で使う。
+ * パーソナルカンバン: 本体のコンテキストメニューの「ラベル」の操作（設計メモ 4.34・4.36）。ボードと、チケット一覧や詳細などの画面で使う。
  * 項目は本体のメニューの先頭にサーバーが描く（LabelMenu）。続けて選び、「適用」で 1 回だけ保存する。
  * メニューを閉じれば、本体がメニューの中身を捨てるので、選んだ内容も残らない。
  */
@@ -12,11 +12,12 @@
   //   root: メニューを開く要素を含む要素。本体の document の処理（メニューの要求を送る）より先に動くよう、document より内側にする
   //   isSaving(): 保存中なら true。その間は項目を出さず、適用もしない
   //   save(body, $menu, finished): 保存する。終わったら finished を呼ぶ（キーボードの操作なら、フォーカスを戻す）
+  // 詳細の属性欄のボタン（.personal-kanban-label-button）があれば、ラベルだけのメニューを開けるようにする
   function enable(options) {
     var Labels = window.PersonalKanbanLabels;
     // 部品を読めなかったときは、印を書かない（項目が出ない）
     if (!Labels) return;
-    var opener = null; // メニューを開いたカードか行。キーボードで適用か Esc を押したら、フォーカスを戻す
+    var opener = null; // メニューを開いたカードか行か、詳細のボタン。キーボードで適用か Esc を押したら、フォーカスを戻す
 
     // 印は、メニューの要求に添える値。サーバーは、印があるときだけ項目を描く
     function writeMark($form, value) {
@@ -34,9 +35,26 @@
 
     // 保存に失敗したときに見せたエラーから、画面を動かさない（preventScroll）
     function focusOpener() {
-      var button = $(opener).find('.js-contextmenu')[0];
+      var button = $(opener).is('button') ? opener : $(opener).find('.js-contextmenu')[0];
       if (button) button.focus({ preventScroll: true });
     }
+
+    // 中身は、ボタンの隣の template にある。本体のメニューの要素に写すので、外を押して閉じる動きは本体のまま
+    function openFromButton(button) {
+      var menu = $('#context-menu')[0];
+      if (!menu || options.isSaving()) return;
+      opener = button;
+      $(menu).empty().append(document.importNode($(button).siblings('template')[0].content, true)).show();
+      var position = Labels.menuPosition(button.getBoundingClientRect(), menu.getBoundingClientRect(),
+        { width: document.documentElement.clientWidth, height: window.innerHeight });
+      $(menu).css({ left: position.left + window.pageXOffset, top: position.top + window.pageYOffset });
+      $(menu).find('.personal-kanban-label-item').first().trigger('focus');
+    }
+    // 同じ click で、本体の document の処理がメニューを閉じるので、その後に開く
+    $(options.root).on('click', '.personal-kanban-label-button', function () {
+      window.setTimeout(openFromButton, 0, this);
+    });
+    $('.personal-kanban-label-button').prop('hidden', false);
 
     function changesOf($menu) {
       return Labels.changes($menu.find('.personal-kanban-label-item').map(function () {
