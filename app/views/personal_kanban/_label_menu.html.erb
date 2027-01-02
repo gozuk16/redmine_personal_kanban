@@ -8,21 +8,6 @@
   <%= tag.li class: 'folder personal-kanban-label-menu', data: { field_id: field.id, issue_ids: menu.issue_ids, **api } do %>
     <a href="#" class="submenu"><%= caption %></a>
     <% if respond_to?(:sprite_icon) %><span class="icon-only"><%= sprite_icon('angle-right', rtl: true) %></span><% end %>
-    <%= tag.ul role: 'menu', aria: { label: caption } do %>
-      <% items.each do |item| %>
-        <li role="none">
-          <%= tag.a href: '#', class: 'personal-kanban-label-item', role: 'menuitemcheckbox', title: item.label.name,
-                    aria: { checked: item.state },
-                    data: { value_id: item.id, state: item.state, inactive: (true unless item.active) } do %>
-            <%= tag.span class: 'personal-kanban-label-swatch', style: "background-color: #{item.label.color}" %>
-            <span class="personal-kanban-label-name"><%= item.label.name %></span>
-            <% unless item.active %><em><%= l(:label_personal_kanban_label_inactive) %></em><% end %>
-          <% end %>
-        </li>
-      <% end %>
-      <li role="none" class="personal-kanban-label-apply-item">
-        <a href="#" class="personal-kanban-label-apply disabled" role="menuitem" aria-disabled="true"><%= l(:button_apply) %></a>
-      </li>
-    <% end %>
+    <%= render partial: 'personal_kanban/label_menu_items', locals: { caption: caption, items: items } %>
   <% end %>
 <% end %>

@@ -1,5 +1,5 @@
 /*
- * パーソナルカンバン: ボード以外の画面（チケット一覧など）の、本体のコンテキストメニューからのラベルの付け外し（設計メモ 4.36）。
+ * パーソナルカンバン: ボード以外の画面（チケット一覧など）の本体のコンテキストメニューと、詳細の属性欄のボタンからの、ラベルの付け外し（設計メモ 4.36）。
  * 本体のメニューが出る画面なら、ほかのプラグインの画面でも動く（form[data-cm-url] の中の .hascontextmenu）。
  * 適用した後は、本体のメニューと同じく画面を読み直す。
  */
@@ -48,9 +48,11 @@
   }
 
   // 選択の表示では探さない。6.x の本体は、複数を選んで「…」を押すと、対象は全部のまま、表示だけを 1 件にするため
+  // 詳細の属性欄の札（.personal-kanban-label-edit）も、同じチケットなら含める
   function rowsOf(issueIds) {
-    return $('.hascontextmenu').filter(function () {
-      return issueIds.indexOf(Number($(this).find('input[name="ids[]"]').val())) >= 0;
+    return $('.hascontextmenu, .personal-kanban-label-edit').filter(function () {
+      var id = $(this).attr('data-issue-id') || $(this).find('input[name="ids[]"]').val();
+      return issueIds.indexOf(Number(id)) >= 0;
     });
   }
 

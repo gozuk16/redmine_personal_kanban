@@ -36,5 +36,15 @@
     return current.filter(function (name) { return !STATE_CLASS.test(name); }).concat(stateClasses);
   }
 
-  return { next: next, changes: changes, cardClasses: cardClasses };
+  // ボタンから開くメニューの左上の位置。ボタンの下に出し、入らなければ上に、上にも入らなければ画面の下端に合わせる。
+  // どれも画面（ビューポート）の座標
+  function menuPosition(button, menu, view) {
+    var top = button.bottom;
+    if (top + menu.height > view.height) {
+      top = button.top >= menu.height ? button.top - menu.height : Math.max(0, view.height - menu.height);
+    }
+    return { left: Math.max(0, Math.min(button.left, view.width - menu.width)), top: top };
+  }
+
+  return { next: next, changes: changes, cardClasses: cardClasses, menuPosition: menuPosition };
 });

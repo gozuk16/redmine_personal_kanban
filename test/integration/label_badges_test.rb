@@ -78,6 +78,83 @@ class LabelBadgesTest < Redmine::IntegrationTest
     assert_equal %w[急ぎ 顧客], badge_names("div.attributes .#{column}.attribute .value")
   end
 
+  def label_buttons
+    css_select('.personal-kanban-label-edit button.personal-kanban-label-button')
+  end
+
+  def menu_states
+    css_select('.personal-kanban-label-edit template .personal-kanban-label-item').to_h do |item|
+      [item.at_css('.personal-kanban-label-name').text, item['aria-checked']]
+    end
+  end
+
+  # 札の横のボタンと、ラベルだけのメニュー。JS が出すまで、ボタンは隠しておく。モジュールの有無は見ない
+  def test_issue_page_has_label_button
+    Project.find(1).disable_module!(:personal_kanban)
+    get '/issues/1'
+
+    title = ::I18n.t(:label_personal_kanban_edit_labels, field: '分類', locale: :en)
+    assert_select "div.attributes .#{column} .value .personal-kanban-label-edit[data-issue-id='1']", 1 do
+      assert_select 'button[type=button][hidden][title=?][aria-label=?]', title, title, 1
+      assert_select 'template > .personal-kanban-label-menu[data-field-id=?][data-issue-ids=?][data-url=?]',
+                    @field.id.to_s, '[1]', '/personal_kanban/labels'
+      assert_select 'template a.personal-kanban-label-apply', 1
+    end
+    assert_equal({ '急ぎ' => 'true', '調査' => 'false', '顧客' => 'true' }, menu_states)
+  end
+
+  # 最初のラベルを付けられるよう、札がなくても出す。本体が空なら出さない、幅いっぱいのフィールドでも同じ
+  def test_label_button_without_badges
+    get '/issues/2'
+    assert_equal 1, label_buttons.size
+    assert_empty badge_names("div.#{column}.attribute")
+
+    @field.update!(full_width_layout: '1')
+    get '/issues/2'
+    assert_equal 1, label_buttons.size
+  end
+
+  def test_label_button_for_each_label_field
+    other = label_field('部署', %w[営業])
+    text = label_field('ほか', %w[A])
+    configure(@field, other)
+
+    get '/issues/1'
+
+    assert_equal [@field, other].map { |field| field.id.to_s }.sort,
+                 css_select('template .personal-kanban-label-menu').map { |menu| menu['data-field-id'] }.sort
+    assert_select ".cf_#{text.id} button", 0
+  end
+
+  # 変えられなければ、札だけを出す
+  def test_no_label_button_without_edit_permission
+    Role.find(1).remove_permission!(:edit_issues, :edit_own_issues)
+    get '/issues/1'
+    assert_empty label_buttons
+    assert_equal %w[急ぎ 顧客], badge_names("div.#{column}.attribute")
+
+    Role.find(1).add_permission!(:edit_issues)
+    WorkflowPermission.create!(role_id: 1, tracker_id: 1, old_status_id: 1, field_name: @field.id.to_s,
+                               rule: 'readonly')
+    get '/issues/1'
+    assert_empty label_buttons
+  end
+
+  def test_no_label_button_in_closed_project
+    Project.find(1).close
+    get '/issues/1'
+
+    assert_response :success
+    assert_empty label_buttons
+    assert_equal %w[急ぎ 顧客], badge_names("div.#{column}.attribute")
+  end
+
+  def test_no_label_button_in_lists
+    open_list
+
+    assert_empty label_buttons
+  end
+
   def test_full_width_field_shows_badges
     @field.update!(full_width_layout: '1')
     get '/issues/1'
@@ -174,6 +251,7 @@ class LabelBadgesTest < Redmine::IntegrationTest
     assert_equal ['<b>"x"</b>', '顧客'], badge_names(cell(1))
     get '/issues/1'
     assert_equal ['<b>"x"</b>', '顧客'], badge_names("div.#{column}.attribute")
+    assert_equal 'true', menu_states['<b>"x"</b>']
 
     @field.update!(url_pattern: 'https://example.com/%value%')
     open_list

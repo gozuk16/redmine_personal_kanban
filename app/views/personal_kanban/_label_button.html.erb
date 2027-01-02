@@ -1,0 +1,17 @@
+<%# チケットの詳細の属性欄の札と、ラベルだけのメニューを開くボタン（設計メモ 4.36 の PR 3）。メニューの中身は template に置き、
+    押したときに本体のコンテキストメニューの要素に写す（personal_kanban_list_labels.js）。JS を読めなければ、ボタンは隠れたまま %>
+<% caption = l(:label_personal_kanban_edit_labels, field: field.name) %>
+<%= tag.span class: 'personal-kanban-label-edit', data: { issue_id: issue.id } do %>
+  <%= badges %>
+  <%= tag.button type: 'button', hidden: true, title: caption, aria: { label: caption, haspopup: 'menu' },
+                 class: 'personal-kanban-label-button icon-only icon-edit hide-when-print' do %>
+    <%= sprite_icon('edit') if respond_to?(:sprite_icon) %>
+  <% end %>
+  <template>
+    <%= tag.div class: 'personal-kanban-label-menu',
+                data: { field_id: field.id, issue_ids: [issue.id], url: personal_kanban_issue_labels_path,
+                        error_message: l(:error_personal_kanban_labels_unknown) } do %>
+      <%= render partial: 'personal_kanban/label_menu_items', locals: { caption: field.name, items: items } %>
+    <% end %>
+  </template>
+<% end %>
